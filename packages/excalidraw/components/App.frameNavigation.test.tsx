@@ -13,6 +13,7 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import { frameModel, slideOrder } from "../frameNavigation";
 import { Excalidraw } from "../index";
+import { AnimationController } from "../renderer/animation";
 import { API } from "../tests/helpers/api";
 import {
   arrowBetween,
@@ -35,6 +36,7 @@ import {
 } from "../tests/test-utils";
 
 import App from "./App";
+import { SCROLL_TO_CONTENT_ANIMATION_KEY } from "./App.viewport";
 import { RADIAL_TOOLS } from "./RadialPalette/radialPaletteController";
 import { CommandPalette } from "./CommandPalette/CommandPalette";
 
@@ -578,6 +580,74 @@ describe("slideOrder", () => {
 
   it.each(cases)("should %s", (_, order, expected) => {
     expect(slideOrder(model, order)).toEqual(expected);
+  });
+});
+
+describe("a jump to a far frame", () => {
+  const board = [
+    frame("frame-valley-of-the-sun", 0, 0),
+    frame("frame-the-lair", 6000, 0),
+  ];
+  const flying = () =>
+    AnimationController.running(SCROLL_TO_CONTENT_ANIMATION_KEY);
+
+  /** the viewer's system setting, as `matchMedia` reports it */
+  const { matchMedia } = window;
+  const motion = (reduce: boolean) => {
+    window.matchMedia = (query: string) =>
+      ({
+        matches: reduce && query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      } as unknown as MediaQueryList);
+  };
+
+  beforeEach(async () => {
+    await mount(board);
+    showView({ x: 0, y: 0, width: 400, height: 300 });
+  });
+
+  afterEach(() => {
+    window.matchMedia = matchMedia;
+  });
+
+  describe("when the viewer's system asks for less motion", () => {
+    beforeEach(() => {
+      motion(true);
+      act(() => h.app.frameNavigation.goTo("frame-the-lair"));
+    });
+
+    it("should cut to the frame instead of flying", () => {
+      expect(flying()).toBe(false);
+      expect(here()).toBe("frame-the-lair");
+    });
+  });
+
+  describe("when motion is welcome", () => {
+    beforeEach(() => {
+      motion(false);
+      act(() => h.app.frameNavigation.goTo("frame-the-lair"));
+    });
+
+    it("should still fly there", async () => {
+      expect(flying()).toBe(true);
+      expect(here()).toBe("frame-valley-of-the-sun");
+      await settle();
+      expect(here()).toBe("frame-the-lair");
+    });
+  });
+
+  describe("when the host asks for a cut", () => {
+    beforeEach(() => {
+      motion(false);
+      act(() => h.app.frameNavigation.goTo("frame-the-lair", false));
+    });
+
+    it("should cut to the frame", () => {
+      expect(flying()).toBe(false);
+      expect(here()).toBe("frame-the-lair");
+    });
   });
 });
 
