@@ -239,6 +239,7 @@ import {
   bindOrUnbindBindingElement,
   mutateElement,
   getElementBounds,
+  getBoundsOfAppendedPoints,
   doBoundsIntersect,
   isPointInElement,
   getSnapOutlineMidPoint,
@@ -10917,12 +10918,21 @@ ${css}
             const pressures = newElement.simulatePressure
               ? newElement.pressures
               : [...newElement.pressures, event.pressure];
+            const nextPoints = [...points, pointFrom<LocalPoint>(dx, dy)];
+            // extends the last move's bounds by the one new point instead of
+            // rescanning the whole stroke
+            const [minX, minY, maxX, maxY] = getBoundsOfAppendedPoints(
+              points,
+              nextPoints,
+            );
 
             this.scene.mutateElement(
               newElement,
               {
-                points: [...points, pointFrom<LocalPoint>(dx, dy)],
+                points: nextPoints,
                 pressures,
+                width: maxX - minX,
+                height: maxY - minY,
               },
               {
                 informMutation: false,
