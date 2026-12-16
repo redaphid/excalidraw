@@ -134,15 +134,13 @@ const Playground = () => {
               dock: params.has("host")
                 ? {
                     insets: params.has("header") ? { top: 72 } : undefined,
-                    hosts: [
-                      {
-                        id: "demo",
-                        label: "Demo action",
-                        glyph: <span>✦</span>,
-                        on: false,
-                        act: () => console.info("host picked"),
-                      },
-                    ],
+                    hosts: params.getAll("host").map((_, i) => ({
+                      id: i ? `demo-${i}` : "demo",
+                      label: i ? `Demo action ${i + 1}` : "Demo action",
+                      glyph: <span>✦</span>,
+                      on: false,
+                      act: () => console.info("host picked"),
+                    })),
                   }
                 : true,
             }

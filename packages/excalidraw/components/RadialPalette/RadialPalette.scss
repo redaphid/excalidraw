@@ -1,6 +1,16 @@
 // Every value is a `--control-*` token (css/theme.scss), so a `css` theme
 // restyles the palette, and other controls can share its look.
 .excalidraw {
+  .RadialPalette__ink-anchor {
+    position: absolute;
+    z-index: var(--zIndex-ui-bottom);
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+  }
+  .RadialPalette__ink {
+    inset: 0;
+  }
   .RadialPalette__puck {
     position: absolute;
     right: calc(1rem + var(--radial-puck-inset-right, 0px) + var(--sar, 0px));
@@ -572,14 +582,14 @@
     overflow: visible;
   }
 
-  .RadialFan__cell path {
+  .RadialFan__cell > path {
     fill: var(--control-surface-raised);
     stroke: var(--control-rule);
     stroke-width: var(--control-rule-width);
     transition: fill var(--control-motion-duration) var(--control-motion-easing);
   }
 
-  .RadialFan__cell--open path {
+  .RadialFan__cell--open > path {
     fill: var(--control-surface-active);
   }
 
@@ -587,7 +597,7 @@
   .RadialFan__cell--over {
     color: var(--control-on-selected);
 
-    path {
+    > path {
       fill: var(--control-selected);
       stroke: none;
     }
@@ -615,7 +625,7 @@
 
   .RadialFan__label {
     fill: var(--control-text);
-    font-size: var(--control-label-size);
+    font-size: max(11px, var(--control-label-size));
     text-anchor: middle;
     dominant-baseline: middle;
   }

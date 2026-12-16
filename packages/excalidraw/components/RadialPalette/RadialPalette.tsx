@@ -52,6 +52,7 @@ import {
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
 
 import { RimButton, chipIcon, toolLabel } from "./EquippedChip";
+import { InkSwatches } from "./InkSwatches";
 import { PaletteDock, type RadialDockHost } from "./dock/PaletteDock";
 import { dockFrom, dockKey, dockNear, loadDock, saveDock } from "./dock/corner";
 import { CHIP_RADIUS, chipSpot, isEquipped } from "./equipped";
@@ -527,6 +528,53 @@ export const RadialPalette = React.memo(
     const collapsed = !moving && !!place?.collapsed;
     const puckRef = useRef<HTMLButtonElement>(null);
     const { currentItemStrokeColor } = useUIAppState();
+    const inkRef = useRef<HTMLDivElement>(null);
+    const showInk =
+      !docked && !collapsed && !session && !moving && tool === "freedraw";
+    useLayoutEffect(() => {
+      const ink = inkRef.current;
+      const puck = puckRef.current;
+      if (!showInk || !ink || !puck || !container) {
+        return;
+      }
+      const { offsetLeft, offsetTop } = app.state;
+      const origin = puckCenter(puck);
+      const safe = safeAreaInsets(app.ownerWindow, container, 22);
+      const reaches = (p: ClientPoint) =>
+        reachesCanvas(app.ownerDocument, container, p);
+      // A 44px ink target sits 4px beyond the 56px puck, on the side with room.
+      const spot = [-54, 54]
+        .flatMap((step) => [
+          { x: origin.x + step, y: origin.y },
+          { x: origin.x, y: origin.y + step },
+        ])
+        .find(
+          ({ x, y }) =>
+            x - offsetLeft >= Math.max(safe.left, (reserved?.left ?? 0) + 22) &&
+            x - offsetLeft <=
+              width - Math.max(safe.right, (reserved?.right ?? 0) + 22) &&
+            y - offsetTop >= Math.max(safe.top, (reserved?.top ?? 0) + 22) &&
+            y - offsetTop <=
+              height - Math.max(safe.bottom, (reserved?.bottom ?? 0) + 22) &&
+            puckIsClear({ x, y }, reaches),
+        );
+      ink.hidden = !spot;
+      if (spot) {
+        ink.style.left = `${spot.x - offsetLeft - 22}px`;
+        ink.style.top = `${spot.y - offsetTop - 22}px`;
+      }
+    }, [
+      app,
+      container,
+      showInk,
+      width,
+      height,
+      place,
+      phone,
+      besideSidebar,
+      reserved,
+      checkAgain,
+    ]);
     const label = `${t(
       collapsed ? "radialPalette.expand" : "radialPalette.open",
     )} · ${toolLabel(tool)}`;
@@ -541,6 +589,9 @@ export const RadialPalette = React.memo(
             onUndock={(at) => {
               keep({ ...fractionAt(at.x, at.y), collapsed: false });
               keepDock(null);
+              app.ownerWindow.requestAnimationFrame(() =>
+                puckRef.current?.focus({ preventScroll: true }),
+              );
             }}
           />
         ) : (
@@ -607,11 +658,23 @@ export const RadialPalette = React.memo(
                 >
                   <path d="M 7 28 A 21 21 0 0 1 14 12 M 42 12 A 21 21 0 0 1 49 28 M 48 35 A 21 21 0 0 1 38 46 M 18 46 A 21 21 0 0 1 8 35" />
                   <path d="m 23 10 5 -4 5 4" />
-                  <circle cx="28" cy="48" r="5" fill={currentItemStrokeColor} />
+                  {!showInk && (
+                    <circle
+                      cx="28"
+                      cy="48"
+                      r="5"
+                      fill={currentItemStrokeColor}
+                    />
+                  )}
                 </svg>
               </>
             )}
           </button>
+        )}
+        {showInk && (
+          <div className="RadialPalette__ink-anchor" ref={inkRef}>
+            <InkSwatches className="RadialPalette__ink" insets={reserved} />
+          </div>
         )}
         {session && (
           <Ring

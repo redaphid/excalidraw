@@ -1,14 +1,4 @@
-import { MIN_TARGET } from "./fan";
-import {
-  DIAL_TOOLS,
-  HOST_ARC,
-  hostCell,
-  hostSpot,
-  spin,
-  type Stop,
-  startOf,
-  stopAt,
-} from "./dial";
+import { DIAL_TOOLS, spin, type Stop, startOf, stopAt } from "./dial";
 
 const ITEMS = 11;
 const HOSTS = 2;
@@ -107,55 +97,6 @@ describe("stopAt", () => {
 
     it("should name the host", () => {
       expect(stop).toEqual({ kind: "host", host: 1 });
-    });
-  });
-});
-
-describe("hostSpot", () => {
-  let spot: { x: number; y: number };
-
-  describe("when the first of two host stops is placed", () => {
-    beforeEach(() => {
-      spot = hostSpot(0, 2);
-    });
-
-    it("should sit mid-arc at 52.5 degrees up from the bottom edge", () => {
-      const r = (HOST_ARC.inner + HOST_ARC.outer) / 2;
-      const angle = (52.5 * Math.PI) / 180;
-      expect(spot).toEqual({ x: r * Math.cos(angle), y: r * Math.sin(angle) });
-    });
-  });
-
-  describe("when the last of two host stops is placed", () => {
-    beforeEach(() => {
-      spot = hostSpot(1, 2);
-    });
-
-    it("should sit nearer the screen edge than the first, further along the spin", () => {
-      expect(spot.x).toBeLessThan(hostSpot(0, 2).x);
-    });
-  });
-});
-
-describe("hostCell", () => {
-  describe("when one of two host stops' cells is measured for a thumb", () => {
-    let cell: { from: number; to: number };
-
-    beforeEach(() => {
-      cell = hostCell(0, 2);
-    });
-
-    it("should be at least a thumb wide along its middle", () => {
-      const r = (HOST_ARC.inner + HOST_ARC.outer) / 2;
-      expect(
-        (r * (cell.to - cell.from) * Math.PI) / 180,
-      ).toBeGreaterThanOrEqual(MIN_TARGET);
-    });
-
-    it("should be at least a thumb deep", () => {
-      expect(HOST_ARC.outer - HOST_ARC.inner).toBeGreaterThanOrEqual(
-        MIN_TARGET,
-      );
     });
   });
 });

@@ -763,7 +763,8 @@
     "placeholder": "Quick search"
   },
   "radialPalette": {
-    "dock": "Tools: drag along the edge to spin, hold and trace to pick, tap for the full palette, pull in to undock",
+    "dock": "Tools: tap for the palette, slide along the edge to spin, drag inward to trace",
+    "grip": "Undock palette: pull this grip inward or press Enter",
     "tools": "Tools",
     "pens": "Pens",
     "colors": "Colors",

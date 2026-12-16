@@ -994,8 +994,10 @@ export interface ExcalidrawProps {
    * Tap the puck, press comma, hold a finger still or press a pen's barrel
    * button to open the ring. Its hub opens the touch context menu.
    * Set `dock` to enable dragging the puck to an edge to make a dial.
-   * Pass `dock.hosts` for extra actions on the open rim and dial arc, `pens` for additional
-   * pen presets and `slots` for suggestions each time the ring opens.
+   * Pull the dotted grip to undock. Swipe the tool face inward to trace,
+   * or along the edge to spin. Sweep from the ink swatch to change color.
+   * Pass `dock.hosts` for extra actions on the open rim and beside the dial,
+   * `pens` for pen presets and `slots` for suggestions when the ring opens.
    */
   radialPalette?:
     | boolean

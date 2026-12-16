@@ -5,12 +5,14 @@ import { useUIAppState } from "../../../context/ui-appState";
 import { t } from "../../../i18n";
 import { useApp } from "../../App";
 import { chipIcon, toolLabel } from "../EquippedChip";
+import { InkSwatches } from "../InkSwatches";
+import { safeAreaInsets } from "../hostChrome";
 import { FAN_DOCK_RADIUS as DOCK_RADIUS } from "../cornerFan";
 
 import { type Dock, nearestCorner } from "./corner";
 
 import "./PaletteDock.scss";
-import { DIAL_TOOLS, hostPath, hostSpot, spin, startOf, stopAt } from "./dial";
+import { DIAL_TOOLS, spin, startOf, stopAt } from "./dial";
 import { FAN, FAN_BOX, fanCells, fanPath } from "./fan";
 import { DETENT_PX } from "./flick";
 import {
@@ -41,8 +43,6 @@ export type RadialDockHost = Readonly<{
   act: () => void;
   leave?: () => void;
 }>;
-
-const HOSTS_BOX = 150;
 
 const TOOLS = DIAL_TOOLS.length;
 
@@ -86,10 +86,8 @@ const LIT_FAN = { inner: FAN.inner, outer: FAN.outer + FAN.lift };
 
 const TICKS = Array.from(
   { length: 360 / DETENT_DEGREES },
-  (_, i) => (i * DETENT_DEGREES * Math.PI) / 180,
+  (_, i) => i * DETENT_DEGREES,
 );
-
-const NOTCH = TICKS[3];
 
 type Props = Readonly<{
   dock: Dock;
@@ -133,6 +131,24 @@ export const PaletteDock = ({
     holding.current = null;
   };
 
+  // Read once as a gesture claims the dial. A saved position can now face
+  // a shorter screen, or a different host header, after folding the device.
+  const fanRoom = (node: HTMLButtonElement) => {
+    const { offsetLeft, offsetTop, width, height } = app.state;
+    const safe = safeAreaInsets(win, node);
+    const origin = cornerPoint(corner, node.getBoundingClientRect());
+    const x = origin.x - offsetLeft;
+    const y = origin.y - offsetTop;
+    const across = corner.endsWith("left")
+      ? width - x - Math.max(safe.right, insets.right ?? 0)
+      : x - Math.max(safe.left, insets.left ?? 0);
+    const along = corner.startsWith("top")
+      ? height - y - Math.max(safe.bottom, insets.bottom ?? 0)
+      : y - Math.max(safe.top, insets.top ?? 0);
+    return { origin, outer: Math.min(across, along) - 2 };
+  };
+  const [fanScale, setFanScale] = useState(1);
+
   const startTrace = () => {
     holding.current = null;
     const held = gesture.current;
@@ -142,7 +158,7 @@ export const PaletteDock = ({
     gesture.current = hold(held);
     palette.trace.start({
       corner,
-      origin: cornerPoint(corner, button.current.getBoundingClientRect()),
+      ...fanRoom(button.current),
       inner: DOCK_RADIUS,
       extras: traceGroups(hosts),
     });
@@ -182,6 +198,11 @@ export const PaletteDock = ({
   const startSpin = () => {
     if (palette.state().open) {
       palette.close();
+    }
+    if (button.current) {
+      setFanScale(
+        Math.min(1, Math.max(0, fanRoom(button.current).outer) / FAN_BOX),
+      );
     }
     dial.current = startOf(app.state.activeTool.type);
     setAt(dial.current);
@@ -259,7 +280,10 @@ export const PaletteDock = ({
     };
   }, [win]);
 
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (
+    event: PointerEvent<HTMLButtonElement>,
+    source: "dial" | "grip",
+  ) => {
     if (
       pointer.current !== null ||
       event.button !== 0 ||
@@ -270,16 +294,25 @@ export const PaletteDock = ({
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     pointer.current = event.pointerId;
-    gesture.current = press(dock, sampleOf(event));
+    gesture.current = press(dock, sampleOf(event), source);
     stopHolding();
-    holding.current = win.setTimeout(startTrace, HOLD_MS);
+    if (source === "dial") {
+      holding.current = win.setTimeout(startTrace, HOLD_MS);
+    }
   };
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     if (!gesture.current || pointer.current !== event.pointerId) {
       return;
     }
-    if (gesture.current.mode === "trace") {
+    const moved = move(gesture.current, sampleOf(event));
+    if (moved.gesture.mode !== "pending") {
+      stopHolding();
+    }
+    if (moved.gesture.mode === "trace") {
+      if (gesture.current.mode === "pending") {
+        startTrace();
+      }
       const key = keyOf(
         palette.trace.move({ x: event.clientX, y: event.clientY }),
       );
@@ -288,10 +321,6 @@ export const PaletteDock = ({
       }
       traced.current = key;
       return;
-    }
-    const moved = move(gesture.current, sampleOf(event));
-    if (moved.gesture.mode !== "pending") {
-      stopHolding();
     }
     gesture.current = moved.gesture;
     if (moved.open) {
@@ -351,10 +380,7 @@ export const PaletteDock = ({
     }
   };
 
-  const onPointerCancel = (event: PointerEvent<HTMLButtonElement>) => {
-    if (pointer.current !== event.pointerId) {
-      return;
-    }
+  const cancel = () => {
     pointer.current = null;
     stopHolding();
     if (gesture.current?.mode === "trace") {
@@ -366,6 +392,38 @@ export const PaletteDock = ({
     gesture.current = null;
     setPull(0);
     setDrift(0);
+  };
+
+  const onPointerCancel = (event: PointerEvent<HTMLButtonElement>) => {
+    if (pointer.current === event.pointerId) {
+      cancel();
+    }
+  };
+  const cancelling = useRef(cancel);
+  cancelling.current = cancel;
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && pointer.current !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelling.current();
+      }
+    };
+    win.addEventListener("keydown", onEscape, true);
+    return () => win.removeEventListener("keydown", onEscape, true);
+  }, [win]);
+
+  const pointerHandlers = {
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    onLostPointerCapture: onPointerCancel,
+    onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.stopPropagation();
+      }
+    },
   };
 
   const [end, side] = corner.split("-");
@@ -394,6 +452,7 @@ export const PaletteDock = ({
     <div
       className={clsx("palette-dock", {
         pulling: pull,
+        "extra-hosts": hosts.length > 2,
         glowing,
         "on-host": lit,
         tracing,
@@ -411,129 +470,105 @@ export const PaletteDock = ({
           "--dock-right": `${insets.right ?? 0}px`,
           "--dock-pull": `${pull}px`,
           "--dock-turn": `${-(turn + drift) * DETENT_DEGREES}deg`,
+          "--fan-scale": fanScale,
           "--dock-at": `${dock.at}px`,
         } as CSSProperties
       }
     >
-      <button
-        ref={button}
-        type="button"
-        className="palette-dock__dial"
-        aria-label={`${t("radialPalette.dock")} · ${toolLabel(
-          state.activeTool.type,
-        )}`}
-        aria-expanded={palette.state().open}
-        title={t("radialPalette.dock")}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onLostPointerCapture={onPointerCancel}
-        onContextMenu={(event) => event.preventDefault()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.stopPropagation();
-          }
-        }}
-        onClick={(event) => {
-          if (event.detail === 0) {
-            return palette.state().open ? palette.close() : open();
-          }
-        }}
-      >
-        <svg
-          className="palette-dock__ticks"
-          viewBox={`0 0 ${DOCK_RADIUS} ${DOCK_RADIUS}`}
-          aria-hidden="true"
-        >
-          <g>
-            {TICKS.map((angle) => (
-              <line
-                key={angle}
-                className={angle === NOTCH ? "notch" : undefined}
-                x1={(DOCK_RADIUS - 10) * Math.cos(angle)}
-                y1={DOCK_RADIUS - (DOCK_RADIUS - 10) * Math.sin(angle)}
-                x2={(DOCK_RADIUS - 3) * Math.cos(angle)}
-                y2={DOCK_RADIUS - (DOCK_RADIUS - 3) * Math.sin(angle)}
-              />
-            ))}
-          </g>
-        </svg>
-        <span
-          className="palette-dock__tool"
-          data-tool={lit ? lit.id : litTool ?? state.activeTool.type}
-          aria-hidden="true"
-        >
-          {lit ? lit.glyph : chipIcon(litTool ?? state.activeTool.type)}
-        </span>
-        <span
-          className="palette-dock__ink"
-          style={{ background: state.currentItemStrokeColor }}
-          aria-hidden="true"
-        />
-      </button>
-      {cells.length > 0 && (
-        <div
-          className="palette-dock__fan"
-          data-testid="palette-dock-fan"
-          aria-hidden="true"
-        >
-          <svg
-            className="palette-dock__fan-cells"
-            viewBox={`0 0 ${FAN_BOX} ${FAN_BOX}`}
-          >
-            {cells.map((cell) => (
-              <path
-                key={cell.offset}
-                className={cell.lit ? "lit" : undefined}
-                d={fanPath(cell, FAN_BOX, cell.lit ? LIT_FAN : FAN)}
-              />
-            ))}
-          </svg>
-          {cells.map((cell) => {
-            if (cell.mid < FAN.cell / 4 || cell.mid > 90 - FAN.cell / 4) {
-              return null;
+      <div className="palette-dock__wheel">
+        <button
+          ref={button}
+          type="button"
+          className="palette-dock__dial"
+          aria-label={`${t("radialPalette.dock")} · ${toolLabel(
+            state.activeTool.type,
+          )}`}
+          aria-expanded={palette.state().open}
+          title={t("radialPalette.dock")}
+          {...pointerHandlers}
+          onPointerDown={(event) => onPointerDown(event, "dial")}
+          onClick={(event) => {
+            if (event.detail === 0) {
+              return palette.state().open ? palette.close() : open();
             }
-            const item = shown(cell.stop);
-            return (
-              <span
-                key={cell.offset}
-                className={clsx("palette-dock__cell", { lit: cell.lit })}
-                data-stop={item.id}
-                style={
-                  {
-                    "--fx": `${cell.spot.x}px`,
-                    "--fy": `${cell.spot.y}px`,
-                  } as CSSProperties
-                }
-              >
-                <span className="palette-dock__cell-glyph">{item.glyph}</span>
-                {cell.lit && (
-                  <span className="palette-dock__cell-label">{item.label}</span>
-                )}
-              </span>
-            );
-          })}
-        </div>
-      )}
-      {hosts.length > 0 && (
-        <div className="palette-dock__hosts" data-testid="palette-dock-hosts">
+          }}
+        >
           <svg
-            className="palette-dock__arc"
-            viewBox={`0 0 ${HOSTS_BOX} ${HOSTS_BOX}`}
+            className="palette-dock__ticks"
+            viewBox="0 0 64 64"
             aria-hidden="true"
           >
-            {hosts.map((host, i) => (
-              <path
-                key={host.id}
-                className={clsx({ on: host.on, lit: lit === host })}
-                d={hostPath(i, hosts.length, HOSTS_BOX)}
-              />
-            ))}
+            <g>
+              {TICKS.map((angle) => (
+                <line
+                  key={angle}
+                  className={angle === 0 ? "notch" : undefined}
+                  transform={`rotate(${angle} 32 32)`}
+                  x1={angle % 45 === 0 ? 55 : 58}
+                  x2={61}
+                  y1={32}
+                  y2={32}
+                />
+              ))}
+            </g>
           </svg>
-          {hosts.map((host, i) => {
-            const spot = hostSpot(i, hosts.length);
-            return (
+          <span
+            className="palette-dock__tool"
+            data-tool={lit ? lit.id : litTool ?? state.activeTool.type}
+            aria-hidden="true"
+          >
+            {lit ? lit.glyph : chipIcon(litTool ?? state.activeTool.type)}
+          </span>
+        </button>
+        {cells.length > 0 && (
+          <div
+            className="palette-dock__fan"
+            data-testid="palette-dock-fan"
+            aria-hidden="true"
+          >
+            <svg
+              className="palette-dock__fan-cells"
+              viewBox={`0 0 ${FAN_BOX} ${FAN_BOX}`}
+            >
+              {cells.map((cell) => (
+                <path
+                  key={cell.offset}
+                  className={cell.lit ? "lit" : undefined}
+                  d={fanPath(cell, FAN_BOX, cell.lit ? LIT_FAN : FAN)}
+                />
+              ))}
+            </svg>
+            {cells.map((cell) => {
+              if (cell.mid < FAN.cell / 4 || cell.mid > 90 - FAN.cell / 4) {
+                return null;
+              }
+              const item = shown(cell.stop);
+              return (
+                <span
+                  key={cell.offset}
+                  className={clsx("palette-dock__cell", { lit: cell.lit })}
+                  data-stop={item.id}
+                  style={
+                    {
+                      "--fx": `${cell.spot.x}px`,
+                      "--fy": `${cell.spot.y}px`,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="palette-dock__cell-glyph">{item.glyph}</span>
+                  {cell.lit && (
+                    <span className="palette-dock__cell-label">
+                      {item.label}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {hosts.length > 0 && (
+          <div className="palette-dock__hosts" data-testid="palette-dock-hosts">
+            {hosts.map((host) => (
               <button
                 key={host.id}
                 type="button"
@@ -545,21 +580,47 @@ export const PaletteDock = ({
                 aria-label={host.label}
                 aria-pressed={host.on}
                 title={host.label}
-                style={
-                  {
-                    "--hx": `${spot.x}px`,
-                    "--hy": `${spot.y}px`,
-                  } as CSSProperties
-                }
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={host.act}
               >
                 {host.glyph}
               </button>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+        <button
+          className="palette-dock__grip"
+          data-testid="palette-dock-grip"
+          type="button"
+          aria-label={t("radialPalette.grip")}
+          title={t("radialPalette.grip")}
+          {...pointerHandlers}
+          onPointerDown={(event) => onPointerDown(event, "grip")}
+          onClick={(event) => {
+            if (event.detail === 0) {
+              const rect = event.currentTarget.getBoundingClientRect();
+              onUndock({
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2,
+              });
+            }
+          }}
+        >
+          <svg viewBox="0 0 16 24" width="16" height="24" aria-hidden="true">
+            <path
+              d="M5 6v.1M11 6v.1M5 12v.1M11 12v.1M5 18v.1M11 18v.1"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+        <InkSwatches
+          className="palette-dock__ink"
+          dockEdge={dock.edge}
+          insets={insets}
+        />
+      </div>
     </div>
   );
 };

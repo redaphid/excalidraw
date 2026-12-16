@@ -57,10 +57,14 @@ const pullOf = (gesture: Gesture, at: Sample) => {
 
 const recent = (samples: readonly Travelled[]) => samples.slice(-12);
 
-export const press = (dock: Dock, at: Sample): Gesture => ({
+export const press = (
+  dock: Dock,
+  at: Sample,
+  source: "dial" | "grip" = "dial",
+): Gesture => ({
   dock,
   start: at,
-  mode: "pending",
+  mode: source === "grip" ? "pull" : "pending",
   samples: [{ travel: 0, t: at.t }],
   steps: 0,
   pull: 0,
@@ -79,13 +83,10 @@ export const move = (gesture: Gesture, at: Sample): Moved => {
       ? gesture.mode
       : Math.hypot(at.x - gesture.start.x, at.y - gesture.start.y) < SLOP_PX
       ? "pending"
-      : signs.axis === "x"
-      ? Math.abs(at.x - gesture.start.x) >= Math.abs(at.y - gesture.start.y)
-        ? "spin"
-        : "pull"
-      : Math.abs(at.y - gesture.start.y) >= Math.abs(at.x - gesture.start.x)
+      : Math.abs(at[signs.axis] - gesture.start[signs.axis]) >=
+        pullOf(gesture, at)
       ? "spin"
-      : "pull";
+      : "trace";
   const travel = travelOf(gesture, at);
   const steps = mode === "spin" ? Math.trunc(travel / DETENT_PX) : 0;
   const pull = mode === "pull" ? pullOf(gesture, at) : 0;

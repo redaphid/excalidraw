@@ -167,11 +167,26 @@ describe("a press on the dock at the bottom of the left edge", () => {
     });
   });
 
-  describe("when its first 10px go mostly right, into the screen", () => {
+  it("starts tracing on an inward stroke without waiting for a hold", () => {
+    const trace = move(gesture, { x: 52, y: 797, t: 16 }).gesture;
+    expect(trace.mode).toBe("trace");
+    expect(
+      lift(move(trace, { x: 180, y: 645, t: 70 }).gesture, {
+        x: 100,
+        y: 746,
+        t: 90,
+      }),
+    ).toEqual({ kind: "trace" });
+  });
+  describe("when the grip is dragged into the screen", () => {
     let moved: Moved;
 
     beforeEach(() => {
-      moved = move(gesture, { x: 52, y: 797, t: 16 });
+      moved = move(press(gesture.dock, gesture.start, "grip"), {
+        x: 52,
+        y: 797,
+        t: 16,
+      });
     });
 
     it("should not open the ring", () => {
@@ -246,7 +261,11 @@ describe("a press on the dock at the top of the right edge", () => {
     let moved: Moved;
 
     beforeEach(() => {
-      moved = move(gesture, { x: 340, y: 32, t: 16 });
+      moved = move(press(gesture.dock, gesture.start, "grip"), {
+        x: 340,
+        y: 32,
+        t: 16,
+      });
     });
 
     it("should pull the dock 20px inward", () => {

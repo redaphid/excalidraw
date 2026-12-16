@@ -103,6 +103,8 @@ export type RadialTraceOptions = Readonly<{
   /** the dock's radius in CSS px: a trace that ends inside it picks
    * nothing; `FAN_DOCK_RADIUS` by default */
   inner?: number;
+  /** Available radius to the nearest occluding edge, in CSS px. */
+  outer?: number;
   /** the host's own groups, after the tools, pens and colors */
   extras?: readonly RadialTraceGroup[];
 }>;
@@ -665,9 +667,15 @@ export class RadialPaletteController {
     this.app.setActiveTool({ type: "freedraw" });
   }
 
-  private pickColor(color: string) {
+  pickInk(color: string) {
+    if (this.enabled) {
+      this.pickColor(color, false);
+    }
+  }
+
+  private pickColor(color: string, fill = this.colorsFill) {
     this.app.actionManager.executeAction(
-      this.colorsFill ? actionChangeBackgroundColor : actionChangeStrokeColor,
+      fill ? actionChangeBackgroundColor : actionChangeStrokeColor,
       "ui",
       { color },
     );
@@ -711,6 +719,7 @@ export class RadialPaletteController {
     corner,
     origin,
     inner = FAN_DOCK_RADIUS,
+    outer,
     extras = [],
   }: RadialTraceOptions) => {
     if (!this.enabled) {
@@ -729,6 +738,7 @@ export class RadialPaletteController {
         corner,
         origin,
         inner,
+        outer,
         groups: groups.map(({ items }) => items.length),
       },
       groups,
