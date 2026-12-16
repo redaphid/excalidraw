@@ -51,9 +51,9 @@ import {
 
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
 
-import { RimButton, chipIcon, toolLabel } from "./EquippedChip";
+import { PaletteAction, chipIcon, toolLabel } from "./EquippedChip";
 import { InkSwatches } from "./InkSwatches";
-import { PaletteDock, type RadialDockHost } from "./dock/PaletteDock";
+import { PaletteDock } from "./dock/PaletteDock";
 import { dockFrom, dockKey, dockNear, loadDock, saveDock } from "./dock/corner";
 import { CHIP_RADIUS, chipSpot, isEquipped } from "./equipped";
 import {
@@ -110,7 +110,7 @@ import { getStyleProperty } from "./styleProperties";
 import "./RadialPalette.scss";
 
 import type { ActionManager } from "../../actions/manager";
-import type { AppState } from "../../types";
+import type { AppState, RadialDockHost } from "../../types";
 import type { RadialHostSlot } from "../../types";
 import type { RestingTool } from "./equipped";
 import type { PuckPlace } from "./puckPlace";
@@ -341,7 +341,7 @@ export const RadialPalette = React.memo(
 
     const { radialPalette } = useAppProps();
     const dock = typeof radialPalette === "object" && radialPalette.dock;
-    const hosts = typeof dock === "object" ? dock.hosts : undefined;
+    const hosts = controller.hostActions();
     const reserved = typeof dock === "object" ? dock.insets : undefined;
     const [placement, setPlacement] = useState(() => loadDock(app.ownerWindow));
     const edgeDock = dock && dockFrom(placement, { width, height });
@@ -583,6 +583,7 @@ export const RadialPalette = React.memo(
         {edgeDock ? (
           <PaletteDock
             dock={edgeDock}
+            label={label}
             button={puckRef}
             hosts={hosts}
             insets={reserved}
@@ -681,7 +682,7 @@ export const RadialPalette = React.memo(
             session={session}
             reserved={reserved}
             puck={puckRef}
-            hosts={docked ? undefined : hosts}
+            hosts={hosts}
             resetTool={isEquipped(tool, resting) ? resting : null}
             controller={controller}
             actionManager={actionManager}
@@ -1873,26 +1874,20 @@ const Ring = ({
             return (
               <>
                 {hosts.map((host) => (
-                  <RimButton
+                  <PaletteAction
                     key={host.id}
-                    host={host.id}
-                    active={host.on}
+                    host={host}
                     at={nextSpot()}
-                    label={host.label}
-                    icon={host.glyph}
-                    onPick={() => {
-                      controller.close();
-                      host.act();
-                    }}
+                    onPick={() => controller.pickHost(host)}
                   />
                 ))}
                 {resetTool && (
-                  <RimButton
+                  <PaletteAction
                     at={nextSpot()}
                     label={`${toolLabel(resetTool)} — x`}
                     icon={chipIcon(resetTool)}
                     onPick={() => {
-                      app.setActiveTool({ type: resetTool });
+                      controller.pickTool(resetTool);
                       controller.close();
                     }}
                   />

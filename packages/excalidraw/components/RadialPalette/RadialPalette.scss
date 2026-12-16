@@ -149,11 +149,6 @@
     transition: background-color var(--control-motion-duration)
       var(--control-motion-easing);
 
-    &[data-host][aria-pressed="false"] {
-      background: var(--control-fill);
-      color: var(--control-ink);
-    }
-
     &:focus-visible {
       outline: 3px solid var(--control-accent);
       outline-offset: 3px;

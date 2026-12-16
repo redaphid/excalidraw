@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useUIAppState } from "../../../context/ui-appState";
 import { t } from "../../../i18n";
 import { useApp } from "../../App";
-import { chipIcon, toolLabel } from "../EquippedChip";
+import { chipIcon, toolLabel, PaletteAction } from "../EquippedChip";
 import { InkSwatches } from "../InkSwatches";
 import { safeAreaInsets } from "../hostChrome";
 import { FAN_DOCK_RADIUS as DOCK_RADIUS } from "../cornerFan";
@@ -27,22 +27,13 @@ import {
 
 import { tick } from "./haptics";
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import type { RadialTraceGroup, ClientPoint } from "../radialPaletteController";
+import type { CSSProperties, PointerEvent } from "react";
+import type { RadialDockHost } from "../../../types";
+import type { ClientPoint } from "../radialPaletteController";
 import type { HostInsets } from "../hostChrome";
 import type { FanTarget, FanCorner } from "../cornerFan";
 
 const DETENT_DEGREES = 15;
-
-export type RadialDockHost = Readonly<{
-  id: string;
-  label: string;
-  glyph: ReactNode;
-  on: boolean;
-  glows?: boolean;
-  act: () => void;
-  leave?: () => void;
-}>;
 
 const TOOLS = DIAL_TOOLS.length;
 
@@ -66,22 +57,6 @@ const keyOf = (target: FanTarget | null) =>
     ? `g${target.group}`
     : `i${target.group}.${target.item}`;
 
-const traceGroups = (hosts: readonly RadialDockHost[]): RadialTraceGroup[] =>
-  hosts.length
-    ? [
-        {
-          id: "hosts",
-          label: t("radialPalette.menu"),
-          items: hosts.map((host) => ({
-            id: host.id,
-            label: host.label,
-            icon: host.glyph,
-            pick: host.act,
-          })),
-        },
-      ]
-    : [];
-
 const LIT_FAN = { inner: FAN.inner, outer: FAN.outer + FAN.lift };
 
 const TICKS = Array.from(
@@ -93,6 +68,7 @@ type Props = Readonly<{
   dock: Dock;
   button: React.RefObject<HTMLButtonElement | null>;
   onUndock: (at: ClientPoint) => void;
+  label: string;
   hosts?: readonly RadialDockHost[];
   insets?: Partial<HostInsets>;
 }>;
@@ -101,10 +77,12 @@ export const PaletteDock = ({
   dock,
   button,
   onUndock,
+  label,
   hosts = [],
   insets = {},
 }: Props) => {
   const app = useApp();
+  const instructionId = React.useId();
   const win = app.ownerWindow;
   const state = useUIAppState();
   const corner = nearestCorner(dock, state);
@@ -160,7 +138,7 @@ export const PaletteDock = ({
       corner,
       ...fanRoom(button.current),
       inner: DOCK_RADIUS,
-      extras: traceGroups(hosts),
+      extras: app.radialPalette.hostTraceGroups(),
     });
     traced.current = keyOf(palette.trace.target());
     setTracing(true);
@@ -232,14 +210,11 @@ export const PaletteDock = ({
     }
     const stop = stopAt(from, TOOLS);
     if (stop.kind === "host") {
-      return hosts[stop.host]?.act();
+      return app.radialPalette.pickHost(hosts[stop.host]);
     }
     const tool = DIAL_TOOLS[stop.index];
     if (!tool) {
       return;
-    }
-    for (const host of hosts) {
-      host.leave?.();
     }
     app.radialPalette.pickTool(tool);
   };
@@ -443,7 +418,7 @@ export const PaletteDock = ({
       ? {
           id: tool,
           glyph: chipIcon(tool),
-          label: t(`toolBar.${tool}` as const),
+          label: toolLabel(tool),
         }
       : { id: "", glyph: null, label: "" };
   };
@@ -480,9 +455,8 @@ export const PaletteDock = ({
           ref={button}
           type="button"
           className="palette-dock__dial"
-          aria-label={`${t("radialPalette.dock")} · ${toolLabel(
-            state.activeTool.type,
-          )}`}
+          aria-label={label}
+          aria-describedby={instructionId}
           aria-expanded={palette.state().open}
           title={t("radialPalette.dock")}
           {...pointerHandlers}
@@ -520,6 +494,9 @@ export const PaletteDock = ({
             {lit ? lit.glyph : chipIcon(litTool ?? state.activeTool.type)}
           </span>
         </button>
+        <span id={instructionId} hidden>
+          {t("radialPalette.dock")}
+        </span>
         {cells.length > 0 && (
           <div
             className="palette-dock__fan"
@@ -566,25 +543,14 @@ export const PaletteDock = ({
             })}
           </div>
         )}
-        {hosts.length > 0 && (
+        {hosts.length > 0 && !palette.state().open && (
           <div className="palette-dock__hosts" data-testid="palette-dock-hosts">
             {hosts.map((host) => (
-              <button
+              <PaletteAction
                 key={host.id}
-                type="button"
-                className={clsx("palette-dock__host", {
-                  on: host.on,
-                  lit: lit === host,
-                })}
-                data-host={host.id}
-                aria-label={host.label}
-                aria-pressed={host.on}
-                title={host.label}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={host.act}
-              >
-                {host.glyph}
-              </button>
+                host={host}
+                onPick={() => app.radialPalette.pickHost(host)}
+              />
             ))}
           </div>
         )}

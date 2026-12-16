@@ -7,6 +7,9 @@ type Playground = Window & {
     getAppState: () => {
       currentItemStrokeColor: string;
       currentItemFreedrawStrokeWidth: number;
+      currentItemStrokeVariability: string;
+      currentItemPenOptions: unknown;
+      currentItemOpacity: number;
       activeTool: { type: string };
     };
     getSceneElements: () => { strokeColor: string }[];
@@ -20,11 +23,17 @@ const state = async (page: Page) =>
       activeTool,
       currentItemStrokeColor,
       currentItemFreedrawStrokeWidth,
+      currentItemStrokeVariability,
+      currentItemPenOptions,
+      currentItemOpacity,
     } = editor.getAppState();
     return {
       tool: activeTool.type,
       color: currentItemStrokeColor,
       width: currentItemFreedrawStrokeWidth,
+      variability: currentItemStrokeVariability,
+      options: currentItemPenOptions,
+      opacity: currentItemOpacity,
       strokes: editor.getSceneElements().map((el) => el.strokeColor),
     };
   });
@@ -188,4 +197,63 @@ test("a cancelled touch discards preview and an in-progress stroke cannot open t
   await touch("touchCancel");
   await page.mouse.up();
   expect((await state(page)).color).toBe(start.color);
+});
+
+test("one palette keeps the pen and the same host action across a fold, dock and release", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith("-phone"), "one foldable viewport");
+  const puck = page.getByTestId("radial-palette-puck");
+  const dock = page.getByTestId("palette-dock");
+  const ring = page.getByTestId("radial-palette");
+  const host = page.getByRole("button", { name: "Demo action" });
+  const ink = page.getByTestId("radial-ink");
+  await puck.tap();
+  await page.getByTestId("radial-pen-marker").tap();
+  await ink.tap();
+  await page.getByTestId("radial-ink-fan").getByRole("button").nth(3).tap();
+  const pen = await state(page);
+  expect(pen.opacity).toBe(85);
+  expect(pen.tool).toBe("freedraw");
+  const label = await puck.getAttribute("aria-label");
+  const openHost = async () => {
+    await expect(ring).toBeVisible();
+    await expect(host).toHaveCount(1);
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByTestId("radial-palette-equipped")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(host).toBeFocused();
+    const called = page.waitForEvent("console", {
+      predicate: (event) => event.text() === "host picked",
+    });
+    await host.tap();
+    await called;
+    await expect(ring).toBeHidden();
+    expect(await state(page)).toEqual(pen);
+  };
+  await puck.tap();
+  await openHost();
+  await puck.hover();
+  await page.mouse.down();
+  await expect(puck).toHaveClass(/--moving/);
+  await page.mouse.move(5, 180, { steps: 8 });
+  await page.mouse.up();
+  await expect(dock).toBeVisible();
+  await page.setViewportSize({ width: 678, height: 466 });
+  expect(await state(page)).toEqual(pen);
+  const face = dock.locator(".palette-dock__dial");
+  await face.tap();
+  await openHost();
+  await expect(face).toHaveAttribute("aria-label", label!);
+  const grip = page.getByTestId("palette-dock-grip");
+  const start = await point(grip);
+  await grip.hover();
+  await page.mouse.down();
+  await page.mouse.move(start.x + 110, start.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(puck).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(puck).toHaveAttribute("aria-label", label!);
+  await expect(ink).toBeVisible();
+  expect(await state(page)).toEqual(pen);
 });

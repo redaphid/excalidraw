@@ -26,6 +26,7 @@ import {
 } from "./styleProperties";
 
 import type {
+  RadialDockHost,
   RadialHostPen,
   RadialHostSlot,
   ToolType,
@@ -246,6 +247,38 @@ export class RadialPaletteController {
       this.last = { ring: session.ring, index: session.index };
     }
     this.emitter.trigger();
+  }
+
+  hostActions(): readonly RadialDockHost[] {
+    const { radialPalette } = this.app.props;
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    return typeof dock === "object" ? dock.hosts ?? [] : [];
+  }
+
+  pickHost(host?: RadialDockHost) {
+    if (!this.enabled || !host) {
+      return;
+    }
+    this.close();
+    host.act();
+  }
+
+  hostTraceGroups(): RadialTraceGroup[] {
+    const hosts = this.hostActions();
+    return hosts.length
+      ? [
+          {
+            id: "hosts",
+            label: t("radialPalette.menu"),
+            items: hosts.map((host) => ({
+              id: host.id,
+              label: host.label,
+              icon: host.glyph,
+              pick: () => this.pickHost(host),
+            })),
+          },
+        ]
+      : [];
   }
 
   /** the host's own pens, from `radialPalette={{ pens }}` */
@@ -572,21 +605,16 @@ export class RadialPaletteController {
     if (!this.enabled || !item?.id) {
       return false;
     }
-    if (ring === "tools" || ring === "pens") {
-      for (const pen of this.hostPens()) {
-        if (pen.active && `host-${pen.id}` !== item.id) {
-          pen.onLeave?.();
-        }
-      }
-    }
     if (ring === "tools") {
       this.pickTool(item.id as RadialTool, locked);
     } else if (ring === "pens") {
       const preset = this.getPresets().find(({ id }) => id === item.id);
       const host = this.hostPens().find(({ id }) => `host-${id}` === item.id);
       if (preset) {
+        this.leaveActiveModes();
         this.pickPreset(preset);
       } else if (host) {
+        this.leaveActiveModes(host.id);
         host.onPick();
       } else {
         this.pickTool("eraser");
@@ -635,7 +663,24 @@ export class RadialPaletteController {
     });
   }
 
+  private leaveActiveModes(nextPen?: string) {
+    for (const pen of this.hostPens()) {
+      if (pen.active && pen.id !== nextPen) {
+        pen.onLeave?.();
+      }
+    }
+    for (const host of this.hostActions()) {
+      if (host.on) {
+        host.leave?.();
+      }
+    }
+  }
+
   pickTool(type: ToolType, locked = false) {
+    if (!this.enabled) {
+      return;
+    }
+    this.leaveActiveModes();
     this.app.setActiveTool({ type, locked });
     if (type === "frame") {
       this.app.frameNavigation.frameToolPicked();

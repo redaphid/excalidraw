@@ -308,6 +308,7 @@
   outline-offset: -2px;
 }
 
+.excalidraw .RadialPalette__host,
 .excalidraw .palette-dock__host {
   position: relative;
   display: grid;
@@ -322,9 +323,9 @@
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
-  transform: var(--host-flip);
+  transform: var(--host-flip, translateZ(0));
 
-  &:is(.on, .lit) {
+  &[aria-pressed="true"] {
     color: var(--control-accent);
   }
 
@@ -338,16 +339,21 @@
     box-shadow: var(--control-lift);
   }
 
-  svg {
+  .RadialPalette__equipped-icon {
     width: 16px;
     height: 16px;
   }
 
   &:hover::before,
-  &.on::before {
+  &[aria-pressed="true"]::before {
     background: var(--control-surface-active);
     box-shadow: inset 0 0 0 1px var(--control-accent);
   }
+}
+
+.excalidraw .RadialPalette .RadialPalette__host {
+  position: absolute;
+  z-index: 1;
 }
 
 .excalidraw

@@ -60,7 +60,6 @@ import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
 import type { HostInsets } from "./components/RadialPalette/hostChrome";
-import type { RadialDockHost } from "./components/RadialPalette/dock/PaletteDock";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
 import type { FramePins } from "./pinnedFrames";
@@ -72,7 +71,17 @@ import type { Language } from "./i18n";
 import type { isOverScrollBars } from "./scene/scrollbars";
 import type React from "react";
 import type { JSX } from "react";
-export type { RadialDockHost };
+
+/** Host actions are shared by the ring, edge controls, spinner and trace. */
+export type RadialDockHost = Readonly<{
+  id: string;
+  label: string;
+  glyph: React.ReactNode;
+  on: boolean;
+  glows?: boolean;
+  act: () => void;
+  leave?: () => void;
+}>;
 
 /** a pen of the host's own on the radial palette's pens ring, drawn after
  * the presets and before the eraser */

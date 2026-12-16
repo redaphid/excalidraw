@@ -6,7 +6,7 @@ test("a held puck docks at an edge and remembers it until pulled away", async ({
   await page.goto("/?dock=1&theme=architect-parchment");
   const puck = page.getByTestId("radial-palette-puck");
   const dock = page.getByTestId("palette-dock");
-  const dial = dock.getByRole("button", { name: /^Tools:/ });
+  const dial = dock.getByRole("button", { name: /^Palette ·/ });
   const y = Math.round(page.viewportSize()!.height / 4);
   await puck.hover();
   await page.mouse.down();
@@ -158,7 +158,7 @@ test("restored top and side dials clear the host header on both displays", async
   );
   await page.goto("/?dock=1&host&header&switcher=0");
   const dock = page.getByTestId("palette-dock");
-  const dial = dock.getByRole("button", { name: /^Tools:/ });
+  const dial = dock.getByRole("button", { name: /^Palette ·/ });
   const host = dock.getByRole("button", { name: "Demo action" });
   const ring = page.getByTestId("radial-palette");
   for (const edge of ["top", "left", "right"]) {
@@ -262,7 +262,7 @@ for (const hostCount of [1, 2, 4]) {
       )}&header&switcher=0&theme=architect-parchment`,
     );
     const dock = page.getByTestId("palette-dock");
-    const dial = dock.getByRole("button", { name: /^Tools:/ });
+    const dial = dock.getByRole("button", { name: /^Palette ·/ });
     const action = dock.getByRole("button", {
       name: "Demo action",
       exact: true,
@@ -354,7 +354,7 @@ test("only the grip undocks, even when a trace zigzags across the thumb", async 
   );
   await page.goto("/?dock=1&host&switcher=0");
   const dock = page.getByTestId("palette-dock");
-  const dial = dock.getByRole("button", { name: /^Tools:/ });
+  const dial = dock.getByRole("button", { name: /^Palette ·/ });
   const grip = page.getByTestId("palette-dock-grip");
   const fan = page.getByTestId("radial-fan");
   await expect(dial).toBeVisible();
