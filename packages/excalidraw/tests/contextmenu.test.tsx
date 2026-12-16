@@ -1,9 +1,21 @@
 import React from "react";
+
+import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { KEYS, STROKE_WIDTH, reseed } from "@excalidraw/common";
 
 import { setDateTimeForTests } from "@excalidraw/common";
+
+import {
+  actionChangeStrokeColor,
+  actionChangeBackgroundColor,
+  actionChangeFillStyle,
+  actionChangeOpacity,
+  actionChangeSloppiness,
+  actionChangeStrokeStyle,
+  actionChangeStrokeWidth,
+} from "../actions/actionProperties";
 
 import { copiedStyles } from "../actions/actionStyles";
 import { Excalidraw } from "../index";
@@ -17,17 +29,17 @@ import {
   mockBoundingClientRect,
   restoreOriginalGetBoundingClientRect,
   GlobalTestState,
-  screen,
+  queryByLabelText,
   queryByText,
   queryAllByText,
   waitFor,
-  togglePopover,
   unmountComponent,
   checkpointHistory,
 } from "./test-utils";
 
 import type { ShortcutName } from "../actions/shortcuts";
 import type { ActionName } from "../actions/types";
+import type { NormalizedZoomValue } from "../types";
 
 const checkpoint = (name: string) => {
   expect(renderStaticScene.mock.calls.length).toMatchSnapshot(
@@ -119,10 +131,13 @@ describe("contextMenu element", () => {
     const contextMenuOptions =
       contextMenu?.querySelectorAll(".context-menu li");
     const expectedContextMenuItems: ActionName[] = [
+      "undo",
+      "redo",
       "cut",
       "copy",
       "paste",
       "wrapSelectionInFrame",
+      "openStyleRing",
       "copyStyles",
       "pasteStyles",
       "deleteSelectedElements",
@@ -137,13 +152,17 @@ describe("contextMenu element", () => {
       "hyperlink",
       "copyElementLink",
       "toggleElementLock",
+      "openMainMenu",
     ];
 
     expect(contextMenu).not.toBeNull();
-    expect(contextMenuOptions?.length).toBe(expectedContextMenuItems.length);
+    // undo and redo share a row, as do the four z-index moves
+    expect(contextMenuOptions?.length).toBe(
+      expectedContextMenuItems.length - 4,
+    );
     expectedContextMenuItems.forEach((item) => {
       expect(
-        contextMenu?.querySelector(`li[data-testid="${item}"]`),
+        contextMenu?.querySelector(`[data-testid="${item}"]`),
       ).not.toBeNull();
     });
   });
@@ -212,16 +231,25 @@ describe("contextMenu element", () => {
     const contextMenu = UI.queryContextMenu();
     const contextMenuOptions =
       contextMenu?.querySelectorAll(".context-menu li");
-    const expectedShortcutNames: ShortcutName[] = [
+    const expectedShortcutNames: (ShortcutName | ActionName)[] = [
+      "undo",
+      "redo",
       "cut",
       "copy",
       "paste",
       "wrapSelectionInFrame",
+      "openStyleRing",
       "copyStyles",
       "pasteStyles",
       "deleteSelectedElements",
       "group",
       "arrangeElements",
+      "alignLeft",
+      "alignHorizontallyCentered",
+      "alignRight",
+      "alignTop",
+      "alignVerticallyCentered",
+      "alignBottom",
       "addToLibrary",
       "flipHorizontal",
       "flipVertical",
@@ -231,13 +259,16 @@ describe("contextMenu element", () => {
       "bringToFront",
       "duplicateSelection",
       "toggleElementLock",
+      "openMainMenu",
     ];
 
     expect(contextMenu).not.toBeNull();
-    expect(contextMenuOptions?.length).toBe(expectedShortcutNames.length);
+    // the six alignments share two rows, one per axis; undo and redo one,
+    // and the four z-index moves one
+    expect(contextMenuOptions?.length).toBe(expectedShortcutNames.length - 8);
     expectedShortcutNames.forEach((shortcutName) => {
       expect(
-        contextMenu?.querySelector(`li[data-testid="${shortcutName}"]`),
+        contextMenu?.querySelector(`[data-testid="${shortcutName}"]`),
       ).not.toBeNull();
     });
   });
@@ -271,15 +302,25 @@ describe("contextMenu element", () => {
     const contextMenuOptions =
       contextMenu?.querySelectorAll(".context-menu li");
     const expectedContextMenuItems: ActionName[] = [
+      "undo",
+      "redo",
       "cut",
       "copy",
       "paste",
       "wrapSelectionInFrame",
+      "openStyleRing",
       "copyStyles",
       "pasteStyles",
       "deleteSelectedElements",
       "copyElementLink",
       "ungroup",
+      "alignLeft",
+      "alignHorizontallyCentered",
+      "alignRight",
+      "alignTop",
+      "alignVerticallyCentered",
+      "alignBottom",
+      "openMainMenu",
       "addToLibrary",
       "flipHorizontal",
       "flipVertical",
@@ -292,10 +333,14 @@ describe("contextMenu element", () => {
     ];
 
     expect(contextMenu).not.toBeNull();
-    expect(contextMenuOptions?.length).toBe(expectedContextMenuItems.length);
+    // the six alignments share two rows, one per axis; undo and redo one,
+    // and the four z-index moves one
+    expect(contextMenuOptions?.length).toBe(
+      expectedContextMenuItems.length - 8,
+    );
     expectedContextMenuItems.forEach((item) => {
       expect(
-        contextMenu?.querySelector(`li[data-testid="${item}"]`),
+        contextMenu?.querySelector(`[data-testid="${item}"]`),
       ).not.toBeNull();
     });
   });
@@ -328,27 +373,39 @@ describe("contextMenu element", () => {
     mouse.up(20, 20);
 
     // Change some styles of second rectangle
-    togglePopover("Stroke");
-    UI.clickOnTestId("color-red");
-    togglePopover("Background");
-    UI.clickOnTestId("color-blue");
-    // Fill style
-    fireEvent.click(screen.getByTitle("Cross-hatch"));
-    // Stroke width
-    fireEvent.click(screen.getByTitle("Bold"));
-    // Stroke style
-    fireEvent.click(screen.getByTitle("Dotted"));
-    // Roughness
-    fireEvent.click(screen.getByTitle("Cartoonist"));
-    // Opacity
-    fireEvent.change(screen.getByTestId("opacity"), {
-      target: { value: "60" },
+    act(() => {
+      h.app.actionManager.executeAction(actionChangeStrokeColor, "ui", {
+        color: "#e03131",
+      });
     });
-
-    // closing the background popover as this blocks
-    // context menu from rendering after we started focussing
-    // the popover once rendered :/
-    togglePopover("Background");
+    act(() => {
+      h.app.actionManager.executeAction(actionChangeBackgroundColor, "ui", {
+        color: "#a5d8ff",
+      });
+    });
+    act(() => {
+      h.app.actionManager.executeAction(
+        actionChangeFillStyle,
+        "ui",
+        "cross-hatch",
+      );
+    });
+    act(() => {
+      h.app.actionManager.executeAction(actionChangeStrokeWidth, "ui", "bold");
+    });
+    act(() => {
+      h.app.actionManager.executeAction(
+        actionChangeStrokeStyle,
+        "ui",
+        "dotted",
+      );
+    });
+    act(() => {
+      h.app.actionManager.executeAction(actionChangeSloppiness, "ui", 2);
+    });
+    act(() => {
+      h.app.actionManager.executeAction(actionChangeOpacity, "ui", 60);
+    });
 
     mouse.reset();
 
@@ -473,7 +530,9 @@ describe("contextMenu element", () => {
     });
     const contextMenu = UI.queryContextMenu();
     const elementsBefore = h.elements;
-    fireEvent.click(queryByText(contextMenu!, "Send backward")!);
+    fireEvent.click(
+      contextMenu!.querySelector<HTMLElement>('[data-testid="sendBackward"]')!,
+    );
     expect(elementsBefore[0].id).toEqual(h.elements[1].id);
     expect(elementsBefore[1].id).toEqual(h.elements[0].id);
   });
@@ -495,7 +554,9 @@ describe("contextMenu element", () => {
     });
     const contextMenu = UI.queryContextMenu();
     const elementsBefore = h.elements;
-    fireEvent.click(queryByText(contextMenu!, "Bring forward")!);
+    fireEvent.click(
+      contextMenu!.querySelector<HTMLElement>('[data-testid="bringForward"]')!,
+    );
     expect(elementsBefore[0].id).toEqual(h.elements[1].id);
     expect(elementsBefore[1].id).toEqual(h.elements[0].id);
   });
@@ -517,7 +578,9 @@ describe("contextMenu element", () => {
     });
     const contextMenu = UI.queryContextMenu();
     const elementsBefore = h.elements;
-    fireEvent.click(queryByText(contextMenu!, "Send to back")!);
+    fireEvent.click(
+      contextMenu!.querySelector<HTMLElement>('[data-testid="sendToBack"]')!,
+    );
     expect(elementsBefore[1].id).toEqual(h.elements[0].id);
   });
 
@@ -538,7 +601,9 @@ describe("contextMenu element", () => {
     });
     const contextMenu = UI.queryContextMenu();
     const elementsBefore = h.elements;
-    fireEvent.click(queryByText(contextMenu!, "Bring to front")!);
+    fireEvent.click(
+      contextMenu!.querySelector<HTMLElement>('[data-testid="bringToFront"]')!,
+    );
     expect(elementsBefore[0].id).toEqual(h.elements[1].id);
   });
 
@@ -625,5 +690,303 @@ describe("contextMenu element", () => {
       expect.objectContaining({ id: rectangle1.id }),
       expect.objectContaining({ id: rectangle2.id }),
     ]);
+  });
+});
+
+describe("contextMenu on a phone", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    reseed(7);
+    await render(
+      <Excalidraw
+        handleKeyboardGlobally={true}
+        UIOptions={{ getFormFactor: () => "phone" }}
+      />,
+    );
+  });
+
+  beforeAll(() => {
+    mockBoundingClientRect();
+  });
+
+  afterAll(() => {
+    restoreOriginalGetBoundingClientRect();
+  });
+
+  it("lists the z-index actions for an element", () => {
+    const rectangle = API.createElement({
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+    });
+    API.setElements([rectangle]);
+    API.setSelectedElements([rectangle]);
+
+    fireEvent.contextMenu(GlobalTestState.interactiveCanvas, {
+      button: 2,
+      clientX: 50,
+      clientY: 50,
+    });
+    const contextMenu = UI.queryContextMenu();
+
+    expect(
+      ["Bring forward", "Send backward"].map(
+        // a row of icons, each named for its action
+        (label) =>
+          contextMenu!.querySelector(`[aria-label="${label}"]`) !== null,
+      ),
+    ).toEqual([true, true]);
+  });
+});
+
+describe("contextMenu on the empty canvas", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    reseed(7);
+    await render(<Excalidraw handleKeyboardGlobally={true} />);
+    fireEvent.contextMenu(GlobalTestState.interactiveCanvas, {
+      button: 2,
+      clientX: 1,
+      clientY: 1,
+    });
+  });
+
+  it("lists undo, redo, zoom to fit, help and the main menu", () => {
+    const contextMenu = UI.queryContextMenu();
+
+    expect(
+      ["undo", "redo", "zoomToFit", "toggleShortcuts", "openMainMenu"].map(
+        (name) =>
+          contextMenu?.querySelector(`li[data-testid="${name}"]`) != null,
+      ),
+    ).toEqual([true, true, true, true, true]);
+  });
+
+  it("lists the laser pointer and insert image", () => {
+    const contextMenu = UI.queryContextMenu();
+
+    expect(
+      ["setLaserTool", "insertImage"].map(
+        (name) =>
+          contextMenu?.querySelector(`li[data-testid="${name}"]`) != null,
+      ),
+    ).toEqual([true, true]);
+  });
+
+  describe("when the laser pointer is picked", () => {
+    beforeEach(() => {
+      fireEvent.click(
+        UI.queryContextMenu()!.querySelector('li[data-testid="setLaserTool"]')!,
+      );
+    });
+
+    it("picks the laser tool", () => {
+      expect(h.state.activeTool.type).toBe("laser");
+    });
+  });
+
+  describe("when Menu… is picked", () => {
+    beforeEach(() => {
+      fireEvent.click(queryByText(UI.queryContextMenu()!, "Menu…")!);
+    });
+
+    it("opens the main menu", () => {
+      expect(h.state.openMenu).toBe("canvas");
+    });
+  });
+
+  describe("when Library is picked", () => {
+    beforeEach(() => {
+      fireEvent.click(
+        UI.queryContextMenu()!.querySelector('li[data-testid="openLibrary"]')!,
+      );
+    });
+
+    it("opens the default sidebar on its library tab", () => {
+      expect(h.state.openSidebar).toEqual({ name: "default", tab: "library" });
+    });
+  });
+
+  describe("when Reset zoom is picked", () => {
+    beforeEach(() => {
+      API.setAppState({ zoom: { value: 2 as NormalizedZoomValue } });
+      fireEvent.click(
+        UI.queryContextMenu()!.querySelector('li[data-testid="resetZoom"]')!,
+      );
+    });
+
+    it("sets the zoom back to 100%", () => {
+      expect(h.state.zoom.value).toBe(1);
+    });
+  });
+});
+describe("contextMenu element with the radial palette", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    reseed(7);
+    await render(<Excalidraw handleKeyboardGlobally={true} radialPalette />);
+    const rectangle = API.createElement({
+      type: "rectangle",
+      x: 10,
+      y: 10,
+      width: 20,
+      height: 20,
+    });
+    API.setElements([rectangle]);
+    API.setSelectedElements([rectangle]);
+    fireEvent.contextMenu(GlobalTestState.interactiveCanvas, {
+      button: 2,
+      clientX: 15,
+      clientY: 15,
+    });
+  });
+
+  describe("when Style… is picked", () => {
+    beforeEach(() => {
+      fireEvent.click(queryByText(UI.queryContextMenu()!, "Style…")!);
+    });
+
+    it("opens the radial on the style ring", () => {
+      expect(h.app.radialPalette.session?.ring).toBe("style");
+    });
+  });
+
+  describe("when Menu… is picked", () => {
+    beforeEach(() => {
+      fireEvent.click(queryByText(UI.queryContextMenu()!, "Menu…")!);
+    });
+
+    it("opens the main menu", () => {
+      expect(h.state.openMenu).toBe("canvas");
+    });
+
+    it("keeps the selection", () => {
+      expect(Object.keys(h.state.selectedElementIds)).toHaveLength(1);
+    });
+  });
+});
+
+describe("contextMenu for shapes picked together", () => {
+  const ALIGNMENTS = [
+    "alignLeft",
+    "alignHorizontallyCentered",
+    "alignRight",
+    "alignTop",
+    "alignVerticallyCentered",
+    "alignBottom",
+  ];
+
+  const selectShapes = (count: number) => {
+    const shapes = Array.from({ length: count }, (_, index) =>
+      API.createElement({
+        type: "rectangle",
+        x: index * 40,
+        y: index * 15,
+        width: 20,
+        height: 20,
+      }),
+    );
+    API.setElements(shapes);
+    API.setSelectedElements(shapes);
+    fireEvent.contextMenu(GlobalTestState.interactiveCanvas, {
+      button: 2,
+      clientX: 5,
+      clientY: 5,
+    });
+  };
+
+  const offeredArrangements = () =>
+    Array.from(
+      UI.queryContextMenu()?.querySelectorAll(".context-menu [data-testid]") ??
+        [],
+      (item) => item.getAttribute("data-testid"),
+    ).filter((name) => /^(align|distribute)/.test(name ?? ""));
+
+  /** the arrangements that share a menu row with `name` */
+  const rowOf = (name: string) =>
+    Array.from(
+      UI.queryContextMenu()
+        ?.querySelector(`[data-testid="${name}"]`)
+        ?.closest("li")
+        ?.querySelectorAll("[data-testid]") ?? [],
+      (item) => item.getAttribute("data-testid"),
+    );
+
+  beforeEach(async () => {
+    localStorage.clear();
+    reseed(7);
+    await render(<Excalidraw handleKeyboardGlobally={true} />);
+  });
+
+  describe("when one shape is selected", () => {
+    beforeEach(() => {
+      selectShapes(1);
+    });
+
+    it("offers no alignment", () => {
+      expect(offeredArrangements()).toEqual([]);
+    });
+  });
+
+  describe("when two shapes are selected", () => {
+    beforeEach(() => {
+      selectShapes(2);
+    });
+
+    it("offers the six alignments and no distribution", () => {
+      expect(offeredArrangements()).toEqual(ALIGNMENTS);
+    });
+
+    it("puts the top to bottom ones in a row of their own", () => {
+      expect(rowOf("alignTop")).toEqual([
+        "alignTop",
+        "alignVerticallyCentered",
+        "alignBottom",
+      ]);
+    });
+  });
+
+  describe("when three shapes are selected", () => {
+    beforeEach(() => {
+      selectShapes(3);
+    });
+
+    it("offers each axis's distribution after its alignments", () => {
+      expect(offeredArrangements()).toEqual([
+        "alignLeft",
+        "alignHorizontallyCentered",
+        "alignRight",
+        "distributeHorizontally",
+        "alignTop",
+        "alignVerticallyCentered",
+        "alignBottom",
+        "distributeVertically",
+      ]);
+    });
+
+    it("puts the left to right ones in one row, one tap each", () => {
+      expect(rowOf("alignLeft")).toEqual([
+        "alignLeft",
+        "alignHorizontallyCentered",
+        "alignRight",
+        "distributeHorizontally",
+      ]);
+    });
+
+    describe("when Align left is picked", () => {
+      beforeEach(() => {
+        fireEvent.click(
+          queryByLabelText(UI.queryContextMenu()!, "Align left")!,
+        );
+      });
+
+      it("lines their left edges up", () => {
+        expect(new Set(h.elements.map((element) => element.x))).toEqual(
+          new Set([0]),
+        );
+      });
+    });
   });
 });

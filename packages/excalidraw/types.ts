@@ -59,8 +59,11 @@ import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
+import type { HostInsets } from "./components/RadialPalette/hostChrome";
+import type { RadialDockHost } from "./components/RadialPalette/dock/PaletteDock";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
+import type { FramePins } from "./pinnedFrames";
 import type { ImportedDataState } from "./data/types";
 import type { SetViewportOptions } from "./viewport";
 import type { MidiBinding, MidiEncoding, MidiTargetId } from "./midi";
@@ -69,6 +72,34 @@ import type { Language } from "./i18n";
 import type { isOverScrollBars } from "./scene/scrollbars";
 import type React from "react";
 import type { JSX } from "react";
+export type { RadialDockHost };
+
+/** a pen of the host's own on the radial palette's pens ring, drawn after
+ * the presets and before the eraser */
+export type RadialHostPen = {
+  id: string;
+  label: string;
+  icon: JSX.Element;
+  /** highlighted as the pen in use */
+  active?: boolean;
+  /** called when picked; the ring then closes */
+  onPick: () => void;
+  /** called while it is active when another pen, the eraser or a tool is
+   * picked on the ring, since only one pen is in use at a time */
+  onLeave?: () => void;
+};
+
+/** a suggestion of the host's in one of the radial palette's slots, round
+ * the outside of the ring: a widget, a template, a shape it uses often */
+export type RadialHostSlot = {
+  id: string;
+  label: string;
+  icon: JSX.Element;
+  /** called when picked, in client coordinates: with the ring's center for
+   * a tap or a key, or where it was let go when dragged out of its slot. The
+   * ring then closes. */
+  onPick: (at: { x: number; y: number }) => void;
+};
 
 export type { App };
 
@@ -525,6 +556,7 @@ export interface AppState {
     | "compactOtherProperties"
     | "compactArrowProperties"
     | "penSize"
+    | "fillGradient"
     | null;
   openSidebar: { name: SidebarName; tab?: SidebarTabName } | null;
   openDialog:
@@ -627,6 +659,10 @@ export interface AppState {
   /** user-customized font-picker top picks (pinned via drag & drop from the
    * font picker popup). `null` means no customization (defaults are used) */
   fontTopPicks: readonly FontFamilyValues[] | null;
+  /** frames this viewer pinned to the screen (#240), by frame id: each keeps
+   * its screen place and size while the board pans and zooms. View state:
+   * never exported or sent to collaborators. */
+  pinnedFrames: FramePins;
 }
 
 export type SearchMatch = {
@@ -951,13 +987,29 @@ export interface ExcalidrawProps {
    */
   freedrawStrokeWidth?: number;
   /**
-   * Shows the radial palette: a small puck that opens into a ring of
-   * shapes, pens, colors, pen size and opacity. `,`, a finger held still,
-   * or a pen's barrel button also open it, at the pointer; the long press
-   * replaces the touch context menu, which the palette's hub opens. Off by
-   * default. While closed, only the puck renders.
+   * Configure the radial palette, the default tool picker on editable
+   * canvases. Both legacy boolean values use the default palette. Use
+   * `ui={false}` to hide all default controls.
+   *
+   * Tap the puck, press comma, hold a finger still or press a pen's barrel
+   * button to open the ring. Its hub opens the touch context menu.
+   * Set `dock` to enable dragging the puck to an edge to make a dial.
+   * Pass `dock.hosts` for extra actions on the open rim and dial arc, `pens` for additional
+   * pen presets and `slots` for suggestions each time the ring opens.
    */
-  radialPalette?: boolean;
+  radialPalette?:
+    | boolean
+    | {
+        dock?:
+          | boolean
+          | {
+              hosts?: readonly RadialDockHost[];
+              /** Space reserved at each editor edge in CSS pixels, including any safe area. */
+              insets?: Partial<HostInsets>;
+            };
+        pens?: readonly RadialHostPen[];
+        slots?: () => readonly RadialHostSlot[];
+      };
   /**
    * Paints the canvas background and the grid on a canvas of their own,
    * `canvas.excalidraw__canvas.background`, under the static canvas and in
@@ -1537,7 +1589,7 @@ export interface ExcalidrawImperativeAPI {
   history: {
     clear: InstanceType<typeof App>["resetHistory"];
   };
-  /** drives the radial palette (with `props.radialPalette`) without a
+  /** drives the radial palette without a
    * pointer, e.g. from a MIDI knob: open, step, choose, close */
   radialPalette: RadialPaletteAPI;
   /** MIDI knobs, with `props.midi` set: `connect()` from a user gesture asks

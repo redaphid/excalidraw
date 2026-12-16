@@ -55,7 +55,7 @@ describe("the caches a lost context blanks", () => {
     expect(getContextCacheNames()).toEqual([
       "backdrop rasters",
       "element bitmaps",
-      "link icons",
+      "link badges",
       "overlay paint records",
       "static paint records",
     ]);

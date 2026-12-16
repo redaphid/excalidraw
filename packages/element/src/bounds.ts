@@ -740,10 +740,53 @@ export const getBoundsFromPoints = <P extends GlobalPoint | LocalPoint>(
   return [minX - padding, minY - padding, maxX + padding, maxY + padding];
 };
 
+// The bounds of each points array that a freedraw stroke grew by appending,
+// so the next move extends them by the points it adds instead of rescanning
+// the whole stroke. Keyed by the array: points arrays are replaced, never
+// edited in place, so an array's bounds hold for as long as it lives.
+const appendedPointsBounds = new WeakMap<readonly LocalPoint[], Bounds>();
+
+/**
+ * The bounds of `nextPoints`, which must be `prevPoints` with points appended
+ * (`[...prevPoints, ...added]`). Costs O(added) when `prevPoints` came from
+ * here, else one full scan. Math.min and Math.max fold in any order to the
+ * same answer, NaN and -0 included, so this equals getBoundsFromPoints.
+ */
+export const getBoundsOfAppendedPoints = (
+  prevPoints: readonly LocalPoint[],
+  nextPoints: readonly LocalPoint[],
+): Bounds => {
+  const prevBounds = appendedPointsBounds.get(prevPoints);
+  const isExtension =
+    prevBounds !== undefined &&
+    nextPoints.length >= prevPoints.length &&
+    nextPoints[prevPoints.length - 1] === prevPoints[prevPoints.length - 1];
+  let [minX, minY, maxX, maxY] = isExtension
+    ? prevBounds
+    : [Infinity, Infinity, -Infinity, -Infinity];
+  for (
+    let i = isExtension ? prevPoints.length : 0;
+    i < nextPoints.length;
+    i++
+  ) {
+    const x = nextPoints[i][0];
+    const y = nextPoints[i][1];
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const bounds: Bounds = [minX, minY, maxX, maxY];
+  appendedPointsBounds.set(nextPoints, bounds);
+  return bounds;
+};
+
 const getFreeDrawElementAbsoluteCoords = (
   element: ExcalidrawFreeDrawElement,
 ): [number, number, number, number, number, number] => {
-  const [minX, minY, maxX, maxY] = getBoundsFromPoints(element.points);
+  const [minX, minY, maxX, maxY] =
+    appendedPointsBounds.get(element.points) ??
+    getBoundsFromPoints(element.points);
   const x1 = minX + element.x;
   const y1 = minY + element.y;
   const x2 = maxX + element.x;

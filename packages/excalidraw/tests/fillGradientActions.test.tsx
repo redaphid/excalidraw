@@ -179,7 +179,25 @@ describe("fill gradient", () => {
     });
   });
 
-  describe("the properties panel", () => {
+  describe("the palette’s fill options", () => {
+    const pickGradient = () => {
+      act(() => h.app.radialPalette.api.open({ ring: "style" }));
+      fireEvent.click(screen.getByTestId("radial-style-fillStyle"));
+      fireEvent.click(screen.getByRole("button", { name: "Gradient" }));
+    };
+    it("makes the gradient visible on an unfilled shape without changing other shapes", () => {
+      const clear = API.createElement({
+        type: "rectangle",
+        backgroundColor: "transparent",
+      });
+      const opaque = rectangle();
+      select(clear, opaque);
+      pickGradient();
+      expect(h.elements[0].backgroundColor).not.toBe("transparent");
+      expect(h.elements[1].backgroundColor).toBe(opaque.backgroundColor);
+      expect(h.state.currentItemBackgroundColor).toBe("transparent");
+    });
+
     describe("when a shape with another fill is selected", () => {
       beforeEach(() => {
         select(rectangle({ fillStyle: "solid" }));
@@ -191,7 +209,7 @@ describe("fill gradient", () => {
 
       describe("and the gradient fill is picked", () => {
         beforeEach(() => {
-          fireEvent.click(screen.getByTestId("fill-gradient"));
+          pickGradient();
         });
 
         it("fills the shape with a gradient", () => {
@@ -209,6 +227,39 @@ describe("fill gradient", () => {
     describe("when a linear gradient shape is selected", () => {
       beforeEach(() => {
         select(rectangle());
+        pickGradient();
+      });
+
+      it("leaves the canvas interactive and deselects on the first press outside", () => {
+        expect(h.state.openDialog).toBeNull();
+        expect(
+          screen
+            .queryByRole("dialog", { name: "Gradient" })
+            ?.getAttribute("aria-modal"),
+        ).toBeFalsy();
+        mouse.down(800, 500);
+        mouse.up(800, 500);
+        expect(screen.queryByTestId("fill-gradient-angle")).toBeNull();
+        expect(API.getSelectedElements()).toHaveLength(0);
+      });
+
+      it("dismisses on Escape, keeping the selection and the live change", () => {
+        fireEvent.change(screen.getByTestId("fill-gradient-angle"), {
+          target: { value: "135" },
+        });
+        fireEvent.keyDown(screen.getByTestId("fill-gradient-angle"), {
+          key: "Escape",
+          code: "Escape",
+        });
+        expect(screen.queryByTestId("fill-gradient-angle")).toBeNull();
+        expect(API.getSelectedElements()).toHaveLength(1);
+        expect(h.elements[0].fillGradient?.angle).toBe(135);
+      });
+
+      it("closes when the palette reopens", () => {
+        act(() => h.app.radialPalette.api.open());
+        expect(screen.queryByTestId("fill-gradient-angle")).toBeNull();
+        expect(h.app.radialPalette.api.state().open).toBe(true);
       });
 
       describe("and the radial type is picked", () => {

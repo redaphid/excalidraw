@@ -105,6 +105,7 @@ import type { CaptureUpdateActionType } from "@excalidraw/element";
 
 import { trackEvent } from "../analytics";
 import { RadioSelection } from "../components/RadioSelection";
+import { GradientPopover } from "../components/RadialPalette/GradientPopover";
 import { IconButton } from "../components/IconButton";
 import { ColorPicker } from "../components/ColorPicker/ColorPicker";
 import { FontPicker } from "../components/FontPicker/FontPicker";
@@ -636,11 +637,37 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
         app.editorInterface.formFactor === "phone" ? "mobile" : "desktop"
       })`,
     );
+    // An unfilled shape otherwise stays invisible even as the end stop changes.
+    // Keep this in the same undo step as the style pick.
+    const gradientStart = (color: string, end: string) =>
+      value === "gradient" && isTransparent(color)
+        ? end === COLOR_PALETTE.blue[2]
+          ? COLOR_PALETTE.orange[2]
+          : COLOR_PALETTE.blue[2]
+        : color;
     return {
       elements: changeProperty(elements, appState, (el) =>
-        hasFillStyle(el.type) ? newElementWith(el, { fillStyle: value }) : el,
+        hasFillStyle(el.type)
+          ? newElementWith(el, {
+              fillStyle: value,
+              backgroundColor: gradientStart(
+                el.backgroundColor,
+                (el.fillGradient ?? DEFAULT_FILL_GRADIENT).color,
+              ),
+            })
+          : el,
       ),
-      appState: { ...appState, currentItemFillStyle: value },
+      appState: {
+        ...appState,
+        currentItemFillStyle: value,
+        currentItemBackgroundColor: Object.keys(appState.selectedElementIds)
+          .length
+          ? appState.currentItemBackgroundColor
+          : gradientStart(
+              appState.currentItemBackgroundColor,
+              appState.currentItemFillGradient.color,
+            ),
+      },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     };
   },
@@ -777,7 +804,7 @@ export const actionChangeFillGradient = register<
     const angle = common("angle");
 
     return (
-      <>
+      <GradientPopover>
         <fieldset>
           <legend>{t("labels.gradientType")}</legend>
           <div className="buttonList">
@@ -841,7 +868,7 @@ export const actionChangeFillGradient = register<
             testId="fill-gradient-angle"
           />
         )}
-      </>
+      </GradientPopover>
     );
   },
 });

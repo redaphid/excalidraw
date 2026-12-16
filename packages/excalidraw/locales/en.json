@@ -183,6 +183,8 @@
     "sidebarLock": "Keep sidebar open",
     "selectAllElementsInFrame": "Select all elements in frame",
     "removeAllElementsFromFrame": "Remove all elements from frame",
+    "pinFrame": "Pin to screen",
+    "unpinFrame": "Unpin from screen",
     "eyeDropper": "Pick color from canvas",
     "textToDiagram": "Text to diagram",
     "prompt": "Prompt",
@@ -761,15 +763,30 @@
     "placeholder": "Quick search"
   },
   "radialPalette": {
+    "dock": "Tools: drag along the edge to spin, hold and trace to pick, tap for the full palette, pull in to undock",
+    "tools": "Tools",
+    "pens": "Pens",
+    "colors": "Colors",
     "open": "Palette",
     "expand": "Show the palette",
     "menu": "Menu",
+    "scale": "Resize the palette",
+    "library": "Library",
     "emptyRecent": "Recent color",
     "pen_liner": "Fine liner",
     "pen_pencil": "Pencil",
     "pen_brush": "Ink brush",
     "pen_marker": "Marker",
-    "pen_wash": "Wash"
+    "pen_wash": "Wash",
+    "style": "Style…",
+    "fill": "Fill",
+    "startArrowhead": "Start arrowhead",
+    "endArrowhead": "End arrowhead",
+    "verticalAlign": "Vertical align",
+    "distribute": "Distribute",
+    "mainMenu": "Menu…",
+    "textToDiagram": "Text to diagram",
+    "unequip": "Put the tool down — x"
   },
   "fontList": {
     "badge": {

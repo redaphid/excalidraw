@@ -6,8 +6,12 @@ import {
 } from "@excalidraw/common";
 import {
   type GlobalPoint,
+  type LineSegment,
   type LocalPoint,
+  type Radians,
+  curveIntersectLineSegment,
   lineSegment,
+  lineSegmentIntersectionPoints,
   pointFrom,
   pointRotateRads,
 } from "@excalidraw/math";
@@ -19,9 +23,16 @@ import { render } from "@excalidraw/excalidraw/tests/test-utils";
 
 import type { Zoom } from "@excalidraw/excalidraw/types";
 
+import type { Bounds } from "@excalidraw/common";
+
 import * as distance from "../src/distance";
 import * as boundsModule from "../src/bounds";
-import { getElementBounds } from "../src/bounds";
+import {
+  doBoundsIntersect,
+  elementCenterPoint,
+  getCubicBezierCurveBound,
+  getElementBounds,
+} from "../src/bounds";
 import {
   getAllHoveredElementAtPoint,
   getHoveredElementForBinding,
@@ -31,9 +42,16 @@ import {
 } from "../src/collision";
 import { mutateElement } from "../src/mutateElement";
 import { newFreeDrawElement } from "../src/newElement";
-import { getAllMidpoints } from "../src/utils";
+import {
+  deconstructDiamondElement,
+  deconstructRectanguloidElement,
+  getAllMidpoints,
+} from "../src/utils";
 
 import type {
+  ElementsMap,
+  ExcalidrawElement,
+  ExcalidrawRectanguloidElement,
   ExcalidrawDiamondElement,
   NonDeletedExcalidrawElement,
   NonDeletedSceneElementsMap,
@@ -985,6 +1003,18 @@ describe("intersectElementWithLineSegment", () => {
           const curveCount = curveBound.mock.calls.length;
           expect(hits.length).toBeGreaterThan(0);
           expect(curveCount).toBeGreaterThan(0);
+          // only for the curves of the one corner the segment comes near
+          const [, corners] =
+            type === "diamond"
+              ? deconstructDiamondElement(
+                  element as ExcalidrawDiamondElement,
+                  6,
+                )
+              : deconstructRectanguloidElement(
+                  element as ExcalidrawRectanguloidElement,
+                  6,
+                );
+          expect(curveCount).toBeLessThanOrEqual(corners.length / 4);
 
           // the same version reuses them
           expect(
@@ -1051,4 +1081,170 @@ describe("intersectElementWithLineSegment", () => {
       }
     });
   });
+});
+
+// An iceberg is mostly the part you can't see: of the 200 curves around a
+// shape's binding gap, a segment comes near those of a corner or two, and the
+// exact bounds of the rest are never computed. The outline intersection must
+// come out exactly as when it computed the bounds of every curve first (#159).
+describe("outline intersection with lazily bounded curves", () => {
+  // the intersection as it was when the exact bounds of every curve were
+  // computed and tested before solving it
+  const intersectEveryCurve = (
+    element: ExcalidrawRectanguloidElement | ExcalidrawDiamondElement,
+    elementsMap: ElementsMap,
+    segment: LineSegment<GlobalPoint>,
+    offset: number,
+  ): GlobalPoint[] => {
+    const segmentBounds = [
+      Math.min(segment[0][0], segment[1][0]) - offset,
+      Math.min(segment[0][1], segment[1][1]) - offset,
+      Math.max(segment[0][0], segment[1][0]) + offset,
+      Math.max(segment[0][1], segment[1][1]) + offset,
+    ] as Bounds;
+    if (
+      !doBoundsIntersect(segmentBounds, getElementBounds(element, elementsMap))
+    ) {
+      return [];
+    }
+
+    const center = elementCenterPoint(element, elementsMap);
+    const rotated = lineSegment(
+      pointRotateRads(segment[0], center, -element.angle as Radians),
+      pointRotateRads(segment[1], center, -element.angle as Radians),
+    );
+    const [sides, corners] =
+      element.type === "diamond"
+        ? deconstructDiamondElement(element, offset)
+        : deconstructRectanguloidElement(element, offset);
+    const hits: GlobalPoint[] = [];
+    for (const side of sides) {
+      const hit = lineSegmentIntersectionPoints(side, rotated);
+      if (hit) {
+        hits.push(pointRotateRads(hit, center, element.angle));
+      }
+    }
+    const epsilon = 1e-6;
+    const minX = Math.min(rotated[0][0], rotated[1][0]) - epsilon;
+    const minY = Math.min(rotated[0][1], rotated[1][1]) - epsilon;
+    const maxX = Math.max(rotated[0][0], rotated[1][0]) + epsilon;
+    const maxY = Math.max(rotated[0][1], rotated[1][1]) + epsilon;
+    for (const corner of corners) {
+      const [x1, y1, x2, y2] = getCubicBezierCurveBound(
+        corner[0],
+        corner[1],
+        corner[2],
+        corner[3],
+      );
+      if (x1 < maxX && x2 > minX && y1 < maxY && y2 > minY) {
+        for (const hit of curveIntersectLineSegment(corner, rotated)) {
+          hits.push(pointRotateRads(hit, center, element.angle));
+        }
+      }
+    }
+    return hits;
+  };
+
+  const shapes = [
+    API.createElement({ type: "rectangle", width: 160, height: 90 }),
+    API.createElement({
+      type: "rectangle",
+      width: 120,
+      height: 200,
+      roundness: { type: ROUNDNESS.ADAPTIVE_RADIUS },
+    }),
+    API.createElement({
+      type: "rectangle",
+      x: 40,
+      y: -30,
+      width: 150,
+      height: 70,
+      angle: 0.6 as Radians,
+      roundness: { type: ROUNDNESS.ADAPTIVE_RADIUS },
+    }),
+    API.createElement({ type: "diamond", width: 140, height: 100 }),
+    API.createElement({
+      type: "diamond",
+      x: -20,
+      y: 10,
+      width: 90,
+      height: 160,
+      angle: 2.1 as Radians,
+      roundness: { type: ROUNDNESS.PROPORTIONAL_RADIUS },
+    }),
+  ] as (ExcalidrawRectanguloidElement | ExcalidrawDiamondElement)[];
+  const elementsMap = arrayToMap(shapes) as ElementsMap;
+
+  // every segment runs from the center of a shape outwards, as a bound
+  // arrow's does, plus chords grazing the corners and axis-aligned lines
+  // through the joints between corner pieces
+  const segmentsFor = (element: ExcalidrawElement) => {
+    const center = elementCenterPoint(element, elementsMap);
+    const reach = Math.hypot(element.width, element.height);
+    const segments: LineSegment<GlobalPoint>[] = [];
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const far = pointFrom<GlobalPoint>(
+        center[0] + Math.cos(a) * reach,
+        center[1] + Math.sin(a) * reach,
+      );
+      segments.push(lineSegment(center, far), lineSegment(far, center));
+      const b = a + 2.4;
+      segments.push(
+        lineSegment(
+          far,
+          pointFrom<GlobalPoint>(
+            center[0] + Math.cos(b) * reach,
+            center[1] + Math.sin(b) * reach,
+          ),
+        ),
+      );
+    }
+    const [x1, y1, x2, y2] = getElementBounds(element, elementsMap);
+    for (const x of [x1, x2, (x1 + x2) / 2]) {
+      segments.push(
+        lineSegment(
+          pointFrom<GlobalPoint>(x, y1 - reach),
+          pointFrom<GlobalPoint>(x, y2 + reach),
+        ),
+      );
+    }
+    for (const y of [y1, y2, (y1 + y2) / 2]) {
+      segments.push(
+        lineSegment(
+          pointFrom<GlobalPoint>(x1 - reach, y),
+          pointFrom<GlobalPoint>(x2 + reach, y),
+        ),
+      );
+    }
+    return segments;
+  };
+
+  it.each([0, 5, 12.5])(
+    "finds the same points as testing every curve, %s px off the outline",
+    (offset) => {
+      let hits = 0;
+      for (const element of shapes) {
+        for (const segment of segmentsFor(element)) {
+          const expected = intersectEveryCurve(
+            element,
+            elementsMap,
+            segment,
+            offset,
+          );
+          hits += expected.length;
+          expect(
+            intersectElementWithLineSegment(
+              element,
+              elementsMap,
+              segment,
+              offset,
+            ),
+          ).toEqual(expected);
+        }
+      }
+      // not vacuous: most segments cross the outline, many of them on a curve
+      expect(hits).toBeGreaterThan(1000);
+    },
+  );
 });

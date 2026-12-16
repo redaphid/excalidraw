@@ -20,6 +20,9 @@
   --canvas-sticky-note-shadow: none;
   --canvas-sticky-note-edge: 1 rgba(32, 38, 46, 0.55);
   --color-selection: #f07114;
+  /* the controls' accent (rings, the selected tool): the selection color,
+   * deep enough for 3:1 on the panel */
+  --control-accent: #a84a0a;
   --element-stroke-color: #20262e;
   --element-background-color: transparent;
   --element-fill-style: solid;

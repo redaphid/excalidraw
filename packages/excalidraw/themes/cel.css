@@ -119,6 +119,21 @@
   --overlay-bg-color: rgba(193, 190, 184, 0.72);
   --color-slider-track: #27303a;
   --color-slider-thumb: #27303a;
+
+  --control-accent: #9a522e;
+  --control-selected: #8b4a29;
+  --control-on-selected: #d7d5d1;
+  --control-surface-raised: #edecea;
+  --control-surface-hover: #c8c1bc;
+  --control-surface-active: #ccbdb4;
+  --control-ink-disabled: #919395;
+  --control-highlight: transparent;
+  --control-lift: 0 1px 2px rgba(39, 48, 58, 0.2);
+  --control-glow: rgba(139, 74, 41, 0.45);
+  --control-mark-1: #8c5730;
+  --control-mark-2: #2f7450;
+  --control-mark-3: #346c9c;
+  --control-note: #ece4d4;
 }
 
 :scope .HintViewer {

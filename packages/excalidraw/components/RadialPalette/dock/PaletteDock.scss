@@ -1,0 +1,431 @@
+.excalidraw .palette-dock {
+  --dock-clear-top: max(var(--sat, 0px), var(--dock-top, 0px));
+  --dock-clear-bottom: max(var(--sab, 0px), var(--dock-bottom, 0px));
+  --dock-clear-left: max(var(--sal, 0px), var(--dock-left, 0px));
+  --dock-clear-right: max(var(--sar, 0px), var(--dock-right, 0px));
+  --mx: 1;
+  --my: 1;
+  position: absolute;
+  pointer-events: auto;
+  z-index: calc(var(--zIndex-ui-context-menu, 60) + 1);
+  width: 84px;
+  height: 84px;
+  transform: translateX(calc(var(--mx) * var(--dock-pull, 0px)));
+  transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.excalidraw .palette-dock.pulling {
+  transition: none;
+}
+
+.excalidraw .palette-dock[data-edge="left"] {
+  left: var(--dock-clear-left);
+}
+
+.excalidraw .palette-dock[data-edge="right"] {
+  right: var(--dock-clear-right);
+}
+
+.excalidraw .palette-dock[data-edge="top"] {
+  top: var(--dock-clear-top);
+}
+
+.excalidraw .palette-dock[data-edge="left"],
+.excalidraw .palette-dock[data-edge="right"] {
+  top: clamp(
+    var(--dock-clear-top),
+    var(--dock-at, 0px),
+    calc(100% - 84px - var(--dock-clear-bottom))
+  );
+}
+
+.excalidraw .palette-dock[data-edge="top"],
+.excalidraw .palette-dock[data-edge="bottom"] {
+  left: clamp(
+    var(--dock-clear-left),
+    var(--dock-at, 0px),
+    calc(100% - 84px - var(--dock-clear-right))
+  );
+}
+
+.excalidraw .palette-dock[data-edge="bottom"] {
+  bottom: var(--dock-clear-bottom);
+}
+
+.excalidraw .palette-dock[data-side="right"] {
+  --mx: -1;
+}
+
+.excalidraw .palette-dock[data-end="top"] {
+  --my: -1;
+}
+
+.excalidraw .palette-dock[data-edge="top"] {
+  transform: translateY(var(--dock-pull, 0px));
+}
+
+.excalidraw .palette-dock[data-edge="bottom"] {
+  transform: translateY(calc(-1 * var(--dock-pull, 0px)));
+}
+
+.excalidraw .palette-dock__dial {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  background: var(--control-fill);
+  box-shadow: var(--control-depth);
+  color: var(--control-ink);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.excalidraw .palette-dock[data-edge="left"] .palette-dock__dial {
+  border-top-right-radius: 100%;
+  border-bottom-right-radius: 100%;
+}
+
+.excalidraw .palette-dock[data-edge="right"] .palette-dock__dial {
+  border-top-left-radius: 100%;
+  border-bottom-left-radius: 100%;
+}
+
+.excalidraw .palette-dock[data-edge="top"] .palette-dock__dial {
+  border-bottom-left-radius: 100%;
+  border-bottom-right-radius: 100%;
+}
+
+.excalidraw .palette-dock[data-edge="bottom"] .palette-dock__dial {
+  border-top-left-radius: 100%;
+  border-top-right-radius: 100%;
+}
+
+.excalidraw .palette-dock__ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(var(--mx), var(--my));
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock__ticks g {
+  transform-box: view-box;
+  transform-origin: 0 100%;
+  transform: rotate(var(--dock-turn, 0deg));
+  transition: transform 90ms ease-out;
+}
+
+.excalidraw .palette-dock.pulling .palette-dock__ticks g {
+  transition: none;
+}
+
+.excalidraw .palette-dock__ticks line {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.excalidraw .palette-dock__ticks line.notch {
+  stroke: var(--control-accent);
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.excalidraw .palette-dock__tool {
+  position: absolute;
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock__ink {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--control-ink);
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__tool {
+  left: 12px;
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__tool {
+  right: 12px;
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__tool {
+  bottom: 36px;
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__tool {
+  top: 36px;
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__ink {
+  left: 38px;
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__ink {
+  right: 38px;
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__ink {
+  bottom: 12px;
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__ink {
+  top: 12px;
+}
+
+.excalidraw .palette-dock.tracing .palette-dock__dial {
+  background: var(--control-surface-active);
+  box-shadow: 0 0 0 2px var(--control-accent), var(--control-shadow);
+}
+
+.excalidraw .palette-dock.glowing .palette-dock__dial {
+  background: var(--control-surface-active);
+  box-shadow: inset 0 0 0 var(--control-active-width) var(--control-accent),
+    0 0 14px 2px color-mix(in srgb, var(--control-accent) 55%, transparent),
+    var(--control-shadow);
+}
+
+.excalidraw .palette-dock.on-host .palette-dock__tool {
+  color: var(--control-accent);
+}
+
+.excalidraw .palette-dock__tool svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.excalidraw .palette-dock__hosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.excalidraw:has(.RadialPalette) .palette-dock__hosts {
+  visibility: hidden;
+}
+
+.excalidraw .palette-dock__arc {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  transform: scale(var(--mx), var(--my));
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__arc {
+  left: 0;
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__arc {
+  right: 0;
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__arc {
+  bottom: 0;
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__arc {
+  top: 0;
+}
+
+.excalidraw .palette-dock__arc path {
+  fill: var(--control-surface);
+  stroke: color-mix(in srgb, var(--control-ink) 25%, transparent);
+  stroke-width: 1;
+  filter: drop-shadow(var(--control-lift));
+}
+
+.excalidraw .palette-dock__arc path.on {
+  fill: var(--control-surface-active);
+}
+
+.excalidraw .palette-dock__arc path.lit {
+  stroke: var(--control-accent);
+  stroke-width: 2.5;
+}
+
+.excalidraw .palette-dock__host {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--control-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.excalidraw .palette-dock__host svg {
+  width: 22px;
+  height: 22px;
+}
+
+.excalidraw .palette-dock__host.on,
+.excalidraw .palette-dock__host.lit {
+  color: var(--control-accent);
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__host {
+  left: calc(var(--hx) - 24px);
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__host {
+  right: calc(var(--hx) - 24px);
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__host {
+  bottom: calc(var(--hy) - 24px);
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__host {
+  top: calc(var(--hy) - 24px);
+}
+
+.excalidraw .palette-dock.spinning .palette-dock__hosts {
+  visibility: hidden;
+}
+
+.excalidraw .palette-dock__fan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: palette-dock-fan-in 140ms ease-out;
+}
+
+.excalidraw .palette-dock__fan-cells {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  overflow: visible;
+  transform: scale(var(--mx), var(--my));
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__fan-cells {
+  left: 0;
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__fan-cells {
+  right: 0;
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__fan-cells {
+  bottom: 0;
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__fan-cells {
+  top: 0;
+}
+
+.excalidraw .palette-dock__fan-cells path {
+  fill: var(--control-surface-raised);
+  stroke: color-mix(in srgb, var(--control-ink) 25%, transparent);
+  stroke-width: 1;
+  filter: drop-shadow(var(--control-lift));
+}
+
+.excalidraw .palette-dock__fan-cells path.lit {
+  fill: var(--control-selected);
+  stroke: var(--control-selected);
+  stroke-width: 2.5;
+  filter: drop-shadow(var(--control-lift))
+    drop-shadow(0 2px 5px var(--control-glow));
+}
+
+.excalidraw .palette-dock__cell {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--control-ink);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.excalidraw .palette-dock__cell.lit {
+  color: var(--control-on-selected);
+  font-size: 32px;
+}
+
+.excalidraw .palette-dock__cell svg {
+  width: 24px;
+  height: 24px;
+}
+
+.excalidraw .palette-dock__cell.lit svg {
+  width: 32px;
+  height: 32px;
+}
+
+.excalidraw .palette-dock__cell-label {
+  position: absolute;
+  transform: translate(
+    calc(0.36 * var(--mx) * var(--fx)),
+    calc(-0.36 * var(--my) * var(--fy))
+  );
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: var(--control-selected);
+  color: var(--control-on-selected);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__cell {
+  left: calc(var(--fx) - 28px);
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__cell {
+  right: calc(var(--fx) - 28px);
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__cell {
+  bottom: calc(var(--fy) - 28px);
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__cell {
+  top: calc(var(--fy) - 28px);
+}
+
+@keyframes palette-dock-fan-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .excalidraw .palette-dock,
+  .excalidraw .palette-dock__ticks g {
+    transition: none;
+  }
+
+  .excalidraw .palette-dock__fan {
+    animation: none;
+  }
+}
+
+.excalidraw:has(.layer-ui__wrapper__footer:not(:empty))
+  .palette-dock[data-edge="bottom"] {
+  bottom: 4.5rem;
+}

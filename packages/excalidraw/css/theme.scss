@@ -6,13 +6,66 @@
   // Control style tokens: the radial palette's look, for any control that
   // wants to match it. Each follows the active theme (and dark mode)
   // through the editor's own variables, so a `css` theme restyles them.
+  // A generated theme (generateThemeCss) sets the colour roles to
+  // contrast-checked values; these defaults derive them from what every
+  // theme sets, so a hand-written theme gets them too.
   --control-surface: var(--island-bg-color);
   --control-surface-hover: var(--button-hover-bg);
   --control-surface-active: var(--color-surface-primary-container);
   --control-ink: var(--icon-fill-color);
+  --control-ink-disabled: var(--color-gray-40);
   --control-text: var(--text-primary-color);
-  --control-accent: var(--color-primary);
+  // the theme's accent: `--color-primary` is the ink in light themes
+  --control-accent: var(--color-selection);
+  // the selected tool, filled with the accent; its icon takes the surface
+  // colour, which clears 3:1 wherever the accent does on the canvas
+  --control-selected: var(--control-accent);
+  --control-on-selected: var(--control-surface);
   --control-rule: var(--default-border-color);
+  // depth: a fill lit from above, a lit top edge, a lift under raised parts
+  --control-surface-raised: var(--control-surface);
+  --control-highlight: rgba(255, 255, 255, 0.65);
+  --control-lift: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --control-glow: transparent;
+  --control-fill: linear-gradient(
+    180deg,
+    var(--control-surface-raised),
+    var(--control-surface)
+  );
+  --control-depth: inset 0 1px 0 var(--control-highlight), var(--control-shadow);
+  // marks that tell kinds apart (draw's slot sources) and a note's paper
+  --control-mark-1: #2f9e44;
+  --control-mark-2: #e8590c;
+  --control-mark-3: #1971c2;
+  --control-note: #ffec99;
+
+  @supports (color: color-mix(in srgb, red, blue)) {
+    --control-surface-raised: color-mix(
+      in srgb,
+      var(--control-surface) 45%,
+      white
+    );
+    --control-surface-hover: color-mix(
+      in srgb,
+      var(--control-accent) 8%,
+      var(--button-hover-bg)
+    );
+    --control-surface-active: color-mix(
+      in srgb,
+      var(--control-accent) 18%,
+      var(--control-surface)
+    );
+    --control-glow: color-mix(
+      in srgb,
+      var(--control-selected) 45%,
+      transparent
+    );
+    --control-ink-disabled: color-mix(
+      in srgb,
+      var(--control-ink) 40%,
+      var(--control-surface)
+    );
+  }
   --control-rule-width: 1px;
   --control-active-width: 1.5px;
   --control-shadow: var(--shadow-island);
@@ -204,6 +257,20 @@
   }
 
   &.theme--dark {
+    --control-highlight: rgba(255, 255, 255, 0.1);
+    --control-lift: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --control-mark-1: #51cf66;
+    --control-mark-2: #ff922b;
+    --control-mark-3: #4dabf7;
+
+    @supports (color: color-mix(in srgb, red, blue)) {
+      --control-surface-raised: color-mix(
+        in srgb,
+        var(--control-surface) 88%,
+        white
+      );
+    }
+
     --theme-filter: invert(93%) hue-rotate(180deg);
     --button-destructive-bg-color: #5a0000;
     --button-destructive-color: #{$color-red-3};

@@ -190,6 +190,9 @@ const paintLinkedThenAnother = ({
   canvas.width = canvas.height = 500;
   const context = canvas.getContext("2d")!;
   const transformsAtDraw: number[][] = [];
+  const saves = vi.spyOn(context, "save");
+  const restores = vi.spyOn(context, "restore");
+  let draw = 0;
   vi.spyOn(context, "drawImage").mockImplementation(((
     image: CanvasImageSource,
   ) => {
@@ -199,7 +202,7 @@ const paintLinkedThenAnother = ({
     if (image.width === 0 || image.height === 0) {
       throw new DOMException("zero-sized canvas", "InvalidStateError");
     }
-    if (refuseIcon && "zoom" in image) {
+    if (++draw === 2 && refuseIcon) {
       throw new DOMException("refused", "InvalidStateError");
     }
     const { a, b, c, d, e, f } = context.getTransform();
@@ -228,18 +231,25 @@ const paintLinkedThenAnother = ({
   });
 
   const errors = vi.mocked(console.error).mock.calls.length;
+  const depth = saves.mock.calls.length - restores.mock.calls.length;
   vi.restoreAllMocks();
-  return { transformsAtDraw, errors };
+  return { transformsAtDraw, errors, depth };
 };
 
-it("draws past a link icon too small to show, far zoomed out", () => {
+it("draws a pip and the next shape at low zoom", () => {
   const unlinked = paintLinkedThenAnother({ link: null, zoom: 0.03 });
   const linked = paintLinkedThenAnother({
     link: "https://example.com",
     zoom: 0.03,
   });
 
-  expect(linked).toEqual(unlinked);
+  expect(linked.errors).toBe(0);
+  expect(linked.transformsAtDraw).toHaveLength(
+    unlinked.transformsAtDraw.length + 1,
+  );
+  expect(linked.transformsAtDraw.at(-1)).toEqual(
+    unlinked.transformsAtDraw.at(-1),
+  );
 });
 
 it("draws the link icon once it is at least a pixel", () => {
@@ -263,5 +273,6 @@ it("keeps the canvas transform when drawing a link icon throws", () => {
   });
 
   expect(linked.errors).toBe(1);
+  expect(linked.depth).toBe(unlinked.depth);
   expect(linked.transformsAtDraw).toEqual(unlinked.transformsAtDraw);
 });

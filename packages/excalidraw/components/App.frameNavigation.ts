@@ -15,7 +15,7 @@ import {
 } from "../frameNavigation";
 
 import type { Direction, FrameModel } from "../frameNavigation";
-import type { AnimationOptions } from "../viewport";
+import type { AnimationOptions, SetViewportOptions } from "../viewport";
 import type { AppState, ViewportOffsetsOptions } from "../types";
 import type App from "./App";
 
@@ -128,7 +128,8 @@ export class AppFrameNavigation {
   private current = (model: FrameModel, state: AppState) =>
     currentFrame(model, viewBounds(state, this.app.viewport.getOffsets(FIT)));
 
-  goTo = (id: string, animation: AnimationOptions = JUMP) => {
+  /** `animation: false` cuts to the frame, as reduced motion does */
+  goTo = (id: string, animation: SetViewportOptions["animation"] = JUMP) => {
     const frame = this.model().byId.get(id);
     if (!frame) {
       return;

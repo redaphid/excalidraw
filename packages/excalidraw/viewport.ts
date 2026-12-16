@@ -105,6 +105,10 @@ export type SetViewportOptions = {
     overscroll?: boolean | number;
   };
 
+  /**
+   * `false` cuts straight to the target. Under
+   * `prefers-reduced-motion: reduce` every move cuts, whatever is asked.
+   */
   animation?: AnimationOptions | boolean;
 
   /**
