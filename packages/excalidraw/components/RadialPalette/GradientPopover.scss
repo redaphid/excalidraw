@@ -1,0 +1,28 @@
+.excalidraw .gradient-popover {
+  z-index: var(--zIndex-ui-styles-popup);
+  width: min(15rem, var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-island);
+
+  .Island.selected-shape-actions {
+    --button-bg: var(--color-surface-mid);
+    --slider-thumb-size: 1.25rem;
+    box-shadow: none;
+  }
+
+  button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .gradient-popover__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    color: var(--text-primary-color);
+  }
+}

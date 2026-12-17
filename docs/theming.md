@@ -61,7 +61,7 @@ import index from "@excalidraw/excalidraw/themes/index.json";
 import blueprint from "@excalidraw/excalidraw/themes/blueprint.css";
 ```
 
-They are data files, outside the JavaScript bundle: importing `Excalidraw` does not import them. To see them, run the playground (`yarn build:playground`, or the screenshot harness below) and pick one from the theme menu at the top right.
+They are data files, outside the JavaScript bundle: importing `Excalidraw` does not import them. To see them, run the playground (`pnpm build:playground`, or the screenshot harness below) and pick one from the theme menu at the top right.
 
 The draw MCP server will serve the same files as resources, so an agent can read an example before writing a theme. These URIs are planned and do not exist yet:
 
@@ -183,7 +183,7 @@ A file without this profile still makes a theme. Each role is found by name when
 
 Each warning is `{ token, from, to, reason }`, and `token` is the DTCG path behind it: `color.ink` for ink the generator darkened, `color.palette.sage` for a wash it paled, `color.note.butter` for a note paper it paled so the note ink reads on it (and `color.noteInk` when papers moved more than 15%), `color.background` for a role it found by name, `$extensions["com.hypnodroid.draw"].mode` for a mode that disagrees with the canvas. Values it cannot read fall back to the default and say why. A token under one of the profile's groups (`color`, `font`, `grid`, `stroke`, `pen`, `surface`, `frame`) that no role reads and no alias points at is reported as ignored, with the closest profile path when one is near: `color.acent` asks whether you meant `color.accent`.
 
-The generator is pure: no DOM, no Node built-ins, no editor code. A server, a Cloudflare Worker or an MCP tool can import it from `@excalidraw/common` without the editor. `THEME_TOKENS_SCHEMA` is the profile's JSON Schema, for validating tokens an agent wrote; the package ships it as `themes/tokens.schema.json`. The sample themes marked `generated` in `themes/index.json` are generated from `themes/<name>.tokens.json` (`yarn theme:gen <name>`).
+The generator is pure: no DOM, no Node built-ins, no editor code. A server, a Cloudflare Worker or an MCP tool can import it from `@excalidraw/common` without the editor. `THEME_TOKENS_SCHEMA` is the profile's JSON Schema, for validating tokens an agent wrote; the package ships it as `themes/tokens.schema.json`. The sample themes marked `generated` in `themes/index.json` are generated from `themes/<name>.tokens.json` (`pnpm theme:gen <name>`).
 
 ## How the css prop is applied
 

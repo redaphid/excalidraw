@@ -23,7 +23,11 @@ import type {
   NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 import type { ExportRegion } from "@excalidraw/excalidraw/scene/export";
-import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
+import type {
+  AppState,
+  BinaryFiles,
+  ImageCache,
+} from "@excalidraw/excalidraw/types";
 import type { CanvasTheme } from "@excalidraw/excalidraw/cssTheme";
 
 export { MIME_TYPES };
@@ -53,10 +57,16 @@ export const exportToCanvas = ({
   exportingFrame,
   region,
   canvasTheme,
+  imageCache,
   restoreElements: shouldRestoreElements = true,
 }: ExportOpts & {
   exportPadding?: number;
   region?: ExportRegion;
+  /**
+   * Decoded images to paint with, e.g. the tiers a host already holds, so an
+   * export decodes only the files missing from it. Read, never changed.
+   */
+  imageCache?: ImageCache;
   /**
    * False for elements taken straight from a scene, which has already
    * restored them, to skip copying every element on every export.
@@ -85,6 +95,7 @@ export const exportToCanvas = ({
       exportingFrame,
       region,
       canvasTheme,
+      imageCache,
     },
     (width: number, height: number) => {
       const canvas = document.createElement("canvas");

@@ -15,6 +15,8 @@ import {
 } from "../tests/helpers/frames";
 import { act, fireEvent, render, screen, waitFor } from "../tests/test-utils";
 
+import type { Mock } from "vitest";
+
 import type { FrameNavigation } from "../types";
 
 const { h } = window;
@@ -223,7 +225,7 @@ describe("FramesMenu", () => {
   });
 
   describe("when the host keeps bookmarks", () => {
-    let onBookmarkChange: ReturnType<typeof vi.fn>;
+    let onBookmarkChange: Mock<(...args: any[]) => any>;
 
     beforeEach(async () => {
       onBookmarkChange = vi.fn();

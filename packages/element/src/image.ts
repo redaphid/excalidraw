@@ -14,15 +14,61 @@ import { isInitializedImageElement } from "./typeChecks";
 
 import type {
   ExcalidrawElement,
+  ExcalidrawImageElement,
   FileId,
+  ImageCrop,
   InitializedExcalidrawImageElement,
 } from "./types";
 
+/** the pixel size of an image, whether loaded by the editor or set by a host */
+export const getImageSize = (image: HTMLImageElement | ImageBitmap) =>
+  "naturalWidth" in image
+    ? { width: image.naturalWidth, height: image.naturalHeight }
+    : { width: image.width, height: image.height };
+
+/**
+ * The size an element's crop is measured in: its crop's own, which a tier
+ * of the image painted in its place does not change, else the image's.
+ */
+export const getCropSpace = (
+  element: ExcalidrawImageElement,
+  image: HTMLImageElement | ImageBitmap,
+) =>
+  element.crop
+    ? { width: element.crop.naturalWidth, height: element.crop.naturalHeight }
+    : getImageSize(image);
+
+/** an element's crop in the pixels of the image it paints with */
+export const getCropInImage = (
+  crop: ImageCrop,
+  image: HTMLImageElement | ImageBitmap,
+) => {
+  const size = getImageSize(image);
+  const scaleX = size.width / crop.naturalWidth;
+  const scaleY = size.height / crop.naturalHeight;
+  return {
+    x: crop.x * scaleX,
+    y: crop.y * scaleY,
+    width: crop.width * scaleX,
+    height: crop.height * scaleY,
+  };
+};
+
+/**
+ * Resolves once the image is loaded and decoded, so its first paint does not
+ * decode it on the render path. A loaded image that would not decode, as
+ * WebKit's decode() of some SVGs, still resolves, to decode on first paint.
+ */
 export const loadHTMLImageElement = (dataURL: DataURL) => {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
-      resolve(image);
+      // a loaded image paints even when decode() rejects, as WebKit's does
+      // for some SVGs: it then decodes on first paint, as before
+      image.decode().then(
+        () => resolve(image),
+        () => resolve(image),
+      );
     };
     image.onerror = (error) => {
       reject(error);
@@ -52,26 +98,33 @@ export const updateImageCache = async ({
         updatedFiles.set(fileId, true);
         return promises.concat(
           (async () => {
-            try {
-              if (fileData.mimeType === MIME_TYPES.binary) {
-                throw new Error("Only images can be added to ImageCache");
-              }
-
-              const imagePromise = loadHTMLImageElement(fileData.dataURL);
-              const data = {
-                image: imagePromise,
-                mimeType: fileData.mimeType,
-              } as const;
-              // store the promise immediately to indicate there's an in-progress
-              // initialization
-              imageCache.set(fileId, data);
-
-              const image = await imagePromise;
-
-              imageCache.set(fileId, { ...data, image });
-            } catch (error: any) {
+            if (fileData.mimeType === MIME_TYPES.binary) {
               erroredFiles.set(fileId, true);
+              return;
             }
+
+            const imagePromise = loadHTMLImageElement(fileData.dataURL);
+            const data = {
+              image: imagePromise,
+              mimeType: fileData.mimeType,
+            } as const;
+            // store the promise immediately to indicate there's an in-progress
+            // initialization
+            imageCache.set(fileId, data);
+
+            const image = await imagePromise.catch(() => null);
+
+            // an image a host set meanwhile is newer than this load, while
+            // one cleared meanwhile still wants it
+            const current = imageCache.get(fileId);
+            if (current && current !== data) {
+              return;
+            }
+            if (!image) {
+              erroredFiles.set(fileId, true);
+              return;
+            }
+            imageCache.set(fileId, { ...data, image });
           })(),
         );
       }

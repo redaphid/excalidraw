@@ -1,0 +1,31 @@
+packages:
+  - e2e
+  - excalidraw-app
+  - packages/*
+
+blockExoticSubdeps: true
+# The packages pin each other at exact versions, not workspace:.
+linkWorkspacePackages: true
+minimumReleaseAge: 4320
+# scripts/ and the packages import modules they never declare (esbuild,
+# fonteditor-core, nanoid, ...), which yarn v1's flat node_modules provided.
+nodeLinker: hoisted
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 21600
+
+overrides:
+  "@grpc/grpc-js@<1.13.6": 1.13.6
+  immutable@>=5.0.0 <5.1.8: 5.1.8
+  lodash-es@<4.18.0: 4.18.1
+  minimatch@>=7.0.0 <11.0.10: 11.0.10
+  nanoid@>=4.0.0 <5.1.16: 5.1.16
+  rollup@<2.80.0: 2.80.0
+  serialize-javascript@<7.1.3: 7.1.3
+  strip-ansi: 6.0.1
+  ws@>=8.0.0 <8.21.0: 8.23.1
+
+allowBuilds:
+  "@parcel/watcher": true
+  core-js: false
+  esbuild: true
+  protobufjs: false

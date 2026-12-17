@@ -82,8 +82,8 @@ export type PuckArea = Readonly<{
   height: number;
 }>;
 
-/** half the puck's hit box, in CSS px: 2.75rem across */
-export const PUCK_RADIUS = 22;
+/** half the puck's hit box, in CSS px: 3.5rem across */
+export const PUCK_RADIUS = 28;
 
 /** the center a puck at `place` is drawn at, in client terms: the puck's
  * CSS keeps it one radius (a dot's, when collapsed) from the editor's sides */

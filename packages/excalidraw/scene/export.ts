@@ -66,7 +66,7 @@ import { renderSceneToSvg } from "../renderer/staticSvgScene";
 
 import type { RenderableElementsMap } from "./types";
 
-import type { AppState, BinaryFiles } from "../types";
+import type { AppState, BinaryFiles, ImageCache } from "../types";
 import type { CanvasTheme } from "../cssTheme";
 
 const truncateText = (
@@ -210,6 +210,7 @@ export const exportToCanvas = async (
     exportingFrame,
     region,
     canvasTheme,
+    imageCache: givenImageCache,
   }: {
     exportBackground: boolean;
     exportPadding?: number;
@@ -218,6 +219,8 @@ export const exportToCanvas = async (
     region?: ExportRegion;
     /** the editor's theme: frame names take its size */
     canvasTheme?: CanvasTheme;
+    /** decoded images to paint with; only files missing from it are decoded */
+    imageCache?: ImageCache;
   },
   createCanvas: (
     width: number,
@@ -268,13 +271,21 @@ export const exportToCanvas = async (
 
   const defaultAppState = getDefaultAppState();
 
-  const { imageCache } = await updateImageCache({
+  const { imageCache: loaded } = await updateImageCache({
     imageCache: new Map(),
-    fileIds: getInitializedImageElements(elementsForRender).map(
-      (element) => element.fileId,
-    ),
+    fileIds: getInitializedImageElements(elementsForRender)
+      .map((element) => element.fileId)
+      .filter(
+        (fileId) =>
+          !givenImageCache?.has(fileId) ||
+          givenImageCache.get(fileId)?.image instanceof Promise,
+      ),
     files,
   });
+  const imageCache =
+    givenImageCache && loaded.size
+      ? new Map([...givenImageCache, ...loaded])
+      : givenImageCache ?? loaded;
 
   const exportedTheme = exportedCanvasTheme(canvasTheme);
   if (exportedTheme?.backdropImage) {

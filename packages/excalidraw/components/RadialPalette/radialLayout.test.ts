@@ -382,6 +382,22 @@ describe("placeRing with the host's bands", () => {
     expect(placeRing({ x: 195, y: 500 }, bounds, 8, 1, insets).y).toBe(500);
   });
 
+  it("scales down between the header and footer in phone landscape", () => {
+    const placed = placeRing(
+      { x: 580, y: 280 },
+      { width: 667, height: 375 },
+      8,
+      1,
+      {
+        top: 60,
+        bottom: 42,
+      },
+    );
+    const reach = RING_RADIUS * placed.scale;
+    expect(placed.y - reach).toBeGreaterThanOrEqual(60);
+    expect(placed.y + reach).toBeLessThanOrEqual(375 - 42);
+  });
+
   it("ignores bands it cannot fit between", () => {
     const placed = placeRing({ x: 195, y: 70 }, bounds, 8, 1, {
       top: 400,

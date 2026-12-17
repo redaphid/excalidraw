@@ -120,15 +120,29 @@ describe("RadialPalette", () => {
   describe("when the host adds pens of its own", () => {
     const onPick = vi.fn();
     const doodleLeft = vi.fn();
+    const hostLeft = vi.fn();
     const sketchyLeft = vi.fn();
 
     beforeEach(async () => {
       onPick.mockReset();
       doodleLeft.mockReset();
+      hostLeft.mockReset();
       sketchyLeft.mockReset();
       await render(
         <Excalidraw
           radialPalette={{
+            dock: {
+              hosts: [
+                {
+                  id: "preview",
+                  label: "Preview",
+                  glyph: <span />,
+                  on: true,
+                  leave: hostLeft,
+                  act: vi.fn(),
+                },
+              ],
+            },
             pens: [
               {
                 id: "doodle",
@@ -156,6 +170,17 @@ describe("RadialPalette", () => {
         />,
       );
       openRing();
+    });
+
+    it("leaves the active pen and host action once when the dial selects a tool", () => {
+      act(() => h.app.radialPalette.pickTool("rectangle"));
+      expect(sketchyLeft).toHaveBeenCalledTimes(1);
+      expect(hostLeft).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the host action once when the ring selects a pen", () => {
+      tap("radial-pen-marker");
+      expect(hostLeft).toHaveBeenCalledTimes(1);
     });
 
     it("draws a component's icon in its segment, as a bare svg's", () => {

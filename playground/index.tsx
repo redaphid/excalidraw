@@ -129,6 +129,21 @@ const Playground = () => {
           ? false
           : DEMO_SLOTS
           ? { slots: () => DEMO_SLOTS }
+          : params.get("dock") === "1"
+          ? {
+              dock: params.has("host")
+                ? {
+                    insets: params.has("header") ? { top: 72 } : undefined,
+                    hosts: params.getAll("host").map((_, i) => ({
+                      id: i ? `demo-${i}` : "demo",
+                      label: i ? `Demo action ${i + 1}` : "Demo action",
+                      glyph: <span>✦</span>,
+                      on: false,
+                      act: () => console.info("host picked"),
+                    })),
+                  }
+                : true,
+            }
           : true
       }
       midi={params.get("midi") !== "0"}

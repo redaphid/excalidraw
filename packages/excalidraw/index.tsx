@@ -575,6 +575,7 @@ export type {
   Slide,
   ElementRenderOverride,
   ElementRenderOverrides,
+  ImageCache,
 } from "./types";
 
 export { zoomToFitBounds, DEFAULT_OVERSCROLL } from "./viewport";

@@ -1,32 +1,34 @@
 name: Auto release
 
-# Releases go feature PR, then bump PR, then release. On each merge to master,
+# Releases go feature PR, then bump PR, then release. On each merge to the
+# default branch (master on redaphid/excalidraw, main on sibipro/excalidraw),
 # scripts/semver/next.js decides:
-# - master's manifests hold a version no tag has released (a bump PR merged):
-#   call release.yml, which tags master's own commit and publishes it.
+# - its manifests hold a version no tag has released (a bump PR merged):
+#   call release.yml, which tags that commit and publishes it.
 # - feat, fix, perf, revert or breaking changes since the last tag, with the
 #   manifests not yet bumped: succeed with "Release pending: open a bump PR to
 #   X.Y.Z" in the summary. feat bumps the minor, fix, perf and revert the patch,
 #   and a ! or a BREAKING CHANGE footer the major.
 # - anything else: no release.
-# Nothing here pushes to master; the bump lands through a PR.
+# Nothing here pushes to the default branch; the bump lands through a PR.
 
 on:
   push:
     branches:
+      - main
       - master
-  # Rehearses a release at the version master holds or should get, without
-  # publishing.
+  # Rehearses a release at the version the default branch holds or should
+  # get, without publishing.
   pull_request:
     paths:
       - .github/workflows/auto-release.yml
       - .github/workflows/release.yml
       - scripts/semver/**
 
-# One master run at a time, in order. A newer push replaces a pending run, and
-# its commit contains the older one's.
+# One default-branch run at a time, in order. A newer push replaces a pending
+# run, and its commit contains the older one's.
 concurrency:
-  group: auto-release-${{ github.event_name == 'push' && 'master' || github.ref }}
+  group: auto-release-${{ github.event_name == 'push' && 'default' || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -49,7 +51,8 @@ jobs:
           persist-credentials: false
       - id: next
         env:
-          # On a pull request, master's tip plus this PR's title as if merged.
+          # On a pull request, the base branch's tip plus this PR's title as if
+          # merged.
           SHA: ${{ github.event.pull_request.base.sha || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
@@ -73,8 +76,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # A no-op for a version master already holds. A pending version is set in
-      # this workspace only, never committed.
+      # A no-op for a version the default branch already holds. A pending
+      # version is set in this workspace only, never committed.
       - run: node scripts/semver/bump.js "$VERSION"
       - run: node scripts/semver/pack.js --version="$VERSION"
       - run: node scripts/semver/typecheck-consumer.js --version="$VERSION"

@@ -11,19 +11,6 @@ import { getAuthoringScale, hasFillStyle } from "@excalidraw/element";
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import {
-  actionChangeArrowType,
-  actionChangeArrowhead,
-  actionChangeFillStyle,
-  actionChangeFontFamily,
-  actionChangeFontSize,
-  actionChangeFreedrawMode,
-  actionChangeRoundness,
-  actionChangeSloppiness,
-  actionChangeStrokeStyle,
-  actionChangeStrokeWidth,
-  actionChangeTextAlign,
-} from "../../actions/actionProperties";
-import {
   ArrowheadArrowIcon,
   ArrowheadBarIcon,
   ArrowheadCircleIcon,
@@ -33,6 +20,7 @@ import {
   EdgeRoundIcon,
   EdgeSharpIcon,
   FillCrossHatchIcon,
+  FillGradientIcon,
   FillHachureIcon,
   FillSolidIcon,
   FillZigZagIcon,
@@ -58,7 +46,7 @@ import {
   strokeVariabilityVariableIcon,
 } from "../icons";
 
-import type { Action } from "../../actions/types";
+import type { ActionName } from "../../actions/types";
 import type { TranslationKeys } from "../../i18n";
 import type { AppState } from "../../types";
 
@@ -91,7 +79,7 @@ export type StylePropertyId = typeof STYLE_PROPERTY_IDS[number];
 export type StyleProperty = Readonly<{
   id: StylePropertyId;
   label: TranslationKeys;
-  action: Action;
+  action: ActionName;
   options: readonly StyleOption[];
   /** whether it shows for the selected elements, or for the tool when none */
   applies: (
@@ -132,7 +120,7 @@ const is = (wanted: Type) => (type: Type) => type === wanted;
 const property = <T,>(spec: {
   id: StylePropertyId;
   label: TranslationKeys;
-  action: Action;
+  action: ActionName;
   on: (type: Type) => boolean;
   options: readonly StyleOption[];
   get: (element: ExcalidrawElement, appState: AppState) => T;
@@ -177,7 +165,7 @@ const arrowhead = (position: "start" | "end") =>
   property({
     id: position === "start" ? "startArrowhead" : "endArrowhead",
     label: "labels.arrowheads",
-    action: actionChangeArrowhead,
+    action: "changeArrowhead",
     on: is("arrow"),
     options: ARROWHEADS.map(([type, label, Icon]) => ({
       value: { position, type },
@@ -200,13 +188,14 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "fillStyle",
     label: "labels.fill",
-    action: actionChangeFillStyle,
+    action: "changeFillStyle",
     on: (type) => hasFillStyle(type as ExcalidrawElement["type"]),
     options: plain([
       ["hachure", "labels.hachure", FillHachureIcon],
       ["cross-hatch", "labels.crossHatch", FillCrossHatchIcon],
       ["solid", "labels.solid", FillSolidIcon],
       ["zigzag", "labels.zigzag", FillZigZagIcon],
+      ["gradient", "labels.gradient", FillGradientIcon],
     ]),
     get: (element) => element.fillStyle,
     fallback: (appState) => appState.currentItemFillStyle,
@@ -214,7 +203,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "strokeWidth",
     label: "labels.strokeWidth",
-    action: actionChangeStrokeWidth,
+    action: "changeStrokeWidth",
     on: outlined,
     options: plain([
       ["thin", "labels.thin", StrokeWidthBaseIcon],
@@ -236,7 +225,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "strokeStyle",
     label: "labels.strokeStyle",
-    action: actionChangeStrokeStyle,
+    action: "changeStrokeStyle",
     on: outlined,
     options: plain([
       ["solid", "labels.strokeStyle_solid", StrokeWidthBaseIcon],
@@ -249,7 +238,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "sloppiness",
     label: "labels.sloppiness",
-    action: actionChangeSloppiness,
+    action: "changeSloppiness",
     on: outlined,
     options: plain([
       [0, "labels.architect", SloppinessArchitectIcon],
@@ -262,7 +251,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "roundness",
     label: "labels.edges",
-    action: actionChangeRoundness,
+    action: "changeRoundness",
     on: rounded,
     options: plain([
       ["sharp", "labels.sharp", EdgeSharpIcon],
@@ -274,7 +263,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "arrowType",
     label: "labels.arrowtypes",
-    action: actionChangeArrowType,
+    action: "changeArrowType",
     on: is("arrow"),
     options: plain([
       ["sharp", "labels.arrowtype_sharp", sharpArrowIcon],
@@ -294,7 +283,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "fontFamily",
     label: "labels.fontFamily",
-    action: actionChangeFontFamily,
+    action: "changeFontFamily",
     on: is("text"),
     options: FONTS.map((name) => ({
       value: { currentItemFontFamily: FONT_FAMILY[name] },
@@ -307,7 +296,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "fontSize",
     label: "labels.fontSize",
-    action: actionChangeFontSize,
+    action: "changeFontSize",
     on: is("text"),
     options: plain([
       [FONT_SIZES.sm, "labels.small", FontSizeSmallIcon],
@@ -327,7 +316,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "textAlign",
     label: "labels.textAlign",
-    action: actionChangeTextAlign,
+    action: "changeTextAlign",
     on: is("text"),
     options: plain([
       ["left", "labels.left", TextAlignLeftIcon],
@@ -340,7 +329,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   property({
     id: "freedrawMode",
     label: "labels.pressure",
-    action: actionChangeFreedrawMode,
+    action: "changeFreedrawMode",
     on: is("freedraw"),
     options: plain([
       ["constant", "labels.pressure_constant", strokeVariabilityConstantIcon],

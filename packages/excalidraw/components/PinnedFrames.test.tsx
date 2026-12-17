@@ -9,6 +9,7 @@ import {
   cleanAppStateForExport,
 } from "../appState";
 import { API } from "../tests/helpers/api";
+import { getNormalizedZoom } from "../scene";
 import { act, fireEvent, render, waitFor } from "../tests/test-utils";
 
 const { h } = window;
@@ -63,7 +64,7 @@ describe("pin a frame to the screen (#240)", () => {
     API.setAppState({
       scrollX: 0,
       scrollY: 0,
-      zoom: { value: 1 as any },
+      zoom: { value: getNormalizedZoom(1) },
       width: 390,
       height: 844,
     });
@@ -104,7 +105,7 @@ describe("pin a frame to the screen (#240)", () => {
         API.setAppState({
           scrollX: -350,
           scrollY: 120,
-          zoom: { value: 2.5 as any },
+          zoom: { value: getNormalizedZoom(2.5) },
         });
       });
       expect(boxOf(shown()!)).toEqual(before);
@@ -142,7 +143,7 @@ describe("pin a frame to the screen (#240)", () => {
         API.setAppState({
           scrollX: -350,
           scrollY: 120,
-          zoom: { value: 2.5 as any },
+          zoom: { value: getNormalizedZoom(2.5) },
         });
       });
       const el = shown()!;

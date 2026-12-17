@@ -1,6 +1,8 @@
 import rough from "roughjs/bin/rough";
 
-import { Scene } from "@excalidraw/element";
+import { Scene, newElementWith } from "@excalidraw/element";
+
+import type { Radians } from "@excalidraw/math";
 
 import { getDefaultAppState } from "../appState";
 import { renderStaticScene } from "../renderer/staticScene";
@@ -137,4 +139,104 @@ it("keeps painting unclipped after an element in a frame throws mid-blit", () =>
   expect(thrown).toBe(true);
   expect(console.error).toHaveBeenCalled();
   expect(clipsAtDraw).toEqual([[]]);
+});
+
+/**
+ * Paints a rotated rectangle, linked or not, then another rectangle, and
+ * returns the transform at each image drawn. drawImage throws on a
+ * zero-sized canvas, as browsers do.
+ */
+const paintLinkedThenAnother = ({
+  link,
+  zoom,
+}: {
+  link: string | null;
+  zoom: number;
+}) => {
+  const linked = newElementWith(
+    API.createElement({
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 200,
+      angle: 0.5 as Radians,
+    }),
+    { link },
+  );
+  const after = API.createElement({
+    type: "rectangle",
+    x: 300,
+    y: 300,
+    width: 200,
+    height: 200,
+  });
+  const scene = new Scene([linked, after], { skipValidation: true });
+  const appState: AppState = {
+    ...getDefaultAppState(),
+    width: 500,
+    height: 500,
+    offsetLeft: 0,
+    offsetTop: 0,
+    zoom: { value: zoom as AppState["zoom"]["value"] },
+  };
+  const { elementsMap, visibleElements } = new Renderer(
+    scene,
+  ).getRenderableElements({ ...appState, selectedElements: [] });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 500;
+  const context = canvas.getContext("2d")!;
+  const transformsAtDraw: number[][] = [];
+  const saves = vi.spyOn(context, "save");
+  const restores = vi.spyOn(context, "restore");
+  vi.spyOn(context, "drawImage").mockImplementation(((
+    image: CanvasImageSource,
+  ) => {
+    if (!(image instanceof HTMLCanvasElement)) {
+      return;
+    }
+    if (image.width === 0 || image.height === 0) {
+      throw new DOMException("zero-sized canvas", "InvalidStateError");
+    }
+    const { a, b, c, d, e, f } = context.getTransform();
+    transformsAtDraw.push([a, b, c, d, e, f]);
+  }) as typeof context.drawImage);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+
+  renderStaticScene({
+    canvas,
+    rc: rough.canvas(canvas),
+    scale: 1,
+    elementsMap,
+    allElementsMap: scene.getNonDeletedElementsMap(),
+    visibleElements,
+    appState,
+    renderConfig: {
+      imageCache: new Map(),
+      renderGrid: false,
+      isExporting: false,
+      canvasBackgroundColor: "#fff",
+      embedsValidationStatus: new Map(),
+      elementsPendingErasure: new Set(),
+      pendingFlowchartNodes: null,
+      theme: "light",
+    },
+  });
+
+  const errors = vi.mocked(console.error).mock.calls.length;
+  const depth = saves.mock.calls.length - restores.mock.calls.length;
+  vi.restoreAllMocks();
+  return { transformsAtDraw, errors, depth };
+};
+
+it("draws a linked element just as an unlinked one, with no glyph", () => {
+  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
+  const linked = paintLinkedThenAnother({
+    link: "https://example.com",
+    zoom: 1,
+  });
+
+  expect(linked.errors).toBe(0);
+  expect(linked.transformsAtDraw).toEqual(unlinked.transformsAtDraw);
 });

@@ -7,6 +7,8 @@ import { API } from "../tests/helpers/api";
 import { Keyboard } from "../tests/helpers/ui";
 import { act, fireEvent, render, screen } from "../tests/test-utils";
 
+import type { Mock } from "vitest";
+
 import type { AppState } from "../types";
 
 const { h } = window;
@@ -20,7 +22,7 @@ const hiddenFrames: AppState["frameRendering"] = {
 };
 
 describe("show frames", () => {
-  let onChange: ReturnType<typeof vi.fn>;
+  let onChange: Mock<(...args: any[]) => any>;
 
   beforeEach(async () => {
     onChange = vi.fn();

@@ -1,6 +1,6 @@
 # MIDI knobs
 
-A MIDI controller's knobs can turn what the stats panel and the styles panel set by hand: stroke width, opacity, sloppiness, font size, position, size, scale, angle and colour, plus the view's zoom and pan. With the radial palette on, a knob can also open a ring of the palette, step through its tools, pens or colours and choose one. The default layout is a Midi Fighter Twister's first bank; any knob on any controller can be bound to any target.
+A MIDI controller's knobs can adjust stroke width, opacity, sloppiness, font size, position, size, scale, angle and colour, plus the view's zoom and pan. A knob can also open a ring of the radial palette, step through its tools, pens or colours and choose one. The default layout uses a Midi Fighter Twister's first bank. You can bind any knob on any controller to any target.
 
 ```tsx
 <Excalidraw midi />
@@ -86,14 +86,14 @@ Sizes and positions move in screen pixels, so a knob feels the same at any zoom.
 
 ## Palette knobs
 
-A knob bound to `palette.tools`, `palette.pens` or `palette.colors` works that ring of the radial palette (`radialPalette` must be on):
+A knob bound to `palette.tools`, `palette.pens` or `palette.colors` controls the corresponding ring. The palette is available by default on editable canvases.
 
 - **Press** opens the knob's ring, with the slice in use highlighted. If another ring is open, it switches to this one.
 - **Turn** moves the highlight one slice per four clicks (`steps` changes that), never accelerated. Turned while its ring is closed, the knob opens it first.
 - **Press after a turn** chooses the highlighted slice, as a tap on it would, and closes the ring.
 - **Press with no turn** since the ring opened just closes it.
 
-Escape, a tap outside and the palette's own gestures work as usual alongside the knob. A Twister's LED ring points at the highlighted slice while its ring is open and returns to the middle when it closes. The slices sit between 16 and 111 on the ring, so a knob in absolute mode always has clicks to spare on either side of the first and last slice. In view mode, or with the palette off, the knobs do nothing (with the palette off, a toast says so).
+Escape, a tap outside and the palette's own gestures work as usual alongside the knob. A Twister's LED ring points at the highlighted slice while its ring is open and returns to the middle when it closes. The slices sit between 16 and 111 on the ring, so a knob in absolute mode always has clicks to spare on either side of the first and last slice. The palette stays closed in view mode and when the host hides the default UI.
 
 ## Encoders and rings
 

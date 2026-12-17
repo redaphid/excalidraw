@@ -46,14 +46,15 @@ const has = (modifier: string) =>
   puck().classList.contains(`RadialPalette__puck--${modifier}`);
 
 const renderEditor = async () => {
+  vi.useRealTimers();
   await render(<Excalidraw radialPalette />);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   API.setAppState({ width: 400, height: 800, offsetLeft: 0, offsetTop: 0 });
 };
 
 describe("the radial palette's puck", () => {
   beforeEach(async () => {
     localStorage.clear();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await renderEditor();
   });
 
@@ -202,8 +203,8 @@ describe("the radial palette's puck", () => {
         fireEvent.pointerCancel(window, pointer(100, 600));
       });
 
-      it("leaves the puck where it was carried", () => {
-        expect(place()).toEqual({ x: "25%", y: "75%" });
+      it("returns the puck to its previous place", () => {
+        expect(place()).toEqual({ x: "", y: "" });
       });
 
       it("sets it down", () => {

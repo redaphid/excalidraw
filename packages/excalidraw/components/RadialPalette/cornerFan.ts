@@ -33,6 +33,7 @@ export type Fan = Readonly<{
   origin: ClientPoint;
   /** the dock's radius: inside it is the dock */
   inner: number;
+  outer?: number;
   /** how many items each group holds, in fan order */
   groups: readonly number[];
 }>;
@@ -76,8 +77,16 @@ export const fanPoint = (fan: Fan, { r, angle }: FanPolar): ClientPoint => {
 
 /** the radii each band spans */
 export const fanBands = (fan: Fan) => {
-  const group = { from: fan.inner, to: fan.inner + FAN_GROUP_BAND };
-  return { group, item: { from: group.to, to: group.to + FAN_ITEM_BAND } };
+  const depth = FAN_GROUP_BAND + FAN_ITEM_BAND;
+  const outer = Math.max(
+    fan.inner,
+    Math.min(fan.outer ?? Infinity, fan.inner + depth),
+  );
+  const group = {
+    from: fan.inner,
+    to: fan.inner + FAN_GROUP_BAND * ((outer - fan.inner) / depth),
+  };
+  return { group, item: { from: group.to, to: outer } };
 };
 
 /** the angles cell `index` of `count` spans, the first along the edge the

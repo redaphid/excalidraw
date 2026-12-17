@@ -12,6 +12,7 @@ export type {
 export { svgDataUrl } from "./designTokens";
 export * from "./constants";
 export * from "./font-axes";
+export * from "./frameChrome";
 export * from "./font-metadata";
 export * from "./queue";
 export * from "./keys";

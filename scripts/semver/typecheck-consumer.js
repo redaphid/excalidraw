@@ -29,7 +29,7 @@ const typecheckConsumer = ({ version }) => {
       { cwd: OUT_DIR },
     );
   }
-  execSync(`yarn tsc -p ${path.join(CONSUMER, "tsconfig.json")}`, {
+  execSync(`pnpm exec tsc -p ${path.join(CONSUMER, "tsconfig.json")}`, {
     cwd: ROOT,
     stdio: "inherit",
   });

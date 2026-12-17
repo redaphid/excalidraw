@@ -80,10 +80,6 @@ const ringCenter = () => {
 };
 
 describe("opening the radial palette from the canvas", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  });
-
   afterEach(async () => {
     // the editor tracks pointers across renders: lift every one a test left
     // down, or the next test starts mid-pinch
@@ -99,6 +95,7 @@ describe("opening the radial palette from the canvas", () => {
   describe("with the palette on", () => {
     beforeEach(async () => {
       await render(<Excalidraw radialPalette />);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       API.setAppState({ width: 1000, height: 800 });
     });
 

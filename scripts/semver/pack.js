@@ -87,9 +87,9 @@ const pack = ({ version }) => {
     encoding: "utf-8",
   }).trim();
 
-  execSync("yarn rm:build", { cwd: ROOT, env: ENV, stdio: "inherit" });
+  execSync("pnpm rm:build", { cwd: ROOT, env: ENV, stdio: "inherit" });
   for (const id of LOCKSTEP) {
-    execSync("yarn run build:esm", {
+    execSync("pnpm run build:esm", {
       cwd: path.join(PACKAGES_DIR, id),
       env: ENV,
       stdio: "inherit",
@@ -99,7 +99,7 @@ const pack = ({ version }) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "excalidraw-pack-"));
   const unpacked = (id) => path.join(work, "packed", id);
   for (const id of LOCKSTEP) {
-    execSync(`yarn pack --filename ${path.join(work, `${id}.tgz`)}`, {
+    execSync(`pnpm pack --out ${path.join(work, `${id}.tgz`)}`, {
       cwd: path.join(PACKAGES_DIR, id),
       env: ENV,
       stdio: "inherit",

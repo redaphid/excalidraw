@@ -1,0 +1,491 @@
+.excalidraw .palette-dock {
+  --dock-clear-top: max(var(--sat, 0px), var(--dock-top, 0px));
+  --dock-clear-bottom: max(var(--sab, 0px), var(--dock-bottom, 0px));
+  --dock-clear-left: max(var(--sal, 0px), var(--dock-left, 0px));
+  --dock-clear-right: max(var(--sar, 0px), var(--dock-right, 0px));
+  --mx: 1;
+  --my: 1;
+  position: absolute;
+  pointer-events: none;
+  // 32px radius + 4px gap + half a 44px target.
+  --dock-step: 58px;
+  --dock-extra: calc(var(--dock-step) + 22px - 42px);
+  z-index: calc(var(--zIndex-ui-context-menu, 60) + 1);
+  --host-row: 0px;
+  --dock-leading: var(--dock-extra);
+  --dock-length: calc(84px + 2 * var(--dock-extra) + var(--host-row));
+  --dock-depth: calc(84px + var(--dock-extra));
+  width: var(--dock-depth);
+  height: var(--dock-length);
+  transform: translateX(calc(var(--mx) * var(--dock-pull, 0px)));
+  transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// A second row grows away from the nearest corner. Include it in the
+// measured bounds, preserving the saved position of the tool face.
+.excalidraw .palette-dock.extra-hosts {
+  --host-row: 48px;
+}
+.excalidraw
+  .palette-dock:is([data-edge="left"], [data-edge="right"])[data-end="bottom"],
+.excalidraw
+  .palette-dock:is([data-edge="top"], [data-edge="bottom"])[data-side="right"] {
+  --dock-leading: calc(var(--dock-extra) + var(--host-row));
+}
+
+.excalidraw .palette-dock.pulling {
+  transition: none;
+}
+
+.excalidraw .palette-dock[data-edge="left"] {
+  left: var(--dock-clear-left);
+}
+
+.excalidraw .palette-dock[data-edge="right"] {
+  right: var(--dock-clear-right);
+}
+
+.excalidraw .palette-dock[data-edge="top"] {
+  top: var(--dock-clear-top);
+}
+
+.excalidraw .palette-dock[data-edge="left"],
+.excalidraw .palette-dock[data-edge="right"] {
+  top: clamp(
+    var(--dock-clear-top),
+    calc(var(--dock-at, 0px) - var(--dock-leading)),
+    calc(100% - var(--dock-length) - var(--dock-clear-bottom))
+  );
+}
+
+.excalidraw .palette-dock[data-edge="top"],
+.excalidraw .palette-dock[data-edge="bottom"] {
+  width: var(--dock-length);
+  height: var(--dock-depth);
+  left: clamp(
+    var(--dock-clear-left),
+    calc(var(--dock-at, 0px) - var(--dock-leading)),
+    calc(100% - var(--dock-length) - var(--dock-clear-right))
+  );
+}
+
+.excalidraw .palette-dock[data-edge="bottom"] {
+  bottom: var(--dock-clear-bottom);
+}
+
+.excalidraw .palette-dock[data-side="right"] {
+  --mx: -1;
+}
+
+.excalidraw .palette-dock[data-end="top"] {
+  --my: -1;
+}
+
+.excalidraw .palette-dock[data-edge="top"] {
+  transform: translateY(var(--dock-pull, 0px));
+}
+
+.excalidraw .palette-dock[data-edge="bottom"] {
+  transform: translateY(calc(-1 * var(--dock-pull, 0px)));
+}
+
+.excalidraw .palette-dock {
+  --inward: 0deg;
+  --along-x: 0px;
+  --along-y: calc(-1 * var(--my) * var(--dock-step));
+
+  &[data-edge="right"] {
+    --inward: 180deg;
+  }
+
+  &[data-edge="top"],
+  &[data-edge="bottom"] {
+    --along-x: calc(var(--mx) * var(--dock-step));
+    --along-y: 0px;
+    --inward: 90deg;
+  }
+
+  &[data-edge="bottom"] {
+    --inward: -90deg;
+  }
+
+  &[data-edge="left"] .palette-dock__wheel {
+    left: 0;
+    top: var(--dock-leading);
+  }
+  &[data-edge="right"] .palette-dock__wheel {
+    right: 0;
+    top: var(--dock-leading);
+  }
+  &[data-edge="top"] .palette-dock__wheel {
+    top: 0;
+    left: var(--dock-leading);
+  }
+  &[data-edge="bottom"] .palette-dock__wheel {
+    bottom: 0;
+    left: var(--dock-leading);
+  }
+}
+
+.excalidraw .palette-dock__wheel {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 23px -32px 23px 0;
+    transform-origin: 42px center;
+    transform: rotate(var(--inward));
+    border-radius: 19px;
+    background: var(--control-surface);
+    box-shadow: var(--control-shadow);
+  }
+}
+
+.excalidraw .palette-dock__dial {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--control-fill);
+  box-shadow: var(--control-depth);
+  color: var(--control-ink);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.excalidraw .palette-dock__grip {
+  position: absolute;
+  inset: 20px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--control-ink);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  transform: rotate(var(--inward)) translateX(var(--dock-step));
+
+  svg {
+    position: relative;
+    transform: translateX(-4px);
+    opacity: 0.75;
+  }
+
+  &:active {
+    color: var(--control-accent);
+    cursor: grabbing;
+  }
+}
+
+.excalidraw .palette-dock:is(.spinning, .tracing) .palette-dock__wheel::before {
+  visibility: hidden;
+}
+
+.excalidraw .palette-dock button:focus-visible {
+  outline: 2px solid var(--control-accent);
+  outline-offset: 2px;
+}
+
+.excalidraw .palette-dock__ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(var(--mx), var(--my));
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock__ticks g {
+  transform-box: view-box;
+  transform-origin: center;
+  transform: rotate(var(--dock-turn, 0deg));
+  transition: transform 90ms ease-out;
+}
+
+.excalidraw .palette-dock.pulling .palette-dock__ticks g {
+  transition: none;
+}
+
+.excalidraw .palette-dock__ticks line {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.excalidraw .palette-dock__ticks line.notch {
+  stroke: var(--control-accent);
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.excalidraw .palette-dock__tool {
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.excalidraw .palette-dock__ink {
+  position: absolute;
+  inset: 20px;
+  transform: translate(calc(-1 * var(--along-x)), calc(-1 * var(--along-y)));
+  pointer-events: auto;
+}
+
+.excalidraw .palette-dock.tracing .palette-dock__dial {
+  background: var(--control-surface-active);
+  box-shadow: 0 0 0 2px var(--control-accent), var(--control-shadow);
+}
+
+.excalidraw .palette-dock.glowing .palette-dock__dial {
+  background: var(--control-surface-active);
+  box-shadow: inset 0 0 0 var(--control-active-width) var(--control-accent),
+    0 0 14px 2px color-mix(in srgb, var(--control-accent) 55%, transparent),
+    var(--control-shadow);
+}
+
+.excalidraw .palette-dock.on-host .palette-dock__tool {
+  color: var(--control-accent);
+}
+
+.excalidraw .palette-dock__tool svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.excalidraw .palette-dock:has(.palette-dock__dial[aria-expanded="true"]) {
+  opacity: 0;
+  * {
+    pointer-events: none;
+  }
+}
+
+// Mirror the grid around the dial center, then mirror each glyph back.
+// Every action stays on the same side of the grip, including on top docks.
+.excalidraw .palette-dock__hosts {
+  position: absolute;
+  inset: 20px auto auto 20px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(2, 44px);
+  max-width: 92px;
+  max-height: 92px;
+  overflow: auto;
+  scrollbar-width: none;
+  transform-origin: 22px 22px;
+  --host-flip: scale(var(--mx), calc(-1 * var(--my)));
+  transform: var(--host-flip) translateY(var(--dock-step));
+}
+
+.excalidraw
+  .palette-dock:is([data-edge="top"], [data-edge="bottom"])
+  .palette-dock__hosts {
+  grid-template-columns: none;
+  grid-template-rows: repeat(2, 44px);
+  grid-auto-flow: column;
+  transform: var(--host-flip) translateX(var(--dock-step));
+}
+
+.excalidraw .palette-dock .palette-dock__host:focus-visible {
+  outline-offset: -2px;
+}
+
+.excalidraw .RadialPalette__host,
+.excalidraw .palette-dock__host {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--control-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transform: var(--host-flip, translateZ(0));
+
+  &[aria-pressed="true"] {
+    color: var(--control-accent);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    z-index: -1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--control-surface) 94%, transparent);
+    box-shadow: var(--control-lift);
+  }
+
+  .RadialPalette__equipped-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover::before,
+  &[aria-pressed="true"]::before {
+    background: var(--control-surface-active);
+    box-shadow: inset 0 0 0 1px var(--control-accent);
+  }
+}
+
+.excalidraw .RadialPalette .RadialPalette__host {
+  position: absolute;
+  z-index: 1;
+}
+
+.excalidraw
+  .palette-dock:is(.spinning, .tracing)
+  :is(.palette-dock__hosts, .palette-dock__ink, .palette-dock__grip) {
+  visibility: hidden;
+}
+
+.excalidraw .palette-dock__fan {
+  position: absolute;
+  transform-origin: calc(50% - var(--mx) * 50%) calc(50% + var(--my) * 50%);
+  transform: scale(var(--fan-scale));
+  inset: 0;
+  pointer-events: none;
+  animation: palette-dock-fan-in 140ms ease-out;
+}
+
+.excalidraw .palette-dock__fan-cells {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  overflow: visible;
+  transform: scale(var(--mx), var(--my));
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__fan-cells {
+  left: 0;
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__fan-cells {
+  right: 0;
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__fan-cells {
+  bottom: 0;
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__fan-cells {
+  top: 0;
+}
+
+.excalidraw .palette-dock__fan-cells path {
+  fill: var(--control-surface-raised);
+  stroke: color-mix(in srgb, var(--control-ink) 25%, transparent);
+  stroke-width: 1;
+  filter: drop-shadow(var(--control-lift));
+}
+
+.excalidraw .palette-dock__fan-cells path.lit {
+  fill: var(--control-selected);
+  stroke: var(--control-selected);
+  stroke-width: 2.5;
+  filter: drop-shadow(var(--control-lift))
+    drop-shadow(0 2px 5px var(--control-glow));
+}
+
+.excalidraw .palette-dock__cell {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--control-ink);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.excalidraw .palette-dock__cell.lit {
+  color: var(--control-on-selected);
+  font-size: 32px;
+}
+
+.excalidraw .palette-dock__cell svg {
+  width: 24px;
+  height: 24px;
+}
+
+.excalidraw .palette-dock__cell.lit svg {
+  width: 32px;
+  height: 32px;
+}
+
+.excalidraw .palette-dock__cell-label {
+  position: absolute;
+  transform: translate(
+    calc(0.36 * var(--mx) * var(--fx)),
+    calc(-0.36 * var(--my) * var(--fy))
+  );
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: var(--control-selected);
+  color: var(--control-on-selected);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.excalidraw .palette-dock[data-side="left"] .palette-dock__cell {
+  left: calc(var(--fx) - 28px);
+}
+
+.excalidraw .palette-dock[data-side="right"] .palette-dock__cell {
+  right: calc(var(--fx) - 28px);
+}
+
+.excalidraw .palette-dock[data-end="bottom"] .palette-dock__cell {
+  bottom: calc(var(--fy) - 28px);
+}
+
+.excalidraw .palette-dock[data-end="top"] .palette-dock__cell {
+  top: calc(var(--fy) - 28px);
+}
+
+@keyframes palette-dock-fan-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .excalidraw .palette-dock,
+  .excalidraw .palette-dock__ticks g {
+    transition: none;
+  }
+
+  .excalidraw .palette-dock__fan {
+    animation: none;
+  }
+}
+
+.excalidraw:has(.layer-ui__wrapper__footer:not(:empty))
+  .palette-dock[data-edge="bottom"] {
+  bottom: max(4.5rem, var(--dock-clear-bottom));
+}
