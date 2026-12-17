@@ -2862,7 +2862,10 @@ class App extends React.Component<AppProps, AppState> {
                               isExporting: false,
                               renderGrid: themeDrawsGrid(this.cssTheme.canvas),
                               gridSize: this.getGridSizeAtZoom(),
-                              renderLinks: this.isLinksEnabled(),
+                              // A linked element still opens from its corner while zen hides the glyph.
+                              renderLinks:
+                                this.isLinksEnabled() &&
+                                !this.state.zenModeEnabled,
                               canvasBackgroundColor:
                                 this.state.viewBackgroundColor,
                               embedsValidationStatus:
