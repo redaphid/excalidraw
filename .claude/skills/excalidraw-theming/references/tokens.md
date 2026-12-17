@@ -2,7 +2,7 @@
 
 A theme's tokens are a W3C design tokens document (Design Tokens Format Module 2025.10, https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/), saved as `<name>.tokens.json`. `generateThemeCss(tokens)` from `@excalidraw/common` returns `{ css, warnings }`. It is pure (no DOM, no Node built-ins, no editor code), so a server, a Worker or an MCP tool can call it.
 
-`THEME_TOKENS_SCHEMA` is the profile's JSON Schema. `yarn theme:gen --schema` writes it to `packages/excalidraw/themes/tokens.schema.json`, and token files point at it with `"$schema": "./tokens.schema.json"`. In the repo, `yarn theme:gen <id>` reads `packages/excalidraw/themes/<id>.tokens.json` and writes `<id>.css` beside it.
+`THEME_TOKENS_SCHEMA` is the profile's JSON Schema. `pnpm theme:gen --schema` writes it to `packages/excalidraw/themes/tokens.schema.json`, and token files point at it with `"$schema": "./tokens.schema.json"`. In the repo, `pnpm theme:gen <id>` reads `packages/excalidraw/themes/<id>.tokens.json` and writes `<id>.css` beside it.
 
 ## Standard tokens
 

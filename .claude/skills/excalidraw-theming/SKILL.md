@@ -54,11 +54,11 @@ Stop when a full pass of the checklist finds nothing worth fixing. Keep a count 
 ### Running the loop locally (excalidraw repo, Playwright)
 
 ```sh
-yarn theme:gen <id>
+pnpm theme:gen <id>
 node scripts/theme-screenshots/shoot.mjs --themes <id> --viewports desktop,phone --states selected,colorpicker,dialog,pen --out theme-screenshots/<id>/iter<N> --sheet
 ```
 
-`yarn theme:gen` (or `corepack yarn theme:gen` where `yarn` is not on the PATH) writes `packages/excalidraw/themes/<id>.css` from `<id>.tokens.json` beside it and prints the warnings. A new theme also needs an entry in `themes/index.json`; `sampleThemes.test.ts` fails until the index and the files agree. The `pen` state writes both the 100% shot and the 2.5x close-up, `penzoom`. The harness drives the playground in the installed Chromium and tiles every shot into `theme-screenshots/<id>/iter<N>/<id>/sheet.png`: read that one image. To check for twins, shoot the theme beside its nearest neighbours and read the contact sheet:
+`pnpm theme:gen` (or `corepack pnpm theme:gen` where `pnpm` is not on the PATH) writes `packages/excalidraw/themes/<id>.css` from `<id>.tokens.json` beside it and prints the warnings. A new theme also needs an entry in `themes/index.json`; `sampleThemes.test.ts` fails until the index and the files agree. The `pen` state writes both the 100% shot and the 2.5x close-up, `penzoom`. The harness drives the playground in the installed Chromium and tiles every shot into `theme-screenshots/<id>/iter<N>/<id>/sheet.png`: read that one image. To check for twins, shoot the theme beside its nearest neighbours and read the contact sheet:
 
 ```sh
 node scripts/theme-screenshots/shoot.mjs --themes <id>,<neighbour>,<neighbour> --viewports desktop --states selected --out theme-screenshots/<id>/contact --contact selected

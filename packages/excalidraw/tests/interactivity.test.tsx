@@ -22,7 +22,7 @@ import {
   waitFor,
 } from "./test-utils";
 
-import type { MockInstance } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 
 import type { ExcalidrawProps } from "../types";
 
@@ -130,6 +130,9 @@ describe("baseline (interactive & ui enabled by default)", () => {
 
   it("renders UI chrome", () => {
     expect(queryContainer(".layer-ui__wrapper")).not.toBe(null);
+    expect(
+      queryContainer("[data-testid='radial-palette-puck']"),
+    ).not.toBeNull();
     expect(queryContainer(".excalidraw--non-interactive")).toBe(null);
     expect(queryContainer(".excalidraw--ui-hidden")).toBe(null);
   });
@@ -597,6 +600,12 @@ describe("toggling `interaction` at runtime", () => {
   });
 });
 
+it("keeps the default palette for the legacy false option without enabling the dial", async () => {
+  await render(<Excalidraw radialPalette={false} />);
+  expect(queryContainer("[data-testid='radial-palette-puck']")).not.toBeNull();
+  expect(queryContainer("[data-testid='palette-dock']")).toBeNull();
+});
+
 describe("ui={false}", () => {
   beforeEach(async () => {
     await render(
@@ -635,6 +644,12 @@ describe("ui={false}", () => {
     expect(queryContainer(".default-sidebar-trigger")).toBe(null);
     expect(queryContainer(".layer-ui__wrapper__footer-left")).toBe(null);
     expect(queryContainer(".help-icon")).toBe(null);
+    expect(queryContainer("[data-testid='radial-palette-puck']")).toBeNull();
+  });
+
+  it("ignores palette requests when the default UI is hidden", () => {
+    act(() => h.app.radialPalette.api.open());
+    expect(h.app.radialPalette.api.state().open).toBe(false);
   });
 
   it("host children still mount", () => {
@@ -871,7 +886,7 @@ describe("interaction={false} ui={false}", () => {
 });
 
 describe("interaction={{ enabled: { links } }}", () => {
-  let onLinkOpenSpy: ReturnType<typeof vi.fn>;
+  let onLinkOpenSpy: Mock<(...args: any[]) => any>;
   let windowOpenSpy: MockInstance<typeof window.open>;
 
   // prevent default inside the handler so the editor doesn't call

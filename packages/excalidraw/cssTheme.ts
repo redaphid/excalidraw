@@ -51,7 +51,12 @@ export type CanvasTheme = Readonly<{
   frameWidth?: number;
   /** frame corner radius in screen pixels */
   frameRadius?: number;
+  /** each corner tick of a frame's outline in screen pixels; one past half
+   * the frame draws the whole outline */
+  frameCorner?: number;
   frameNameColor?: string;
+  /** the ring under a frame's name; `transparent` draws none */
+  frameNameHalo?: string;
   /** frame name font size in screen pixels */
   frameNameSize?: number;
   /** CSS font-family list frame names are set in: the theme's UI font */
@@ -379,7 +384,9 @@ export const readCssTheme = (style: {
     frameColor: color("--canvas-frame-color"),
     frameWidth: positiveNumber(read("--canvas-frame-width")),
     frameRadius: nonNegativeNumber(read("--canvas-frame-radius")),
+    frameCorner: nonNegativeNumber(read("--canvas-frame-corner")),
     frameNameColor: color("--canvas-frame-name-color"),
+    frameNameHalo: color("--canvas-frame-name-halo"),
     frameNameSize: positiveNumber(read("--canvas-frame-name-size")),
     frameNameFontFamily:
       style.getPropertyValue("--ui-font").trim() || undefined,

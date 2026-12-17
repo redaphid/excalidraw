@@ -1,6 +1,6 @@
 {
   "name": "@excalidraw/fractional-indexing",
-  "version": "2.7.1",
+  "version": "2.8.0",
   "description": "Provides functions for generating ordering strings",
   "type": "module",
   "types": "./dist/types/fractional-indexing/src/index.d.ts",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "gen:types": "rimraf types && tsc",
-    "build:esm": "rimraf dist && node ../../scripts/buildBase.js && yarn gen:types"
+    "build:esm": "rimraf dist && node ../../scripts/buildBase.js && pnpm gen:types"
   },
   "keywords": [
     "fractional",

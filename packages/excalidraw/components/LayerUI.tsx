@@ -537,18 +537,25 @@ const LayerUI = ({
           {renderSidebars()}
         </>
       )}
-      {!appState.viewModeEnabled && (
-        <RadialPalette
-          actionManager={actionManager}
-          phone={editorInterface.formFactor === "phone"}
-          besideSidebar={
-            editorInterface.formFactor !== "phone" && !!appState.openSidebar
-          }
-          tool={appState.activeTool.type}
-          resting={restingTool(editorInterface)}
-        />
+      {defaultUIEnabled && !appState.viewModeEnabled && (
+        <>
+          <RadialPalette
+            width={appState.width}
+            height={appState.height}
+            actionManager={actionManager}
+            phone={editorInterface.formFactor === "phone"}
+            besideSidebar={
+              editorInterface.formFactor !== "phone" && !!appState.openSidebar
+            }
+            tool={appState.activeTool.type}
+            resting={restingTool(editorInterface)}
+          />
+          <RadialFan />
+          {appState.openPopup === "fillGradient" &&
+            !appState.openDialog &&
+            actionManager.renderAction("changeFillGradient")}
+        </>
       )}
-      {!appState.viewModeEnabled && <RadialFan />}
     </>
   );
 

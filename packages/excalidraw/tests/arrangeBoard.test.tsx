@@ -1,7 +1,7 @@
 // Arranges a board from disk again and again and reports how many elements
 // each pass moved, by id count only. Skipped unless ARRANGE_BOARD names an
 // .excalidraw file, so no board's content lives in the repo:
-//   ARRANGE_BOARD=/path/to/board.excalidraw yarn vitest run arrangeBoard
+//   ARRANGE_BOARD=/path/to/board.excalidraw pnpm vitest run arrangeBoard
 import { readFileSync } from "fs";
 
 import React from "react";

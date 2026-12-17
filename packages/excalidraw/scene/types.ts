@@ -35,9 +35,6 @@ export type StaticCanvasRenderConfig = {
   /** the grid step to draw, when it differs from `appState.gridSize` (see
    `App.getEffectiveGridSize`) */
   gridSize?: number;
-  /** whether to render link icons on elements with links (never rendered
-   when exporting). @default true */
-  renderLinks?: boolean;
   /** when exporting the behavior is slightly different (e.g. we can't use
    CSS filters), and we disable render optimizations for best output */
   isExporting: boolean;

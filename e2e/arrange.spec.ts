@@ -239,7 +239,7 @@ test("arranges a scattered chain from the selection's context menu, laying it ou
     SCENE.elements.length,
   );
   await page.locator(".excalidraw-container").focus();
-  await page.keyboard.press("Control+a");
+  await page.keyboard.press("ControlOrMeta+a");
 
   // the selection's actions live in the element context menu, opened on a
   // selected shape

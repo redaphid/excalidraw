@@ -1,7 +1,9 @@
 import clsx from "clsx";
 import React, {
+  useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,6 +19,7 @@ import { useUIAppState } from "../../context/ui-appState";
 import { t } from "../../i18n";
 import {
   useApp,
+  useAppProps,
   useExcalidrawContainer,
   useExcalidrawSetAppState,
 } from "../App";
@@ -48,9 +51,17 @@ import {
 
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
 
-import { EquippedChip } from "./EquippedChip";
-import { chipSpot, isEquipped } from "./equipped";
-import { measureHostInsets, takesNoTaps as reachesCanvas } from "./hostChrome";
+import { PaletteAction, chipIcon, toolLabel } from "./EquippedChip";
+import { InkSwatches } from "./InkSwatches";
+import { PaletteDock } from "./dock/PaletteDock";
+import { dockFrom, dockKey, dockNear, loadDock, saveDock } from "./dock/corner";
+import { CHIP_RADIUS, chipSpot, isEquipped } from "./equipped";
+import {
+  type HostInsets,
+  measureHostInsets,
+  safeAreaInsets,
+  takesNoTaps as reachesCanvas,
+} from "./hostChrome";
 import { getActivePenPreset, type PenPresetId } from "./penPresets";
 
 import {
@@ -71,6 +82,7 @@ import {
   RING_RADIUS,
   SIZE_SLIDER,
   SLOT_SIZE,
+  SLOT_INSET,
   TOOLS_BAND,
   arcPath,
   getRingLayout,
@@ -98,7 +110,7 @@ import { getStyleProperty } from "./styleProperties";
 import "./RadialPalette.scss";
 
 import type { ActionManager } from "../../actions/manager";
-import type { AppState } from "../../types";
+import type { AppState, RadialDockHost } from "../../types";
 import type { RadialHostSlot } from "../../types";
 import type { RestingTool } from "./equipped";
 import type { PuckPlace } from "./puckPlace";
@@ -110,6 +122,13 @@ import type {
   RadialSession,
   RadialTool,
 } from "./radialPaletteController";
+
+// Space on a palette control activates it without starting a canvas pan.
+const keepActivationKey = (event: React.KeyboardEvent) => {
+  if (event.key === KEYS.SPACE || event.key === KEYS.ENTER) {
+    event.stopPropagation();
+  }
+};
 
 export type Icon = React.ReactElement<React.SVGProps<SVGSVGElement>>;
 
@@ -250,21 +269,25 @@ const preventMenu = (event: React.MouseEvent) => event.preventDefault();
  * The radial palette: a puck that opens into a ring of shapes, pens,
  * colors, pen size and opacity. `,` opens it at the pointer; the editor
  * opens it on a long press or a pen's barrel button. Closed, it renders
- * only the puck and reads no app state.
+ * the floating puck or its dock.
  */
 export const RadialPalette = React.memo(
   ({
     actionManager,
+    width,
+    height,
     phone,
     besideSidebar,
     tool,
     resting,
   }: {
     actionManager: ActionManager;
+    width: number;
+    height: number;
     phone: boolean;
     /** a sidebar is open on the editor's right, where the puck sits */
     besideSidebar: boolean;
-    /** the active tool, shown on the palette's edge while it is equipped */
+    /** the tool shown on the launcher */
     tool: AppState["activeTool"]["type"];
     /** the tool putting the equipped one down leaves: hand on a phone or
      * tablet, pointer on a laptop or desktop (`restingTool`) */
@@ -316,6 +339,18 @@ export const RadialPalette = React.memo(
       return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     };
 
+    const { radialPalette } = useAppProps();
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    const hosts = controller.hostActions();
+    const reserved = typeof dock === "object" ? dock.insets : undefined;
+    const [placement, setPlacement] = useState(() => loadDock(app.ownerWindow));
+    const edgeDock = dock && dockFrom(placement, { width, height });
+    const docked = !!edgeDock;
+    const keepDock = (key: string | null) => {
+      setPlacement(key);
+      saveDock(app.ownerWindow, key);
+    };
+
     const [place, setPlace] = useState<PuckPlace | null>(() =>
       loadPuckPlace(app.ownerWindow),
     );
@@ -325,15 +360,13 @@ export const RadialPalette = React.memo(
     const endPress = useRef<((afterHold?: boolean) => void) | null>(null);
     useEffect(() => () => endPress.current?.(false), []);
 
-    const keep = (next: PuckPlace) => {
-      setPlace(next);
-      savePuckPlace(app.ownerWindow, next);
-    };
-
-    /** whether a press at `at` would reach the puck there: nothing above
-     * the canvas that takes taps (the host's top bar, a button) is there */
-    const takesNoTaps = (at: ClientPoint) =>
-      reachesCanvas(app.ownerDocument, container, at);
+    const keep = useCallback(
+      (next: PuckPlace) => {
+        setPlace(next);
+        savePuckPlace(app.ownerWindow, next);
+      },
+      [app],
+    );
 
     /** a placed puck the host's controls cover moves to the nearest spot
      * that can be pressed, or back to its own corner when there is none */
@@ -347,15 +380,17 @@ export const RadialPalette = React.memo(
       return () => app.ownerWindow.clearTimeout(timer);
     }, [app]);
     useLayoutEffect(() => {
-      if (!place || moving || session || !container) {
+      if (docked || !place || moving || session || !container) {
         return;
       }
-      const { offsetLeft, offsetTop, width, height } = app.state;
+      const { offsetLeft, offsetTop } = app.state;
       if (!width || !height) {
         // not laid out yet: the look after it decides
         return;
       }
       const area = { left: offsetLeft, top: offsetTop, width, height };
+      const takesNoTaps = (at: ClientPoint) =>
+        reachesCanvas(app.ownerDocument, container, at);
       const at = placedPuckCenter(place, area);
       if (puckIsClear(at, takesNoTaps)) {
         return;
@@ -371,8 +406,18 @@ export const RadialPalette = React.memo(
         setPlace(null);
         forgetPuckPlace(app.ownerWindow);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [place, moving, session, container, checkAgain]);
+    }, [
+      app,
+      keep,
+      docked,
+      place,
+      moving,
+      session,
+      container,
+      width,
+      height,
+      checkAgain,
+    ]);
 
     const inEditor = (clientX: number, clientY: number) => {
       const { offsetLeft, offsetTop, width, height } = app.state;
@@ -410,8 +455,6 @@ export const RadialPalette = React.memo(
       const center = puckCenter(event.currentTarget);
       const releaseMenus = holdMenusShut(win);
       let lifted = false;
-      /** where the pointer last was, for a drop the browser cuts short */
-      let last = start;
       const liftPuck = () => {
         lifted = true;
         controller.close();
@@ -439,8 +482,7 @@ export const RadialPalette = React.memo(
           }
           liftPuck();
         }
-        last = { x: moveEvent.clientX, y: moveEvent.clientY };
-        setMoving(fractionAt(last.x, last.y));
+        setMoving(fractionAt(moveEvent.clientX, moveEvent.clientY));
       };
       const onUp = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== pointerId) {
@@ -449,6 +491,11 @@ export const RadialPalette = React.memo(
         end();
         if (lifted) {
           const { at, bounds } = inEditor(upEvent.clientX, upEvent.clientY);
+          const edge = dock && dockNear(at, bounds);
+          if (edge) {
+            keepDock(dockKey(edge, bounds));
+            return;
+          }
           keep(dropPuck(at, bounds));
         } else if (collapsed && place) {
           keep({ ...place, collapsed: false });
@@ -461,12 +508,6 @@ export const RadialPalette = React.memo(
           return;
         }
         end();
-        // the browser took the pointer (a gesture, a second finger): a lifted
-        // puck stays where it was carried, as if it were dropped there
-        if (lifted) {
-          const { at, bounds } = inEditor(last.x, last.y);
-          keep(dropPuck(at, bounds));
-        }
       };
       const end = (afterHold = lifted) => {
         win.clearTimeout(timer);
@@ -486,135 +527,163 @@ export const RadialPalette = React.memo(
     const shown = moving ?? place;
     const collapsed = !moving && !!place?.collapsed;
     const puckRef = useRef<HTMLButtonElement>(null);
-    const equipped = isEquipped(tool, resting) ? tool : null;
-    const unequip = () => {
-      app.setActiveTool({ type: resting });
-      controller.close();
-    };
-
-    /** where the equipped chip sits beside the closed puck, in the puck's
-     * positioned parent; measured after layout, since CSS places the puck */
-    const [chipAt, setChipAt] = useState<ClientPoint | null>(null);
+    const { currentItemStrokeColor } = useUIAppState();
+    const inkRef = useRef<HTMLDivElement>(null);
+    const showInk =
+      !docked && !collapsed && !session && !moving && tool === "freedraw";
     useLayoutEffect(() => {
+      const ink = inkRef.current;
       const puck = puckRef.current;
-      const parent = puck && (puck.offsetParent ?? puck.parentElement);
-      if (!equipped || session || moving || !puck || !parent) {
-        setChipAt(null);
+      if (!showInk || !ink || !puck || !container) {
         return;
       }
-      const measure = () => {
-        const { offsetLeft, offsetTop, width, height } = app.state;
-        const area = { left: offsetLeft, top: offsetTop, width, height };
-        const box = puck.getBoundingClientRect();
-        const frame = parent.getBoundingClientRect();
-        // in the editor's terms, clear of the host's bars, then placed in
-        // the puck's positioned parent
-        const spot = chipSpot(
-          {
-            x: box.left + box.width / 2 - offsetLeft,
-            y: box.top + box.height / 2 - offsetTop,
-          },
-          collapsed ? 10 : box.width / 2,
-          { width, height },
-          measureHostInsets(area, (at) =>
-            reachesCanvas(app.ownerDocument, container, at),
-          ),
+      const { offsetLeft, offsetTop } = app.state;
+      const origin = puckCenter(puck);
+      const safe = safeAreaInsets(app.ownerWindow, container, 22);
+      const reaches = (p: ClientPoint) =>
+        reachesCanvas(app.ownerDocument, container, p);
+      // A 44px ink target sits 4px beyond the 56px puck, on the side with room.
+      const spot = [-54, 54]
+        .flatMap((step) => [
+          { x: origin.x + step, y: origin.y },
+          { x: origin.x, y: origin.y + step },
+        ])
+        .find(
+          ({ x, y }) =>
+            x - offsetLeft >= Math.max(safe.left, (reserved?.left ?? 0) + 22) &&
+            x - offsetLeft <=
+              width - Math.max(safe.right, (reserved?.right ?? 0) + 22) &&
+            y - offsetTop >= Math.max(safe.top, (reserved?.top ?? 0) + 22) &&
+            y - offsetTop <=
+              height - Math.max(safe.bottom, (reserved?.bottom ?? 0) + 22) &&
+            puckIsClear({ x, y }, reaches),
         );
-        const next = {
-          x: spot.x + offsetLeft - frame.left,
-          y: spot.y + offsetTop - frame.top,
-        };
-        setChipAt((was) =>
-          was && was.x === next.x && was.y === next.y ? was : next,
-        );
-      };
-      measure();
-      const win = app.ownerWindow;
-      win.addEventListener("resize", measure);
-      return () => win.removeEventListener("resize", measure);
+      ink.hidden = !spot;
+      if (spot) {
+        ink.style.left = `${spot.x - offsetLeft - 22}px`;
+        ink.style.top = `${spot.y - offsetTop - 22}px`;
+      }
     }, [
       app,
       container,
-      equipped,
-      session,
-      moving,
-      collapsed,
+      showInk,
+      width,
+      height,
       place,
       phone,
       besideSidebar,
+      reserved,
+      checkAgain,
     ]);
-
+    const label = `${t(
+      collapsed ? "radialPalette.expand" : "radialPalette.open",
+    )} · ${toolLabel(tool)}`;
     return (
       <>
-        <button
-          type="button"
-          className={clsx("RadialPalette__puck", {
-            "RadialPalette__puck--phone": phone,
-            "RadialPalette__puck--beside-sidebar": besideSidebar,
-            "RadialPalette__puck--placed": !!shown,
-            "RadialPalette__puck--moving": !!moving,
-            "RadialPalette__puck--collapsed": collapsed,
-          })}
-          style={
-            shown
-              ? ({
-                  "--radial-puck-x": `${shown.x * 100}%`,
-                  "--radial-puck-y": `${shown.y * 100}%`,
-                } as React.CSSProperties)
-              : undefined
-          }
-          aria-label={t(
-            collapsed ? "radialPalette.expand" : "radialPalette.open",
-          )}
-          title={
-            collapsed
-              ? t("radialPalette.expand")
-              : `${t("radialPalette.open")} — ,`
-          }
-          aria-expanded={!!session}
-          ref={puckRef}
-          data-testid="radial-palette-puck"
-          onContextMenu={preventMenu}
-          onPointerDown={(event) => {
-            if (event.button !== 0) {
-              return;
+        {edgeDock ? (
+          <PaletteDock
+            dock={edgeDock}
+            label={label}
+            button={puckRef}
+            hosts={hosts}
+            insets={reserved}
+            onUndock={(at) => {
+              keep({ ...fractionAt(at.x, at.y), collapsed: false });
+              keepDock(null);
+              app.ownerWindow.requestAnimationFrame(() =>
+                puckRef.current?.focus({ preventScroll: true }),
+              );
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className={clsx("RadialPalette__puck", {
+              "RadialPalette__puck--phone": phone,
+              "RadialPalette__puck--beside-sidebar": besideSidebar,
+              "RadialPalette__puck--placed": !!shown,
+              "RadialPalette__puck--moving": !!moving,
+              "RadialPalette__puck--collapsed": collapsed,
+            })}
+            style={
+              shown
+                ? ({
+                    "--radial-puck-x": `${shown.x * 100}%`,
+                    "--radial-puck-y": `${shown.y * 100}%`,
+                  } as React.CSSProperties)
+                : undefined
             }
-            event.preventDefault();
-            if (session) {
-              controller.close();
-              return;
-            }
-            trackPress(event, collapsed);
-          }}
-          onClick={(event) => {
-            // a keyboard press; pointers open it on pointerdown
-            if (event.detail !== 0) {
-              return;
-            }
-            if (collapsed && place) {
-              keep({ ...place, collapsed: false });
-            } else if (session) {
-              controller.close();
-            } else {
-              controller.open({ at: puckCenter(event.currentTarget) });
-            }
-          }}
-        >
-          <svg viewBox="-12 -12 24 24" aria-hidden="true">
-            <circle r="10" className="RadialPalette__puck-ring" />
-            <circle r="5.5" className="RadialPalette__puck-ring" />
-            <circle r="2" className="RadialPalette__puck-dot" />
-          </svg>
-        </button>
-        {equipped && chipAt && (
-          <EquippedChip tool={equipped} at={chipAt} onUnequip={unequip} />
+            aria-label={label}
+            data-tool={tool}
+            title={collapsed ? label : `${label} — ,`}
+            aria-expanded={!!session}
+            ref={puckRef}
+            data-testid="radial-palette-puck"
+            onKeyDown={keepActivationKey}
+            onKeyUp={keepActivationKey}
+            onContextMenu={preventMenu}
+            onPointerDown={(event) => {
+              if (event.button !== 0) {
+                return;
+              }
+              event.preventDefault();
+              if (session) {
+                controller.close();
+                return;
+              }
+              trackPress(event, collapsed);
+            }}
+            onClick={(event) => {
+              // a keyboard press; pointers open it on pointerdown
+              if (event.detail !== 0) {
+                return;
+              }
+              if (collapsed && place) {
+                keep({ ...place, collapsed: false });
+              } else if (session) {
+                controller.close();
+              } else {
+                controller.open({ at: puckCenter(event.currentTarget) });
+              }
+            }}
+          >
+            {!collapsed && (
+              <>
+                <span className="RadialPalette__puck-tool" aria-hidden="true">
+                  {chipIcon(tool)}
+                </span>
+                <svg
+                  className="RadialPalette__puck-rim"
+                  viewBox="0 0 56 56"
+                  aria-hidden="true"
+                >
+                  <path d="M 7 28 A 21 21 0 0 1 14 12 M 42 12 A 21 21 0 0 1 49 28 M 48 35 A 21 21 0 0 1 38 46 M 18 46 A 21 21 0 0 1 8 35" />
+                  <path d="m 23 10 5 -4 5 4" />
+                  {!showInk && (
+                    <circle
+                      cx="28"
+                      cy="48"
+                      r="5"
+                      fill={currentItemStrokeColor}
+                    />
+                  )}
+                </svg>
+              </>
+            )}
+          </button>
+        )}
+        {showInk && (
+          <div className="RadialPalette__ink-anchor" ref={inkRef}>
+            <InkSwatches className="RadialPalette__ink" insets={reserved} />
+          </div>
         )}
         {session && (
           <Ring
             session={session}
+            reserved={reserved}
             puck={puckRef}
-            equipped={equipped}
-            onUnequip={unequip}
+            hosts={hosts}
+            resetTool={isEquipped(tool, resting) ? resting : null}
             controller={controller}
             actionManager={actionManager}
             onMoved={(at) =>
@@ -630,19 +699,20 @@ RadialPalette.displayName = "RadialPalette";
 
 const Ring = ({
   session,
+  reserved,
   puck,
   controller,
   actionManager,
   onMoved,
-  equipped,
-  onUnequip,
+  hosts = [],
+  resetTool,
 }: {
   session: RadialSession;
+  reserved?: Partial<HostInsets>;
   /** the puck, which the ring may cover where it is clamped in from an edge */
   puck: React.RefObject<HTMLButtonElement | null>;
-  /** the equipped tool, shown on the ring's outer edge, if any */
-  equipped: AppState["activeTool"]["type"] | null;
-  onUnequip: () => void;
+  hosts?: readonly RadialDockHost[];
+  resetTool: RestingTool | null;
   controller: RadialPaletteController;
   actionManager: ActionManager;
   /** the ring was dragged by its hub and dropped, centered at `at` */
@@ -658,12 +728,21 @@ const Ring = ({
   const { container } = useExcalidrawContainer();
   /** the bands the host's controls take along the editor's top and bottom,
    * measured as the ring opens, before it is drawn over them */
-  const [insets] = useState(() =>
-    measureHostInsets(
-      { left: offsetLeft, top: offsetTop, width, height },
-      (at) => reachesCanvas(app.ownerDocument, container, at),
-    ),
+  const measured = useMemo(
+    () =>
+      measureHostInsets(
+        { left: offsetLeft, top: offsetTop, width, height },
+        (at) => reachesCanvas(app.ownerDocument, container, at),
+        safeAreaInsets(app.ownerWindow, container),
+      ),
+    [app, container, offsetLeft, offsetTop, width, height],
   );
+  const insets = {
+    top: Math.max(measured.top, reserved?.top ?? 0),
+    bottom: Math.max(measured.bottom, reserved?.bottom ?? 0),
+    left: Math.max(measured.left ?? 0, reserved?.left ?? 0),
+    right: Math.max(measured.right ?? 0, reserved?.right ?? 0),
+  };
   const [ringScale, setRingScale] = useState(() =>
     loadRingScale(app.ownerWindow),
   );
@@ -1012,14 +1091,20 @@ const Ring = ({
   // (redaphid/excalidraw#283)
   useLayoutEffect(() => {
     const ring = ringRef.current;
+    const trigger =
+      puck.current === app.ownerDocument.activeElement ? puck.current : null;
     return () => {
       const doc = app.ownerDocument;
       const active = doc.activeElement;
       if (!active || active === doc.body || ring?.contains(active)) {
-        app.focusContainer();
+        if (trigger?.isConnected) {
+          trigger.focus({ preventScroll: true });
+        } else {
+          app.focusContainer();
+        }
       }
     };
-  }, [app]);
+  }, [app, puck]);
   // a long press opens the ring under the finger, and the browser's click
   // on release lands on the hub or a slice; only a press made on the ring
   // counts
@@ -1361,6 +1446,32 @@ const Ring = ({
   };
 
   const size = RING_RADIUS * 2 * place.scale;
+  // Keep the entire resize target reachable on a narrow or short screen.
+  const handle = {
+    x: Math.min(
+      width - (insets.right ?? 0) - CHIP_RADIUS,
+      Math.max(
+        CHIP_RADIUS + (insets.left ?? 0),
+        place.x + (corner.x * size) / 2,
+      ),
+    ),
+    y: Math.min(
+      height - insets.bottom - CHIP_RADIUS,
+      Math.max(insets.top + CHIP_RADIUS, place.y + (corner.y * size) / 2),
+    ),
+    radius: CHIP_RADIUS,
+  };
+  const slotCenters = slots.length
+    ? placeSlots(
+        slots.length,
+        place,
+        { width, height },
+        {
+          x: Math.max(SLOT_INSET.x, insets.left ?? 0, insets.right ?? 0),
+          y: Math.max(SLOT_INSET.y, insets.top, insets.bottom),
+        },
+      )
+    : [];
   const penSize = appState.currentItemFreedrawStrokeWidth;
   const sizeValue = sliderFromPenSize(penSize) / PEN_SIZE_SLIDER_MAX;
   const opacityValue = appState.currentItemOpacity / 100;
@@ -1402,6 +1513,8 @@ const Ring = ({
         role="dialog"
         aria-label={t("radialPalette.open")}
         data-testid="radial-palette"
+        onKeyDown={keepActivationKey}
+        onKeyUp={keepActivationKey}
         data-ring={session.ring}
         onContextMenu={preventMenu}
         onPointerDownCapture={(event) => {
@@ -1413,6 +1526,13 @@ const Ring = ({
           // be untappable (redaphid/excalidraw#330). The hub, over the
           // puck when the ring is not clamped, keeps its own press
           // (redaphid/excalidraw#284).
+          pressedOnRing.current = true;
+          if (
+            event.target instanceof Element &&
+            event.target.closest("button")
+          ) {
+            return;
+          }
           const rect = puck.current?.getBoundingClientRect();
           const hit = hitAt(event.clientX, event.clientY);
           if (
@@ -1430,9 +1550,7 @@ const Ring = ({
             event.preventDefault();
             event.stopPropagation();
             controller.close();
-            return;
           }
-          pressedOnRing.current = true;
         }}
         onClickCapture={(event) => {
           if (!pressedOnRing.current && event.detail > 0) {
@@ -1452,7 +1570,12 @@ const Ring = ({
           role="button"
           tabIndex={0}
           aria-label={t("radialPalette.scale")}
+          title={t("radialPalette.scale")}
           data-testid="radial-palette-scale"
+          style={{
+            left: handle.x - place.x + size / 2,
+            top: handle.y - place.y + size / 2,
+          }}
           className={clsx("RadialPalette__scale", {
             "RadialPalette__scale--left": corner.x < 0,
             "RadialPalette__scale--top": corner.y < 0,
@@ -1571,6 +1694,10 @@ const Ring = ({
                 placeIcon(EraserIcon, icon.x, icon.y),
               );
             }
+            const width = sampleWidth(
+              preset.state.currentItemFreedrawStrokeWidth,
+            );
+            const transform = `translate(${sample.x} ${sample.y})`;
             return button(
               preset.id,
               t(`radialPalette.pen_${preset.id}` as const),
@@ -1580,16 +1707,21 @@ const Ring = ({
               activePreset?.id === preset.id,
               sectorPath(MIDDLE_BAND, sector),
               <>
-                <path
-                  d={SAMPLE_STROKE}
-                  transform={`translate(${sample.x} ${sample.y})`}
-                  className="RadialPalette__sample"
-                  stroke={appState.currentItemStrokeColor}
-                  strokeWidth={sampleWidth(
-                    preset.state.currentItemFreedrawStrokeWidth,
-                  )}
-                  opacity={preset.state.currentItemOpacity / 100}
-                />
+                <g opacity={preset.state.currentItemOpacity / 100}>
+                  <path
+                    d={SAMPLE_STROKE}
+                    transform={transform}
+                    className="RadialPalette__sample-outline"
+                    strokeWidth={width + 1.8}
+                  />
+                  <path
+                    d={SAMPLE_STROKE}
+                    transform={transform}
+                    className="RadialPalette__sample"
+                    stroke={appState.currentItemStrokeColor}
+                    strokeWidth={width}
+                  />
+                </g>
                 {placeIcon(PEN_PRESET_ICONS[preset.id], label.x, label.y)}
               </>,
             );
@@ -1689,7 +1821,10 @@ const Ring = ({
               cy={13}
               r={Math.min(6, Math.max(2, sampleWidth(penSize) / 2 + 1))}
               fill={appState.currentItemStrokeColor}
-              opacity={appState.currentItemOpacity / 100}
+              fillOpacity={appState.currentItemOpacity / 100}
+              stroke="var(--control-ink)"
+              strokeWidth={1}
+              paintOrder="stroke fill"
             />
           </g>
         </svg>
@@ -1698,25 +1833,21 @@ const Ring = ({
           slots={slots}
           center={{ x: place.x + offsetLeft, y: place.y + offsetTop }}
           scale={place.scale}
-          bounds={{ width, height }}
-          ring={place}
+          centers={slotCenters}
         />
-        {equipped &&
+        {(resetTool || hosts.length > 0) &&
           (() => {
             // on the ring's rim, in the ring's own box, clear of the slots
             // and of the colours, whose targets run on past the rim: a chip
             // there sat over a swatch and took its taps on a phone
             const reach = swatchBand(layout.colors).outer - RING_RADIUS;
             const taken = [
-              ...(slots.length
-                ? placeSlots(slots.length, place, { width, height }).map(
-                    ({ x, y }) => ({
-                      x: place.x + x * place.scale,
-                      y: place.y + y * place.scale,
-                      radius: (SLOT_SIZE * place.scale) / 2,
-                    }),
-                  )
-                : []),
+              handle,
+              ...slotCenters.map(({ x, y }) => ({
+                x: place.x + x * place.scale,
+                y: place.y + y * place.scale,
+                radius: (SLOT_SIZE * place.scale) / 2,
+              })),
               ...layout.colors.map((sector) => {
                 const { x, y } = polar(RING_RADIUS, sectorMiddle(sector));
                 return {
@@ -1726,22 +1857,42 @@ const Ring = ({
                 };
               }),
             ];
-            const spot = chipSpot(
-              place,
-              size / 2,
-              { width, height },
-              insets,
-              taken,
-            );
+            const nextSpot = () => {
+              const spot = chipSpot(
+                place,
+                size / 2,
+                { width, height },
+                insets,
+                taken,
+              );
+              taken.push({ ...spot, radius: CHIP_RADIUS });
+              return {
+                x: spot.x - place.x + size / 2,
+                y: spot.y - place.y + size / 2,
+              };
+            };
             return (
-              <EquippedChip
-                tool={equipped}
-                at={{
-                  x: spot.x - place.x + size / 2,
-                  y: spot.y - place.y + size / 2,
-                }}
-                onUnequip={onUnequip}
-              />
+              <>
+                {hosts.map((host) => (
+                  <PaletteAction
+                    key={host.id}
+                    host={host}
+                    at={nextSpot()}
+                    onPick={() => controller.pickHost(host)}
+                  />
+                ))}
+                {resetTool && (
+                  <PaletteAction
+                    at={nextSpot()}
+                    label={`${toolLabel(resetTool)} — x`}
+                    icon={chipIcon(resetTool)}
+                    onPick={() => {
+                      controller.pickTool(resetTool);
+                      controller.close();
+                    }}
+                  />
+                )}
+              </>
             );
           })()}
       </div>
@@ -1759,8 +1910,7 @@ const Slots = ({
   slots,
   center,
   scale,
-  bounds,
-  ring,
+  centers,
 }: {
   controller: RadialPaletteController;
   /** the host's suggestions, asked for once when the ring opened */
@@ -1768,10 +1918,7 @@ const Slots = ({
   /** the ring's center, in client coordinates */
   center: ClientPoint;
   scale: number;
-  /** the editor's size, which every slot stays inside */
-  bounds: { width: number; height: number };
-  /** the ring's center and scale, in editor terms */
-  ring: { x: number; y: number; scale: number };
+  centers: readonly ClientPoint[];
 }) => {
   const [drag, setDrag] = useState<{
     id: string;
@@ -1784,7 +1931,6 @@ const Slots = ({
   if (!slots.length) {
     return null;
   }
-  const centers = placeSlots(slots.length, ring, bounds);
   const side = SLOT_SIZE * scale;
   const radius = RING_RADIUS * scale;
   return (
@@ -1796,6 +1942,7 @@ const Slots = ({
           <button
             key={slot.id}
             type="button"
+            tabIndex={0}
             aria-label={slot.label}
             title={slot.label}
             data-testid={`radial-palette-slot-${slot.id}`}

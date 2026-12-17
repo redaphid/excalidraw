@@ -11,6 +11,7 @@ import { CHIP_RADIUS, chipSpot, isEquipped, restingTool } from "./equipped";
 
 const { h } = window;
 
+const puck = () => queryByTestId(document.body, "radial-palette-puck")!;
 const chip = () => queryByTestId(document.body, "radial-palette-equipped");
 
 const laptop = {
@@ -123,10 +124,12 @@ describe("putting the equipped tool down", () => {
     unmountComponent();
   });
 
-  it("shows the equipped tool on the palette's edge", () => {
+  it("shows the equipped tool on a single palette button", () => {
     expect(chip()).toBeNull();
     act(() => h.app.setActiveTool({ type: "rectangle" }));
-    expect(chip()?.dataset.tool).toBe("rectangle");
+    expect(puck().dataset.tool).toBe("rectangle");
+    expect(chip()).toBeNull();
+    expect(puck().getAttribute("aria-label")).toMatch(/Palette.*Rectangle/);
   });
 
   it("x puts it down and picks up the pointer on a laptop", () => {
@@ -147,7 +150,7 @@ describe("putting the equipped tool down", () => {
 
   it("on a laptop the hand is equipped too, and x puts it down", () => {
     act(() => h.app.setActiveTool({ type: "hand" }));
-    expect(chip()?.dataset.tool).toBe("hand");
+    expect(puck().dataset.tool).toBe("hand");
     Keyboard.keyPress(KEYS.X);
     expect(h.state.activeTool.type).toBe("selection");
   });
@@ -169,6 +172,7 @@ describe("putting the equipped tool down", () => {
 
   it("a tap on the chip puts it down and picks up the pointer on a laptop", () => {
     act(() => h.app.setActiveTool({ type: "ellipse" }));
+    fireEvent.click(puck());
     fireEvent.click(chip()!);
     expect(h.state.activeTool.type).toBe("selection");
     expect(chip()).toBeNull();
@@ -184,7 +188,8 @@ describe("putting the equipped tool down", () => {
 
     it("the pointer is equipped, so a finger can put it down", () => {
       act(() => h.app.setActiveTool({ type: "selection" }));
-      expect(chip()?.dataset.tool).toBe("selection");
+      expect(puck().dataset.tool).toBe("selection");
+      fireEvent.click(puck());
       fireEvent.click(chip()!);
       expect(h.state.activeTool.type).toBe("hand");
       expect(chip()).toBeNull();
@@ -192,13 +197,14 @@ describe("putting the equipped tool down", () => {
 
     it("a tap on a shape's chip puts it down and picks up the hand", () => {
       act(() => h.app.setActiveTool({ type: "rectangle" }));
+      fireEvent.click(puck());
       fireEvent.click(chip()!);
       expect(h.state.activeTool.type).toBe("hand");
     });
 
     it("the lasso is equipped too", () => {
       act(() => h.app.setActiveTool({ type: "lasso" }));
-      expect(chip()?.dataset.tool).toBe("lasso");
+      expect(puck().dataset.tool).toBe("lasso");
       Keyboard.keyPress(KEYS.X);
       expect(h.state.activeTool.type).toBe("hand");
     });

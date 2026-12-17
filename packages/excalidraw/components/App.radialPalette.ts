@@ -86,8 +86,7 @@ export class AppRadialPaletteGestures {
   ) {}
 
   private get enabled() {
-    const { app } = this;
-    return !app.state.viewModeEnabled && app.isInteractionEnabled();
+    return this.app.radialPalette.enabled;
   }
 
   /** a long press is being timed */

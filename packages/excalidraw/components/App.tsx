@@ -167,6 +167,8 @@ import {
   getInitializedImageElements,
   normalizeSVG,
   updateImageCache as _updateImageCache,
+  getCropSpace,
+  getImageSize,
   getBoundTextElement,
   getContainerCenter,
   getContainerElement,
@@ -254,6 +256,8 @@ import {
   isNonDeletedElement,
   getTextWidth,
 } from "@excalidraw/element";
+
+import { getCurrentItemFill } from "@excalidraw/element";
 
 import type { GlobalPoint, LocalPoint } from "@excalidraw/math";
 
@@ -373,7 +377,12 @@ import {
 import { exportCanvas, loadFromBlob } from "../data";
 import Library, { distributeLibraryItemsOnSquareGrid } from "../data/library";
 import { restoreAppState, restoreElements } from "../data/restore";
-import { EMPTY_CSS_THEME, readCssTheme, themeDrawsGrid } from "../cssTheme";
+import {
+  getThemeCanvasBackground,
+  EMPTY_CSS_THEME,
+  readCssTheme,
+  themeDrawsGrid,
+} from "../cssTheme";
 import { loadBackdrop } from "../renderer/backdrop";
 import { forgetContextCaches } from "../renderer/contextCaches";
 import { getFrameStyle } from "../frameStyle";
@@ -867,6 +876,8 @@ class App extends React.Component<AppProps, AppState> {
   private elementRenderOffsets: ElementRenderOffsets = new Map();
   private renderOverridesUpdatePending = false;
   private staticCanvasHeld = false;
+  /** files painted with an image the host set, which the editor keeps */
+  private hostImageIds = new Set<FileId>();
 
   private getRenderOverrideConfig = () => ({
     elementRenderOverrides: this.elementRenderOverrides,
@@ -890,6 +901,7 @@ class App extends React.Component<AppProps, AppState> {
       mutateElement: this.mutateElement,
       updateLibrary: this.library.updateLibrary,
       addFiles: this.addFiles,
+      setImages: this.setImages,
       resetScene: this.resetScene,
       getSceneElementsIncludingDeleted: this.getSceneElementsIncludingDeleted,
       getSceneElementsMapIncludingDeleted:
@@ -1036,7 +1048,7 @@ class App extends React.Component<AppProps, AppState> {
   }
 
   /**
-   * Whether element links render their link icon and are clickable.
+   * Whether element links are clickable.
    * True when fully interactive, or when `interaction: { enabled: { links:
    * true } }`
    * (in which case clicking anywhere on a linked element opens the link,
@@ -2307,7 +2319,12 @@ class App extends React.Component<AppProps, AppState> {
 
     const canvasMode = this.getCanvasMode();
     const isDarkTheme = canvasMode === THEME.DARK;
-    const frameStyle = getFrameStyle(this.cssTheme.canvas, canvasMode);
+    const frameStyle = getFrameStyle(
+      this.cssTheme.canvas,
+      canvasMode,
+      getThemeCanvasBackground(this.state, this.cssTheme.canvas) ??
+        applyDarkModeFilter(this.state.viewBackgroundColor, isDarkTheme),
+    );
     const nonDeletedFramesLikes = this.scene.getNonDeletedFramesLikes();
 
     const focusedSearchMatch =
@@ -2491,6 +2508,8 @@ class App extends React.Component<AppProps, AppState> {
             fontSize: frameStyle.nameSize,
             fontFamily: frameStyle.nameFontFamily,
             color: frameStyle.nameColor,
+            WebkitTextStroke: `${FRAME_STYLE.nameHaloWidth}px ${frameStyle.nameHalo}`,
+            paintOrder: "stroke fill",
             lineHeight: FRAME_STYLE.nameLineHeight,
             width: "max-content",
             maxWidth:
@@ -2855,7 +2874,6 @@ class App extends React.Component<AppProps, AppState> {
                               isExporting: false,
                               renderGrid: themeDrawsGrid(this.cssTheme.canvas),
                               gridSize: this.getGridSizeAtZoom(),
-                              renderLinks: this.isLinksEnabled(),
                               canvasBackgroundColor:
                                 this.state.viewBackgroundColor,
                               embedsValidationStatus:
@@ -2876,6 +2894,7 @@ class App extends React.Component<AppProps, AppState> {
                           />
                           {newElementLayer && (
                             <NewElementCanvas
+                              onContextRestored={this.onCanvasContextRestored}
                               appState={this.state}
                               layer={newElementLayer}
                               scale={this.ownerWindow.devicePixelRatio}
@@ -3669,8 +3688,6 @@ class App extends React.Component<AppProps, AppState> {
       this.addEventListeners();
     }
 
-    // NOTE link icons appearing/disappearing is handled by the re-render
-    // itself (`renderConfig.renderLinks`)
     if (this.isLinksEnabled(prevProps) !== this.isLinksEnabled()) {
       if (!this.isLinksEnabled()) {
         this.hitLinkElement = undefined;
@@ -4053,7 +4070,10 @@ class App extends React.Component<AppProps, AppState> {
     const files = filesMap ?? this.files;
     this.scene.getNonDeletedElements().forEach((element) => {
       if (isInitializedImageElement(element) && files[element.fileId]) {
-        this.imageCache.delete(element.fileId);
+        // an image the host set outlives the file's bytes arriving again
+        if (!this.hostImageIds.has(element.fileId)) {
+          this.imageCache.delete(element.fileId);
+        }
         ShapeCache.delete(element);
       }
     });
@@ -4596,8 +4616,9 @@ class App extends React.Component<AppProps, AppState> {
     if (prevState.activeTool.type !== this.state.activeTool.type) {
       this.radialPalette.toolChanged();
     }
-    if (this.radialPalette.session && this.state.viewModeEnabled) {
+    if (!this.radialPalette.enabled) {
       this.radialPalette.close();
+      this.radialPalette.cancelTrace();
     }
     this.midi.handleStateChange(prevState);
     if (prevProps.midi && !this.props.midi) {
@@ -5398,6 +5419,43 @@ class App extends React.Component<AppProps, AppState> {
       // the host uncovers the canvas as soon as this returns
       flushSync(() => this.forceUpdate());
     }
+  };
+
+  /**
+   * see {@link ExcalidrawImperativeAPI.setImages} for details
+   */
+  public setImages = (
+    images: readonly { id: FileId; image: HTMLImageElement | ImageBitmap }[],
+  ) => {
+    if (this.unmounted) {
+      return;
+    }
+    const swapped = new Set<FileId>();
+    for (const { id, image } of images) {
+      const cached = this.imageCache.get(id);
+      this.hostImageIds.add(id);
+      if (cached?.image === image) {
+        continue;
+      }
+      const file = this.files[id];
+      this.imageCache.set(id, {
+        image,
+        mimeType:
+          file && file.mimeType !== MIME_TYPES.binary
+            ? file.mimeType
+            : cached?.mimeType ?? MIME_TYPES.png,
+      });
+      swapped.add(id);
+    }
+    if (!swapped.size) {
+      return;
+    }
+    for (const element of this.scene.getNonDeletedElements()) {
+      if (isInitializedImageElement(element) && swapped.has(element.fileId)) {
+        ShapeCache.delete(element);
+      }
+    }
+    this.scene.triggerUpdate();
   };
 
   public applyDeltas = (
@@ -7001,39 +7059,40 @@ ${css}
   private getElementLinkAtPosition = (
     scenePointer: Readonly<{ x: number; y: number }>,
     hitElementMightBeLocked: NonDeletedExcalidrawElement | null,
+    event: { ctrlKey: boolean; metaKey: boolean; altKey: boolean },
   ): NonDeletedExcalidrawElement | undefined => {
     if (hitElementMightBeLocked && hitElementMightBeLocked.locked) {
       return undefined;
     }
 
+    // Cmd/Ctrl+Alt stays the lasso.
+    if (
+      this.state.activeTool.type === "hand" ||
+      this.state.activeTool.type === "laser" ||
+      (!this.state.viewModeEnabled && event[KEYS.CTRL_OR_CMD] && !event.altKey)
+    ) {
+      return hitElementMightBeLocked?.link &&
+        !this.state.selectedElementIds[hitElementMightBeLocked.id]
+        ? hitElementMightBeLocked
+        : undefined;
+    }
+
     const elements = this.scene.getNonDeletedElements();
     const elementsMap = this.scene.getNonDeletedElementsMap();
     const point = pointFrom<GlobalPoint>(scenePointer.x, scenePointer.y);
-    // On an element's body only a badge's disc takes the tap; that element
-    // keeps the rest. A frame is see-through.
-    const onABody =
-      !!hitElementMightBeLocked && !isFrameLikeElement(hitElementMightBeLocked);
-    // Badges of neighbouring elements can overlap: the nearest one wins, so a
-    // finger a little off one badge never lands on the next one's link.
+    // In view mode linked elements can overlap: the nearest centre wins.
     let nearest: NonDeletedExcalidrawElement | undefined;
     let nearestDistance = Infinity;
 
     for (let index = elements.length - 1; index >= 0; index--) {
       const element = elements[index];
-      const distance = linkHitDistance(
-        element,
-        elementsMap,
-        this.state,
-        point,
-        this.editorInterface.formFactor === "phone",
-        onABody,
-      );
+      const distance = linkHitDistance(element, elementsMap, this.state, point);
       if (distance < nearestDistance) {
         nearest = element;
         nearestDistance = distance;
       }
       // Nothing under the element the pointer is on can take its tap, but a
-      // frame is see-through: a badge on its border is still its child's.
+      // frame is see-through.
       if (
         hitElementMightBeLocked?.id === element.id &&
         !isFrameLikeElement(element)
@@ -7060,18 +7119,28 @@ ${css}
     if (!this.hitLinkElement || draggedDistance > DRAGGING_THRESHOLD) {
       return;
     }
-    const isLinkAt = (event: { clientX: number; clientY: number }) => {
+    const isLinkAt = (event: {
+      clientX: number;
+      clientY: number;
+      ctrlKey: boolean;
+      metaKey: boolean;
+      altKey: boolean;
+    }) => {
       const { x, y } = viewportCoordsToSceneCoords(event, this.state);
       return (
         this.getElementLinkAtPosition(
           { x, y },
           this.getElementAtPosition(x, y, { includeLockedElements: true }),
+          event,
         )?.id === this.hitLinkElement?.id
       );
     };
     const lastPointerDownHittingLinkIcon = isLinkAt(this.lastPointerDownEvent!);
     const lastPointerUpHittingLinkIcon = isLinkAt(this.lastPointerUpEvent!);
-    if (lastPointerDownHittingLinkIcon && lastPointerUpHittingLinkIcon) {
+    if (
+      this.state.activeTool.type === "hand" ||
+      (lastPointerDownHittingLinkIcon && lastPointerUpHittingLinkIcon)
+    ) {
       hideHyperlinkToolip();
       let url = this.hitLinkElement.link;
       if (url) {
@@ -7105,7 +7174,9 @@ ${css}
    * and tooltip — based on the current `hitLinkElement`. Returns whether a
    * link is being hovered.
    */
-  private applyElementLinkHoverAffordance = (): boolean => {
+  private applyElementLinkHoverAffordance = (
+    hovered?: NonDeletedExcalidrawElement | null,
+  ): boolean => {
     if (
       this.hitLinkElement &&
       !this.state.selectedElementIds[this.hitLinkElement.id]
@@ -7119,7 +7190,20 @@ ${css}
       );
       return true;
     }
-    hideHyperlinkToolip();
+    // A link that a plain click would not open still names where it goes.
+    if (
+      hovered?.link &&
+      !hovered.locked &&
+      !this.state.selectedElementIds[hovered.id]
+    ) {
+      showHyperlinkTooltip(
+        hovered,
+        this.state,
+        this.scene.getNonDeletedElementsMap(),
+      );
+    } else {
+      hideHyperlinkToolip();
+    }
     return false;
   };
 
@@ -7132,7 +7216,10 @@ ${css}
     event: React.PointerEvent<HTMLCanvasElement>,
     scenePointer: { x: number; y: number },
   ): boolean => {
-    if (this.editorInterface.isTouchScreen) {
+    if (
+      this.editorInterface.isTouchScreen ||
+      this.state.activeTool.type === "hand"
+    ) {
       const hitElement = this.getElementAtPosition(
         scenePointer.x,
         scenePointer.y,
@@ -7143,6 +7230,7 @@ ${css}
       this.hitLinkElement = this.getElementLinkAtPosition(
         scenePointer,
         hitElement,
+        event,
       );
     }
 
@@ -7190,9 +7278,17 @@ ${css}
     }
 
     this.hitLinkElement = this.isLinksEnabled()
-      ? this.getElementLinkAtPosition(scenePointer, hitElementMightBeLocked)
+      ? this.getElementLinkAtPosition(
+          scenePointer,
+          hitElementMightBeLocked,
+          event,
+        )
       : undefined;
-    if (!this.applyElementLinkHoverAffordance()) {
+    if (
+      !this.applyElementLinkHoverAffordance(
+        this.isLinksEnabled() ? hitElementMightBeLocked : null,
+      )
+    ) {
       this.cursor.reset();
     }
   };
@@ -7865,10 +7961,11 @@ ${css}
       this.hitLinkElement = this.getElementLinkAtPosition(
         scenePointer,
         hitElementMightBeLocked,
+        event,
       );
     }
 
-    if (!this.applyElementLinkHoverAffordance()) {
+    if (!this.applyElementLinkHoverAffordance(hitElementMightBeLocked)) {
       if (isLaserTool) {
         return;
       }
@@ -9313,6 +9410,7 @@ ${css}
         this.hitLinkElement = this.getElementLinkAtPosition(
           pointerDownState.origin,
           hitElementMightBeLocked,
+          event,
         );
 
         if (this.hitLinkElement) {
@@ -9334,6 +9432,7 @@ ${css}
               y: pointerDownState.origin.y,
             },
             pointerDownState.hit.element,
+            event,
           );
           if (hitLinkElement) {
             return false;
@@ -9616,7 +9715,7 @@ ${css}
       y: gridY,
       strokeColor: this.state.currentItemStrokeColor,
       backgroundColor: this.state.currentItemBackgroundColor,
-      fillStyle: this.state.currentItemFillStyle,
+      ...getCurrentItemFill(this.state),
       ...this.getCurrentItemScale("freedraw"),
       strokeStyle: this.state.currentItemStrokeStyle,
       roughness: this.state.currentItemRoughness,
@@ -9991,7 +10090,7 @@ ${css}
               y: gridY,
               strokeColor: this.state.currentItemStrokeColor,
               backgroundColor: this.state.currentItemBackgroundColor,
-              fillStyle: this.state.currentItemFillStyle,
+              ...getCurrentItemFill(this.state),
               ...this.getCurrentItemScale(elementType),
               strokeStyle: this.state.currentItemStrokeStyle,
               roughness: this.state.currentItemRoughness,
@@ -10180,7 +10279,7 @@ ${css}
         elementType === "stickynote"
           ? this.state.currentItemStickynoteBackgroundColor
           : this.state.currentItemBackgroundColor,
-      fillStyle: this.state.currentItemFillStyle,
+      ...getCurrentItemFill(this.state),
       ...this.getCurrentItemScale(elementType),
       strokeStyle: this.state.currentItemStrokeStyle,
       roughness: this.state.currentItemRoughness,
@@ -10748,10 +10847,9 @@ ${css}
                 // to reduce cursor:image drift, we need to take into account
                 // the canvas image element scaling so we can accurately
                 // track the pixels on movement
-                instantDragOffset[0] *=
-                  image.naturalWidth / uncroppedSize.width;
+                instantDragOffset[0] *= crop.naturalWidth / uncroppedSize.width;
                 instantDragOffset[1] *=
-                  image.naturalHeight / uncroppedSize.height;
+                  crop.naturalHeight / uncroppedSize.height;
 
                 const [x1, y1, x2, y2, cx, cy] = getElementAbsoluteCoords(
                   croppingElement,
@@ -10798,13 +10896,13 @@ ${css}
                     crop.x -
                       offsetVector[0] * Math.sign(croppingElement.scale[0]),
                     0,
-                    image.naturalWidth - crop.width,
+                    crop.naturalWidth - crop.width,
                   ),
                   y: clamp(
                     crop.y -
                       offsetVector[1] * Math.sign(croppingElement.scale[1]),
                     0,
-                    image.naturalHeight - crop.height,
+                    crop.naturalHeight - crop.height,
                   ),
                 };
 
@@ -12570,8 +12668,9 @@ ${css}
 
   private getImageNaturalDimensions = (
     imageElement: ExcalidrawImageElement,
-    imageHTML: HTMLImageElement,
+    image: HTMLImageElement | ImageBitmap,
   ) => {
+    const natural = getImageSize(image);
     const minHeight = Math.max(this.state.height - 120, 160);
     // max 65% of canvas height, clamped to <300px, vh - 120px>
     const maxHeight = Math.min(
@@ -12579,8 +12678,8 @@ ${css}
       Math.floor(this.state.height * 0.5) / this.state.zoom.value,
     );
 
-    const height = Math.min(imageHTML.naturalHeight, maxHeight);
-    const width = height * (imageHTML.naturalWidth / imageHTML.naturalHeight);
+    const height = Math.min(natural.height, maxHeight);
+    const width = height * (natural.width / natural.height);
 
     // add current imageElement width/height to account for previous centering
     // of the placeholder image
@@ -13343,14 +13442,15 @@ ${css}
           transformHandleType,
         );
 
+        const cropSpace = getCropSpace(croppingElement, image);
         this.scene.mutateElement(
           croppingElement,
           cropElement(
             croppingElement,
             this.scene.getNonDeletedElementsMap(),
             transformHandleType,
-            image.naturalWidth,
-            image.naturalHeight,
+            cropSpace.width,
+            cropSpace.height,
             x + snapOffset.x,
             y + snapOffset.y,
             event.shiftKey

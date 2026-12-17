@@ -59,6 +59,7 @@ import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
+import type { HostInsets } from "./components/RadialPalette/hostChrome";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
 import type { FramePins } from "./pinnedFrames";
@@ -70,6 +71,17 @@ import type { Language } from "./i18n";
 import type { isOverScrollBars } from "./scene/scrollbars";
 import type React from "react";
 import type { JSX } from "react";
+
+/** Host actions are shared by the ring, edge controls, spinner and trace. */
+export type RadialDockHost = Readonly<{
+  id: string;
+  label: string;
+  glyph: React.ReactNode;
+  on: boolean;
+  glows?: boolean;
+  act: () => void;
+  leave?: () => void;
+}>;
 
 /** a pen of the host's own on the radial palette's pens ring, drawn after
  * the presets and before the eraser */
@@ -144,6 +156,19 @@ export type CollaboratorPointer = {
 };
 
 export type DataURL = string & { _brand: "DataURL" };
+
+/**
+ * The decoded image each file paints with. An `ImageBitmap` may be smaller
+ * or larger than the file's own image, as a tier of it: crops scale to it.
+ * A promise is an image still loading, painted as a placeholder.
+ */
+export type ImageCache = Map<
+  FileId,
+  {
+    image: HTMLImageElement | ImageBitmap | Promise<HTMLImageElement>;
+    mimeType: ValueOf<typeof IMAGE_MIME_TYPES>;
+  }
+>;
 
 export type BinaryFileData = {
   mimeType:
@@ -491,6 +516,7 @@ export interface AppState {
   currentItemStickynoteBackgroundColor: string;
   currentItemBackgroundColor: string;
   currentItemFillStyle: ExcalidrawElement["fillStyle"];
+  currentItemFillGradient: NonNullable<ExcalidrawElement["fillGradient"]>;
   currentItemStrokeWidthKey: StrokeWidthKey;
   /** in `authoringUnits` */
   currentItemFreedrawStrokeWidth: number;
@@ -539,6 +565,7 @@ export interface AppState {
     | "compactOtherProperties"
     | "compactArrowProperties"
     | "penSize"
+    | "fillGradient"
     | null;
   openSidebar: { name: SidebarName; tab?: SidebarTabName } | null;
   openDialog:
@@ -777,9 +804,9 @@ export type InteractionConfig = {
    */
   enabled?: {
     /**
-     * Element links render their link icon and stay clickable — clicking
-     * anywhere on a linked element opens the link, same as in view mode.
-     * When disabled, link icons are not rendered at all.
+     * Element links stay clickable: clicking anywhere on a linked element
+     * opens the link, same as in view mode. Linked text is underlined
+     * either way.
      *
      * @default false
      */
@@ -969,17 +996,28 @@ export interface ExcalidrawProps {
    */
   freedrawStrokeWidth?: number;
   /**
-   * Shows the radial palette: a small puck that opens into a ring of
-   * shapes, pens, colors, pen size and opacity. `,`, a finger held still,
-   * or a pen's barrel button also open it, at the pointer; the long press
-   * replaces the touch context menu, which the palette's hub opens. Off by
-   * default. While closed, only the puck renders. `pens` join the pens
-   * ring; `slots` is asked each time the ring opens for the suggestions to
-   * show round it, of which the first `MAX_SLOTS` show.
+   * Configure the radial palette, the default tool picker on editable
+   * canvases. Both legacy boolean values use the default palette. Use
+   * `ui={false}` to hide all default controls.
+   *
+   * Tap the puck, press comma, hold a finger still or press a pen's barrel
+   * button to open the ring. Its hub opens the touch context menu.
+   * Set `dock` to enable dragging the puck to an edge to make a dial.
+   * Pull the dotted grip to undock. Swipe the tool face inward to trace,
+   * or along the edge to spin. Sweep from the ink swatch to change color.
+   * Pass `dock.hosts` for extra actions on the open rim and beside the dial,
+   * `pens` for pen presets and `slots` for suggestions when the ring opens.
    */
   radialPalette?:
     | boolean
     | {
+        dock?:
+          | boolean
+          | {
+              hosts?: readonly RadialDockHost[];
+              /** Space reserved at each editor edge in CSS pixels, including any safe area. */
+              insets?: Partial<HostInsets>;
+            };
         pens?: readonly RadialHostPen[];
         slots?: () => readonly RadialHostSlot[];
       };
@@ -1383,13 +1421,7 @@ export type AppClassProperties = {
   getCanvasMode: App["getCanvasMode"];
   focusContainer(): void;
   library: Library;
-  imageCache: Map<
-    FileId,
-    {
-      image: HTMLImageElement | Promise<HTMLImageElement>;
-      mimeType: ValueOf<typeof IMAGE_MIME_TYPES>;
-    }
-  >;
+  imageCache: ImageCache;
   files: BinaryFiles;
   editorInterface: App["editorInterface"];
   scene: App["scene"];
@@ -1616,10 +1648,27 @@ export interface ExcalidrawImperativeAPI {
    * unseen; letting go repaints it once if anything changed meanwhile,
    * before returning, so the host can uncover it at once. Let go from an
    * event, a timer or a microtask: inside a React render or effect, React
-   * cannot paint until it finishes, and warns.
-   * The interactive canvas is unaffected.
+   * cannot paint until it finishes, and warns. With
+   * `window.EXCALIDRAW_THROTTLE_RENDER` on, that repaint waits for the next
+   * animation frame instead. The interactive canvas is unaffected.
    */
   holdStaticCanvas: InstanceType<typeof App>["holdStaticCanvas"];
+  /**
+   * Paints each file with the given decoded image, e.g. a sharper or smaller
+   * tier of it as the zoom changes, leaving `files` (the original bytes, which
+   * the file id addresses) alone. Decode first, e.g. with `createImageBitmap`:
+   * the swap is synchronous, so the old image stays painted until this call,
+   * and a later call for the same file wins. An image set here stays until
+   * the next call for its file: the editor never decodes the file over it,
+   * not when its load lands later, nor when `addFiles` or a scene load
+   * brings the file's bytes again. All of a call's swaps land in one static
+   * repaint, deferred while the static canvas is held.
+   *
+   * The caller owns each image: the editor never closes an `ImageBitmap`,
+   * and drops its reference when a later call replaces it. Close a bitmap
+   * only after replacing it here: drawing a closed bitmap throws.
+   */
+  setImages: InstanceType<typeof App>["setImages"];
   registerAction: (action: Action) => void;
   /**
    * Lays out the given elements (the whole scene when none are given) with

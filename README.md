@@ -1,8 +1,16 @@
-# redaphid/excalidraw
+# sibipro/excalidraw
+
+Inkfinity consumes the five tarballs attached to [Sibi’s GitHub releases](https://github.com/sibipro/excalidraw/releases). The default branch, `main`, continues the classic-toolbar 1.16 line with Sibi’s gradient support. The `master` branch preserves the radial-only editor history.
+
+Merge changes and version bumps into `main`. Run `node scripts/semver/next.js --sha=HEAD` to inspect the release plan and `node scripts/semver/bump.js X.Y.Z` to update the five manifests together. The release workflow checks the packed consumer before attaching the tarballs. Inkfinity pins the common, element and editor tarball URLs together in Biggie’s pnpm catalog.
+
+## Upstream reference
+
+The following documentation describes the redaphid fork and its registry.
 
 This is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) for [draw](https://draw.hypnodroid.com), a pen-first whiteboard that zooms far past upstream's 30x. It is upstream `master` at [`5a406e518`](https://github.com/excalidraw/excalidraw/commit/5a406e51875157bece389b9bc92d41ff241d5f3d) plus the fork's commits on this repo's `master`. It is not an upstream release. Its packages are published to GitHub Packages as `@redaphid/excalidraw` and four siblings, versioned with semver from 1.0.0 (see [Install](#install)). Nothing is published to npmjs.
 
-**[Try it](https://redaphid.github.io/excalidraw/)**: the fork's editor on a static page, with `authoringUnits="screen"`. The drawing stays in your browser's localStorage: there is no collaboration, sharing, AI or analytics, and the only requests are for the page's own scripts, styles and fonts. It redeploys on every push to `master` ([`playground/`](playground), [`playground.yml`](.github/workflows/playground.yml)); `yarn build:playground` builds it locally.
+**[Try it](https://redaphid.github.io/excalidraw/)**: the fork's editor on a static page, with `authoringUnits="screen"`. The drawing stays in your browser's localStorage: there is no collaboration, sharing, AI or analytics, and the only requests are for the page's own scripts, styles and fonts. It redeploys on every push to `master` ([`playground/`](playground), [`playground.yml`](.github/workflows/playground.yml)); `pnpm build:playground` builds it locally.
 
 **[Benchmark it](https://redaphid.github.io/excalidraw/?bench)**: the same page with `?bench` loads three generated boards instead of your drawing and, on **run**, scripts a pan, a wheel zoom, a two-finger pinch and a pen stroke on each. It reports the median, 95th-percentile and mean time between animation frames per gesture, with the device pixel ratio and user agent, and **copy JSON** puts the report on the clipboard. `?bench=auto` starts on load, `&only=mixed/pan,deep/zoom` picks gestures, and `&counters` adds draw-call and work counts per frame (these slow the frames, so time without them). It never touches the saved drawing ([`playground/bench/`](playground/bench)).
 

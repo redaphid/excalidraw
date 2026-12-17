@@ -16,6 +16,7 @@ import {
 
 import { FLICK_DISTANCE, MAX_SLOTS } from "./radialLayout";
 
+import { RADIAL_TOOLS } from "./radialTools";
 import { FAN_DOCK_RADIUS, fanFocus, fanTarget } from "./cornerFan";
 
 import {
@@ -25,6 +26,7 @@ import {
 } from "./styleProperties";
 
 import type {
+  RadialDockHost,
   RadialHostPen,
   RadialHostSlot,
   ToolType,
@@ -38,20 +40,7 @@ import type { Fan, FanCorner, FanTarget } from "./cornerFan";
 
 import type { StylePropertyId } from "./styleProperties";
 
-/** the shapes and tools on the inner ring, clockwise from the top */
-export const RADIAL_TOOLS = [
-  "selection",
-  "hand",
-  "rectangle",
-  "diamond",
-  "ellipse",
-  "arrow",
-  "line",
-  "freedraw",
-  "text",
-  "stickynote",
-  "frame",
-] as const;
+export { RADIAL_TOOLS };
 
 export type RadialTool = typeof RADIAL_TOOLS[number];
 
@@ -115,6 +104,8 @@ export type RadialTraceOptions = Readonly<{
   /** the dock's radius in CSS px: a trace that ends inside it picks
    * nothing; `FAN_DOCK_RADIUS` by default */
   inner?: number;
+  /** Available radius to the nearest occluding edge, in CSS px. */
+  outer?: number;
   /** the host's own groups, after the tools, pens and colors */
   extras?: readonly RadialTraceGroup[];
 }>;
@@ -204,6 +195,8 @@ const wrap = (index: number, length: number) =>
 export class RadialPaletteController {
   private current: RadialSession | null = null;
   private tracing: TraceSession | null = null;
+  /** The palette hub where the user picked the gradient fill. */
+  gradientAt: ClientPoint | null = null;
   /** the ring and highlight to report while closed */
   private last: Pick<RadialSession, "ring" | "index"> = {
     ring: "tools",
@@ -240,8 +233,12 @@ export class RadialPaletteController {
   /** for `useSyncExternalStore` */
   subscribe = (callback: () => void) => this.emitter.on(callback);
 
-  private get enabled() {
-    return !this.app.state.viewModeEnabled;
+  get enabled() {
+    return (
+      this.app.isDefaultUIEnabled() &&
+      this.app.isInteractionEnabled() &&
+      !this.app.state.viewModeEnabled
+    );
   }
 
   private update(session: RadialSession | null) {
@@ -250,6 +247,38 @@ export class RadialPaletteController {
       this.last = { ring: session.ring, index: session.index };
     }
     this.emitter.trigger();
+  }
+
+  hostActions(): readonly RadialDockHost[] {
+    const { radialPalette } = this.app.props;
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    return typeof dock === "object" ? dock.hosts ?? [] : [];
+  }
+
+  pickHost(host?: RadialDockHost) {
+    if (!this.enabled || !host) {
+      return;
+    }
+    this.close();
+    host.act();
+  }
+
+  hostTraceGroups(): RadialTraceGroup[] {
+    const hosts = this.hostActions();
+    return hosts.length
+      ? [
+          {
+            id: "hosts",
+            label: t("radialPalette.menu"),
+            items: hosts.map((host) => ({
+              id: host.id,
+              label: host.label,
+              icon: host.glyph,
+              pick: () => this.pickHost(host),
+            })),
+          },
+        ]
+      : [];
   }
 
   /** the host's own pens, from `radialPalette={{ pens }}` */
@@ -399,6 +428,9 @@ export class RadialPaletteController {
         });
       }
       return;
+    }
+    if (this.app.state.openPopup === "fillGradient") {
+      this.app.setAppState({ openPopup: null });
     }
     // one menu at a time: the ring takes the place of an open context menu
     if (this.app.state.contextMenu) {
@@ -573,21 +605,16 @@ export class RadialPaletteController {
     if (!this.enabled || !item?.id) {
       return false;
     }
-    if (ring === "tools" || ring === "pens") {
-      for (const pen of this.hostPens()) {
-        if (pen.active && `host-${pen.id}` !== item.id) {
-          pen.onLeave?.();
-        }
-      }
-    }
     if (ring === "tools") {
       this.pickTool(item.id as RadialTool, locked);
     } else if (ring === "pens") {
       const preset = this.getPresets().find(({ id }) => id === item.id);
       const host = this.hostPens().find(({ id }) => `host-${id}` === item.id);
       if (preset) {
+        this.leaveActiveModes();
         this.pickPreset(preset);
       } else if (host) {
+        this.leaveActiveModes(host.id);
         host.onPick();
       } else {
         this.pickTool("eraser");
@@ -607,10 +634,14 @@ export class RadialPaletteController {
         return true;
       }
       this.app.actionManager.executeAction(
-        property.action,
+        this.app.actionManager.actions[property.action],
         "ui",
         property.options[index].value,
       );
+      if (property.id === "fillStyle" && item.id === "gradient") {
+        this.gradientAt = this.current?.at ?? this.defaultPoint();
+        this.app.setAppState({ openPopup: "fillGradient" });
+      }
     } else if (item.id === "fill") {
       // the chip flips the arc and leaves the ring open for the pick
       this.colorTarget = this.colorsFill ? "stroke" : "fill";
@@ -632,7 +663,24 @@ export class RadialPaletteController {
     });
   }
 
-  private pickTool(type: ToolType, locked = false) {
+  private leaveActiveModes(nextPen?: string) {
+    for (const pen of this.hostPens()) {
+      if (pen.active && pen.id !== nextPen) {
+        pen.onLeave?.();
+      }
+    }
+    for (const host of this.hostActions()) {
+      if (host.on) {
+        host.leave?.();
+      }
+    }
+  }
+
+  pickTool(type: ToolType, locked = false) {
+    if (!this.enabled) {
+      return;
+    }
+    this.leaveActiveModes();
     this.app.setActiveTool({ type, locked });
     if (type === "frame") {
       this.app.frameNavigation.frameToolPicked();
@@ -664,9 +712,15 @@ export class RadialPaletteController {
     this.app.setActiveTool({ type: "freedraw" });
   }
 
-  private pickColor(color: string) {
+  pickInk(color: string) {
+    if (this.enabled) {
+      this.pickColor(color, false);
+    }
+  }
+
+  private pickColor(color: string, fill = this.colorsFill) {
     this.app.actionManager.executeAction(
-      this.colorsFill ? actionChangeBackgroundColor : actionChangeStrokeColor,
+      fill ? actionChangeBackgroundColor : actionChangeStrokeColor,
       "ui",
       { color },
     );
@@ -710,6 +764,7 @@ export class RadialPaletteController {
     corner,
     origin,
     inner = FAN_DOCK_RADIUS,
+    outer,
     extras = [],
   }: RadialTraceOptions) => {
     if (!this.enabled) {
@@ -728,6 +783,7 @@ export class RadialPaletteController {
         corner,
         origin,
         inner,
+        outer,
         groups: groups.map(({ items }) => items.length),
       },
       groups,

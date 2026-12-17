@@ -3,9 +3,9 @@
  * with generateThemeCss from @excalidraw/common, and prints its warnings.
  * A new theme also needs an entry in themes/index.json.
  *
- *   yarn theme:gen architect-parchment [more ids...]
- *   yarn theme:gen --all
- *   yarn theme:gen --schema     writes themes/tokens.schema.json
+ *   pnpm theme:gen architect-parchment [more ids...]
+ *   pnpm theme:gen --all
+ *   pnpm theme:gen --schema     writes themes/tokens.schema.json
  */
 import fs from "node:fs";
 import path from "node:path";

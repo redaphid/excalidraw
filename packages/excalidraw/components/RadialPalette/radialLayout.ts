@@ -3,6 +3,8 @@
  * are in degrees on the screen: 0 points right and 90 points down.
  */
 
+import type { HostInsets } from "./hostChrome";
+
 export type Band = Readonly<{ inner: number; outer: number }>;
 
 export type Sector = Readonly<{ start: number; end: number }>;
@@ -232,13 +234,22 @@ export const placeRing = (
   preferred = 1,
   /** bands along the top and bottom the host's controls take, which the
    * ring keeps clear of when there is room */
-  insets: Readonly<{ top: number; bottom: number }> = { top: 0, bottom: 0 },
+  insets: HostInsets = { top: 0, bottom: 0 },
 ) => {
+  const left = insets.left ?? 0;
+  const width = bounds.width - left - (insets.right ?? 0);
+  const freeHeight = bounds.height - insets.top - insets.bottom;
+  // On short screens fit above the footer and below the header, unless
+  // even the smallest usable ring would need to cover them.
+  const height =
+    freeHeight >= (MIN_RING_SCALE * RING_RADIUS + margin) * 2
+      ? freeHeight
+      : bounds.height;
   const scale = Math.min(
     preferred,
     Math.max(
       MIN_RING_SCALE,
-      (Math.min(bounds.width, bounds.height) / 2 - margin) / RING_RADIUS,
+      (Math.min(width, height) / 2 - margin) / RING_RADIUS,
     ),
   );
   const reach = RING_RADIUS * scale + margin;
@@ -249,7 +260,7 @@ export const placeRing = (
   const low = reach + insets.top;
   const high = bounds.height - reach - insets.bottom;
   return {
-    x: fit(anchor.x, bounds.width),
+    x: left + fit(anchor.x - left, width),
     // clear of the host's bands, unless the ring cannot fit between them
     y:
       low <= high

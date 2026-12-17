@@ -201,24 +201,26 @@ describe("undoing the delete of a diagram with bound arrows", () => {
 
     Keyboard.undo();
     const restored = arrows();
-    // every digit, as the snapshot serializer rounds numbers
+    // Geometry varies by a few ULPs across platforms. Compare undo and redo
+    // at full precision below, and use a portable precision for this fixture.
+    const coordinate = (n: number) => Number(n.toFixed(11));
     expect(
       restored.map(
         ({ id, x, y, points, startBinding, endBinding }) =>
-          `${id} at ${x},${y} through ${points.join(" ")}, from ${
-            startBinding?.elementId
-          } ${startBinding?.fixedPoint} to ${endBinding?.elementId} ${
-            endBinding?.fixedPoint
-          }`,
+          `${id} at ${coordinate(x)},${coordinate(y)} through ${points
+            .map((point) => point.map(coordinate))
+            .join(" ")}, from ${startBinding?.elementId} ${
+            startBinding?.fixedPoint
+          } to ${endBinding?.elementId} ${endBinding?.fixedPoint}`,
       ),
     ).toMatchInlineSnapshot(`
       [
-        "a at 146,34.01801801801802 through 0,0 168,-16.64864864864865, from tip 0.9,0.4 to waterline 0.2,0.6",
-        "b at 112.9090909090909,96 through 0,0 77.0909090909091,64 194.3073723709483,125.401440228626, from tip 0.6,0.8 to keel 0.3,0.4",
-        "c at 392.5065321332103,56 through 0,0 12.855748990885559,170.2043119310976, from waterline 0.5,0.7 to keel 0.7,0.2",
-        "d at 451.41900544419644,271.52081705029445 through 0,0 175.85152609618177,-53.75422182692853, from keel 0.8,0.5 to floe 0.35,0.5",
-        "e at 293.00004584561225,278.2440819660653 through 0,0 -182.98604584561224,146.7649180339347, from keel 0.1,0.9 to growler 0.5,0.5",
-        "f at 57.3838550247117,96 through 0,0 36.786623160208585,279.11850322808266, from tip 0.4,0.95 to growler 0.4,0.1",
+        "a at 146,34.01801801802 through 0,0 168,-16.64864864865, from tip 0.9,0.4 to waterline 0.2,0.6",
+        "b at 112.90909090909,96 through 0,0 77.09090909091,64 194.30737237095,125.40144022863, from tip 0.6,0.8 to keel 0.3,0.4",
+        "c at 392.50653213321,56 through 0,0 12.85574899089,170.2043119311, from waterline 0.5,0.7 to keel 0.7,0.2",
+        "d at 451.4190054442,271.52081705029 through 0,0 175.85152609618,-53.75422182693, from keel 0.8,0.5 to floe 0.35,0.5",
+        "e at 293.00004584561,278.24408196607 through 0,0 -182.98604584561,146.76491803393, from keel 0.1,0.9 to growler 0.5,0.5",
+        "f at 57.38385502471,96 through 0,0 36.78662316021,279.11850322808, from tip 0.4,0.95 to growler 0.4,0.1",
       ]
     `);
     expect(boundElements()).toEqual(bindings);

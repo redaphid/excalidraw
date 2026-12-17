@@ -5,7 +5,12 @@ import type { Page, TestInfo } from "@playwright/test";
 /** the playground's handle on the editor */
 type Playground = Window & {
   excalidrawAPI?: {
-    getAppState: () => { activeTool: { type: string } };
+    getAppState: () => {
+      activeTool: { type: string };
+      scrollX: number;
+      scrollY: number;
+      zoom: { value: number };
+    };
     getEditorInterface: () => { userAgent: { isMobileDevice: boolean } };
   };
 };
@@ -67,37 +72,65 @@ test.beforeEach(async ({ page }) => {
   await expect.poll(() => activeTool(page)).toBe(await resting(page));
 });
 
-test("an equipped tool floats on the palette's edge, in the editor, a thumb wide", async ({
+test("one palette button shows the current tool without moving", async ({
   page,
 }, testInfo) => {
+  const puck = page.getByTestId("radial-palette-puck");
+  const before = await puck.boundingBox();
   await expect(chip(page)).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("1-resting.png") });
-
   await equipRectangle(page, testInfo);
-  await expect(chip(page)).toBeVisible();
-  await expect(chip(page)).toHaveAttribute("data-tool", "rectangle");
+  await expect(chip(page)).toBeHidden();
+  await expect(puck).toHaveAccessibleName(/Palette.*Rectangle/);
+  await expect(puck).toHaveAttribute("data-tool", "rectangle");
+  expect(await puck.boundingBox()).toEqual(before);
+  expect(before?.width).toBeGreaterThanOrEqual(56);
   await page.screenshot({ path: testInfo.outputPath("2-equipped.png") });
-
-  const box = (await chip(page).boundingBox())!;
-  const puck = (await page.getByTestId("radial-palette-puck").boundingBox())!;
-  const viewport = page.viewportSize()!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-  // beside the puck: touching its rim, not on top of it
-  const gap = Math.hypot(
-    box.x + box.width / 2 - (puck.x + puck.width / 2),
-    box.y + box.height / 2 - (puck.y + puck.height / 2),
-  );
-  expect(gap).toBeGreaterThan(puck.width / 2);
-  expect(gap).toBeLessThan(puck.width / 2 + box.width);
-
-  // and on the open ring's rim too
   await tap(page, testInfo, "radial-palette-puck");
   await expect(page.getByTestId("radial-palette")).toBeVisible();
   await expect(chip(page)).toBeVisible();
+  expect((await chip(page).boundingBox())?.width).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: testInfo.outputPath("3-ring-open.png") });
+});
+
+test("pan and zoom move the scene but leave the gesture origin and active tool in place", async ({
+  page,
+}) => {
+  const camera = () =>
+    page.evaluate(() => {
+      const { scrollX, scrollY, zoom } = (
+        window as Playground
+      ).excalidrawAPI!.getAppState();
+      return { scrollX, scrollY, zoom: zoom.value };
+    });
+  const puck = page.getByTestId("radial-palette-puck");
+  const before = await puck.boundingBox();
+  await page.keyboard.press("r");
+  const start = await camera();
+  await page.mouse.move(180, 300);
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(async () => (await camera()).scrollY)
+    .not.toBe(start.scrollY);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => (await camera()).zoom).not.toBe(start.zoom);
+  await expect(puck).toHaveAttribute("data-tool", "rectangle");
+  expect(await puck.boundingBox()).toEqual(before);
+});
+
+test("a keyboard user can tab into the ring and escape to the same button", async ({
+  page,
+}) => {
+  const puck = page.getByTestId("radial-palette-puck");
+  await puck.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("radial-palette")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(puck).toBeFocused();
+  await expect(page.getByTestId("radial-palette")).toHaveCount(0);
 });
 
 test("x puts the equipped tool down and picks up the tool a hand rests on", async ({
@@ -115,7 +148,10 @@ test("the other of hand and pointer is equipped too, and x puts it down", async 
   const rest = await resting(page);
   const other = rest === "hand" ? "selection" : "hand";
   await page.keyboard.press(KEY_FOR[other]);
-  await expect(chip(page)).toHaveAttribute("data-tool", other);
+  await expect(page.getByTestId("radial-palette-puck")).toHaveAttribute(
+    "data-tool",
+    other,
+  );
   await page.keyboard.press("x");
   await expect.poll(() => activeTool(page)).toBe(rest);
   await expect(chip(page)).toBeHidden();
@@ -125,6 +161,7 @@ test("a tap on the chip puts the tool down and picks up the tool a hand rests on
   page,
 }, testInfo) => {
   await equipRectangle(page, testInfo);
+  await tap(page, testInfo, "radial-palette-puck");
   await tap(page, testInfo, "radial-palette-equipped");
   await expect.poll(() => activeTool(page)).toBe(await resting(page));
   await expect(chip(page)).toBeHidden();
@@ -161,7 +198,7 @@ test("the chip stays clear of a host's bar along the top", async ({
   await expect(page.getByTestId("radial-palette-puck")).toBeVisible();
   await addHostBar(page, 64);
   await page.keyboard.press("r");
-  await expect(chip(page)).toBeVisible();
+  await expect(chip(page)).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("host-bar-closed.png") });
 
   const clearOfBar = async () => {
@@ -175,8 +212,6 @@ test("the chip stays clear of a host's bar along the top", async ({
     );
     expect(hit).toBe("radial-palette-equipped");
   };
-  await clearOfBar();
-
   await tap(page, testInfo, "radial-palette-puck");
   await expect(page.getByTestId("radial-palette")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("host-bar-open.png") });

@@ -70,6 +70,10 @@ export const mockHTMLImageElement = (
           value: naturalHeight,
         });
 
+        // jsdom's Image returns its own element, so a method defined on
+        // this class would not reach it
+        this.decode = () => Promise.resolve();
+
         queueMicrotask(() => {
           this.onload?.({} as Event);
         });
@@ -101,6 +105,10 @@ export const mockMultipleHTMLImageElements = (
         Object.defineProperty(this, "naturalHeight", {
           value: size[1],
         });
+
+        // jsdom's Image returns its own element, so a method defined on
+        // this class would not reach it
+        this.decode = () => Promise.resolve();
 
         queueMicrotask(() => {
           this.onload?.({} as Event);

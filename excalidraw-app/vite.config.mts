@@ -228,7 +228,7 @@ export default defineConfig(({ mode }) => {
               },
             },
           ],
-          maximumFileSizeToCacheInBytes: 2.3 * 1024 ** 2, // 2.3MB
+          maximumFileSizeToCacheInBytes: 2.5 * 1024 ** 2, // 2.5MB
         },
         manifest: {
           short_name: "Excalidraw",
