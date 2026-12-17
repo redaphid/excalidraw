@@ -195,7 +195,7 @@ importers:
   packages/common:
     dependencies:
       '@excalidraw/math':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../math
       tinycolor2:
         specifier: 1.6.0
@@ -208,13 +208,13 @@ importers:
   packages/element:
     dependencies:
       '@excalidraw/common':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../common
       '@excalidraw/fractional-indexing':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../fractional-indexing
       '@excalidraw/math':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../math
 
   packages/excalidraw:
@@ -235,16 +235,16 @@ importers:
         specifier: ^6.0.0
         version: 6.39.16
       '@excalidraw/common':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../common
       '@excalidraw/element':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../element
       '@excalidraw/laser-pointer':
         specifier: 1.3.1
         version: link:../laser-pointer
       '@excalidraw/math':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../math
       '@excalidraw/mermaid-to-excalidraw':
         specifier: 2.2.2
@@ -403,7 +403,7 @@ importers:
   packages/math:
     dependencies:
       '@excalidraw/common':
-        specifier: 2.2.0
+        specifier: 2.3.0
         version: link:../common
 
   packages/utils:
@@ -4483,8 +4483,8 @@ packages:
       picomatch:
         optional: true
 
-  fflate@0.8.2:
-    resolution: {integrity: sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A==}
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
   file-entry-cache@6.0.1:
     resolution: {integrity: sha512-7Gps/XWymbLk2QLYK4NzpMOrYjMhdIxXuIvy2QBsLE6ljuodKvdkWs/cpyJJ3CVIVpH0Oi1Hvg1ovbMzLdFBBg==}
@@ -9809,7 +9809,7 @@ snapshots:
   '@vitest/ui@4.1.12(vitest@4.1.12)':
     dependencies:
       '@vitest/utils': 4.1.12
-      fflate: 0.8.2
+      fflate: 0.8.3
       flatted: 3.5.1
       pathe: 2.0.3
       sirv: 3.0.2
@@ -11241,7 +11241,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  fflate@0.8.2: {}
+  fflate@0.8.3: {}
 
   file-entry-cache@6.0.1:
     dependencies:
