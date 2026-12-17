@@ -144,16 +144,14 @@ it("keeps painting unclipped after an element in a frame throws mid-blit", () =>
 /**
  * Paints a rotated rectangle, linked or not, then another rectangle, and
  * returns the transform at each image drawn. drawImage throws on a
- * zero-sized canvas, as browsers do, and on the link icon when `refuseIcon`.
+ * zero-sized canvas, as browsers do.
  */
 const paintLinkedThenAnother = ({
   link,
   zoom,
-  refuseIcon = false,
 }: {
   link: string | null;
   zoom: number;
-  refuseIcon?: boolean;
 }) => {
   const linked = newElementWith(
     API.createElement({
@@ -192,7 +190,6 @@ const paintLinkedThenAnother = ({
   const transformsAtDraw: number[][] = [];
   const saves = vi.spyOn(context, "save");
   const restores = vi.spyOn(context, "restore");
-  let draw = 0;
   vi.spyOn(context, "drawImage").mockImplementation(((
     image: CanvasImageSource,
   ) => {
@@ -201,9 +198,6 @@ const paintLinkedThenAnother = ({
     }
     if (image.width === 0 || image.height === 0) {
       throw new DOMException("zero-sized canvas", "InvalidStateError");
-    }
-    if (++draw === 2 && refuseIcon) {
-      throw new DOMException("refused", "InvalidStateError");
     }
     const { a, b, c, d, e, f } = context.getTransform();
     transformsAtDraw.push([a, b, c, d, e, f]);
@@ -236,43 +230,13 @@ const paintLinkedThenAnother = ({
   return { transformsAtDraw, errors, depth };
 };
 
-it("draws a pip and the next shape at low zoom", () => {
-  const unlinked = paintLinkedThenAnother({ link: null, zoom: 0.03 });
+it("draws a linked element just as an unlinked one, with no glyph", () => {
+  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
   const linked = paintLinkedThenAnother({
     link: "https://example.com",
-    zoom: 0.03,
+    zoom: 1,
   });
 
   expect(linked.errors).toBe(0);
-  expect(linked.transformsAtDraw).toHaveLength(
-    unlinked.transformsAtDraw.length + 1,
-  );
-  expect(linked.transformsAtDraw.at(-1)).toEqual(
-    unlinked.transformsAtDraw.at(-1),
-  );
-});
-
-it("draws the link icon once it is at least a pixel", () => {
-  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
-  const linked = paintLinkedThenAnother({
-    link: "https://example.com",
-    zoom: 1,
-  });
-
-  expect(linked.transformsAtDraw).toHaveLength(
-    unlinked.transformsAtDraw.length + 1,
-  );
-});
-
-it("keeps the canvas transform when drawing a link icon throws", () => {
-  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
-  const linked = paintLinkedThenAnother({
-    link: "https://example.com",
-    zoom: 1,
-    refuseIcon: true,
-  });
-
-  expect(linked.errors).toBe(1);
-  expect(linked.depth).toBe(unlinked.depth);
   expect(linked.transformsAtDraw).toEqual(unlinked.transformsAtDraw);
 });

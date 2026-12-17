@@ -804,9 +804,9 @@ export type InteractionConfig = {
    */
   enabled?: {
     /**
-     * Element links render their link icon and stay clickable — clicking
-     * anywhere on a linked element opens the link, same as in view mode.
-     * When disabled, link icons are not rendered at all.
+     * Element links stay clickable: clicking anywhere on a linked element
+     * opens the link, same as in view mode. Linked text is underlined
+     * either way.
      *
      * @default false
      */

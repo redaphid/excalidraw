@@ -1205,7 +1205,7 @@ describe("render override geometry", () => {
     ).toEqual([]);
   });
 
-  it("preserves frame, erasure and selection alpha without leaking it to siblings or links", () => {
+  it("preserves frame, erasure and selection alpha without leaking it to siblings", () => {
     const frame = API.createElement({
       type: "frame",
       id: "frame",
@@ -1246,11 +1246,7 @@ describe("render override geometry", () => {
       ]),
     );
     const erasedAlpha = (0.25 * ELEMENT_READY_TO_ERASE_OPACITY) / 100;
-    expect(alphas).toEqual([
-      erasedAlpha * DEFAULT_REDUCED_GLOBAL_ALPHA,
-      erasedAlpha,
-      1,
-    ]);
+    expect(alphas).toEqual([erasedAlpha * DEFAULT_REDUCED_GLOBAL_ALPHA, 1]);
     expect(context.globalAlpha).toBe(1);
   });
 

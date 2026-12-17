@@ -377,7 +377,12 @@ import {
 import { exportCanvas, loadFromBlob } from "../data";
 import Library, { distributeLibraryItemsOnSquareGrid } from "../data/library";
 import { restoreAppState, restoreElements } from "../data/restore";
-import { EMPTY_CSS_THEME, readCssTheme, themeDrawsGrid } from "../cssTheme";
+import {
+  getThemeCanvasBackground,
+  EMPTY_CSS_THEME,
+  readCssTheme,
+  themeDrawsGrid,
+} from "../cssTheme";
 import { loadBackdrop } from "../renderer/backdrop";
 import { forgetContextCaches } from "../renderer/contextCaches";
 import { getFrameStyle } from "../frameStyle";
@@ -1043,7 +1048,7 @@ class App extends React.Component<AppProps, AppState> {
   }
 
   /**
-   * Whether element links render their link icon and are clickable.
+   * Whether element links are clickable.
    * True when fully interactive, or when `interaction: { enabled: { links:
    * true } }`
    * (in which case clicking anywhere on a linked element opens the link,
@@ -2314,7 +2319,12 @@ class App extends React.Component<AppProps, AppState> {
 
     const canvasMode = this.getCanvasMode();
     const isDarkTheme = canvasMode === THEME.DARK;
-    const frameStyle = getFrameStyle(this.cssTheme.canvas, canvasMode);
+    const frameStyle = getFrameStyle(
+      this.cssTheme.canvas,
+      canvasMode,
+      getThemeCanvasBackground(this.state, this.cssTheme.canvas) ??
+        applyDarkModeFilter(this.state.viewBackgroundColor, isDarkTheme),
+    );
     const nonDeletedFramesLikes = this.scene.getNonDeletedFramesLikes();
 
     const focusedSearchMatch =
@@ -2498,6 +2508,8 @@ class App extends React.Component<AppProps, AppState> {
             fontSize: frameStyle.nameSize,
             fontFamily: frameStyle.nameFontFamily,
             color: frameStyle.nameColor,
+            WebkitTextStroke: `${FRAME_STYLE.nameHaloWidth}px ${frameStyle.nameHalo}`,
+            paintOrder: "stroke fill",
             lineHeight: FRAME_STYLE.nameLineHeight,
             width: "max-content",
             maxWidth:
@@ -2862,10 +2874,6 @@ class App extends React.Component<AppProps, AppState> {
                               isExporting: false,
                               renderGrid: themeDrawsGrid(this.cssTheme.canvas),
                               gridSize: this.getGridSizeAtZoom(),
-                              // A linked element still opens from its corner while zen hides the glyph.
-                              renderLinks:
-                                this.isLinksEnabled() &&
-                                !this.state.zenModeEnabled,
                               canvasBackgroundColor:
                                 this.state.viewBackgroundColor,
                               embedsValidationStatus:
@@ -3680,8 +3688,6 @@ class App extends React.Component<AppProps, AppState> {
       this.addEventListeners();
     }
 
-    // NOTE link icons appearing/disappearing is handled by the re-render
-    // itself (`renderConfig.renderLinks`)
     if (this.isLinksEnabled(prevProps) !== this.isLinksEnabled()) {
       if (!this.isLinksEnabled()) {
         this.hitLinkElement = undefined;
@@ -7053,46 +7059,40 @@ ${css}
   private getElementLinkAtPosition = (
     scenePointer: Readonly<{ x: number; y: number }>,
     hitElementMightBeLocked: NonDeletedExcalidrawElement | null,
+    event: { ctrlKey: boolean; metaKey: boolean; altKey: boolean },
   ): NonDeletedExcalidrawElement | undefined => {
     if (hitElementMightBeLocked && hitElementMightBeLocked.locked) {
       return undefined;
     }
 
+    // Cmd/Ctrl+Alt stays the lasso.
     if (
-      this.state.activeTool.type === "hand" &&
-      hitElementMightBeLocked?.link
+      this.state.activeTool.type === "hand" ||
+      this.state.activeTool.type === "laser" ||
+      (!this.state.viewModeEnabled && event[KEYS.CTRL_OR_CMD] && !event.altKey)
     ) {
-      return hitElementMightBeLocked;
+      return hitElementMightBeLocked?.link &&
+        !this.state.selectedElementIds[hitElementMightBeLocked.id]
+        ? hitElementMightBeLocked
+        : undefined;
     }
 
     const elements = this.scene.getNonDeletedElements();
     const elementsMap = this.scene.getNonDeletedElementsMap();
     const point = pointFrom<GlobalPoint>(scenePointer.x, scenePointer.y);
-    // On an element's body only a badge's disc takes the tap; that element
-    // keeps the rest. A frame is see-through.
-    const onABody =
-      !!hitElementMightBeLocked && !isFrameLikeElement(hitElementMightBeLocked);
-    // Badges of neighbouring elements can overlap: the nearest one wins, so a
-    // finger a little off one badge never lands on the next one's link.
+    // In view mode linked elements can overlap: the nearest centre wins.
     let nearest: NonDeletedExcalidrawElement | undefined;
     let nearestDistance = Infinity;
 
     for (let index = elements.length - 1; index >= 0; index--) {
       const element = elements[index];
-      const distance = linkHitDistance(
-        element,
-        elementsMap,
-        this.state,
-        point,
-        this.editorInterface.formFactor === "phone",
-        onABody,
-      );
+      const distance = linkHitDistance(element, elementsMap, this.state, point);
       if (distance < nearestDistance) {
         nearest = element;
         nearestDistance = distance;
       }
       // Nothing under the element the pointer is on can take its tap, but a
-      // frame is see-through: a badge on its border is still its child's.
+      // frame is see-through.
       if (
         hitElementMightBeLocked?.id === element.id &&
         !isFrameLikeElement(element)
@@ -7119,12 +7119,19 @@ ${css}
     if (!this.hitLinkElement || draggedDistance > DRAGGING_THRESHOLD) {
       return;
     }
-    const isLinkAt = (event: { clientX: number; clientY: number }) => {
+    const isLinkAt = (event: {
+      clientX: number;
+      clientY: number;
+      ctrlKey: boolean;
+      metaKey: boolean;
+      altKey: boolean;
+    }) => {
       const { x, y } = viewportCoordsToSceneCoords(event, this.state);
       return (
         this.getElementLinkAtPosition(
           { x, y },
           this.getElementAtPosition(x, y, { includeLockedElements: true }),
+          event,
         )?.id === this.hitLinkElement?.id
       );
     };
@@ -7167,7 +7174,9 @@ ${css}
    * and tooltip — based on the current `hitLinkElement`. Returns whether a
    * link is being hovered.
    */
-  private applyElementLinkHoverAffordance = (): boolean => {
+  private applyElementLinkHoverAffordance = (
+    hovered?: NonDeletedExcalidrawElement | null,
+  ): boolean => {
     if (
       this.hitLinkElement &&
       !this.state.selectedElementIds[this.hitLinkElement.id]
@@ -7181,7 +7190,20 @@ ${css}
       );
       return true;
     }
-    hideHyperlinkToolip();
+    // A link that a plain click would not open still names where it goes.
+    if (
+      hovered?.link &&
+      !hovered.locked &&
+      !this.state.selectedElementIds[hovered.id]
+    ) {
+      showHyperlinkTooltip(
+        hovered,
+        this.state,
+        this.scene.getNonDeletedElementsMap(),
+      );
+    } else {
+      hideHyperlinkToolip();
+    }
     return false;
   };
 
@@ -7208,6 +7230,7 @@ ${css}
       this.hitLinkElement = this.getElementLinkAtPosition(
         scenePointer,
         hitElement,
+        event,
       );
     }
 
@@ -7255,9 +7278,17 @@ ${css}
     }
 
     this.hitLinkElement = this.isLinksEnabled()
-      ? this.getElementLinkAtPosition(scenePointer, hitElementMightBeLocked)
+      ? this.getElementLinkAtPosition(
+          scenePointer,
+          hitElementMightBeLocked,
+          event,
+        )
       : undefined;
-    if (!this.applyElementLinkHoverAffordance()) {
+    if (
+      !this.applyElementLinkHoverAffordance(
+        this.isLinksEnabled() ? hitElementMightBeLocked : null,
+      )
+    ) {
       this.cursor.reset();
     }
   };
@@ -7930,10 +7961,11 @@ ${css}
       this.hitLinkElement = this.getElementLinkAtPosition(
         scenePointer,
         hitElementMightBeLocked,
+        event,
       );
     }
 
-    if (!this.applyElementLinkHoverAffordance()) {
+    if (!this.applyElementLinkHoverAffordance(hitElementMightBeLocked)) {
       if (isLaserTool) {
         return;
       }
@@ -9378,6 +9410,7 @@ ${css}
         this.hitLinkElement = this.getElementLinkAtPosition(
           pointerDownState.origin,
           hitElementMightBeLocked,
+          event,
         );
 
         if (this.hitLinkElement) {
@@ -9399,6 +9432,7 @@ ${css}
               y: pointerDownState.origin.y,
             },
             pointerDownState.hit.element,
+            event,
           );
           if (hitLinkElement) {
             return false;

@@ -237,6 +237,10 @@ export const FRAME_STYLE = {
   nameColorDarkTheme: "#7a7a7a",
   nameFontSize: 14,
   nameLineHeight: 1.25,
+  /** CSS px of each corner tick a frame's outline is drawn as */
+  cornerLength: 16,
+  /** CSS px of the ring under a frame's name, half of it outside the letters */
+  nameHaloWidth: 3,
 };
 
 export const MIN_FONT_SIZE = 1;

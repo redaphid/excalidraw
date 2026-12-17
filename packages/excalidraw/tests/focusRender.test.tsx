@@ -55,7 +55,6 @@ describe("the caches a lost context blanks", () => {
     expect(getContextCacheNames()).toEqual([
       "backdrop rasters",
       "element bitmaps",
-      "link badges",
       "overlay paint records",
       "static paint records",
     ]);
@@ -141,6 +140,7 @@ describe("repainting the canvases after focus, visibility or context changes", (
         phaseY: 0,
         imageCrop: null,
         containingFrameOpacity: 100,
+        underlined: false,
         canvasTheme: undefined,
       });
       restoreContext(h.app.canvas);

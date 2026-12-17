@@ -4,7 +4,6 @@ import { CURSOR_TYPE } from "@excalidraw/common";
 import { getElementAbsoluteCoords } from "@excalidraw/element";
 
 import { Excalidraw } from "../index";
-import { getLinkHandleFromCoords } from "../components/hyperlink/helpers";
 
 import { API } from "./helpers/api";
 import { Pointer } from "./helpers/ui";
@@ -32,6 +31,8 @@ describe("laser tool interactions", () => {
       y: 20,
       width: 120,
       height: 90,
+      backgroundColor: "#e7f5ff",
+      fillStyle: "solid",
     });
     API.setElements([linkedRect]);
     API.updateElement(linkedRect, {
@@ -45,13 +46,8 @@ describe("laser tool interactions", () => {
     const elementsMap = h.app.scene.getNonDeletedElementsMap();
     const currentRect = API.getElement(linkedRect);
     const [x1, y1, x2, y2] = getElementAbsoluteCoords(currentRect, elementsMap);
-    const [linkX, linkY, linkWidth, linkHeight] = getLinkHandleFromCoords(
-      [x1, y1, x2, y2],
-      currentRect.angle,
-      h.state,
-    );
-    const iconCenterX = linkX + linkWidth / 2;
-    const iconCenterY = linkY + linkHeight / 2;
+    const iconCenterX = (x1 + x2) / 2;
+    const iconCenterY = (y1 + y2) / 2;
 
     mouse.moveTo(iconCenterX, iconCenterY);
     expect(GlobalTestState.interactiveCanvas.style.cursor).toBe(

@@ -1,6 +1,5 @@
 import {
   applyDarkModeFilter,
-  COLOR_WHITE,
   FRAME_STYLE,
   isShallowEqual,
   THEME,
@@ -30,23 +29,14 @@ import {
   startBitmapBuildBudget,
 } from "@excalidraw/element";
 
-import { getElementAbsoluteCoords } from "@excalidraw/element";
-
 import type { ElementRenderState } from "@excalidraw/element";
 
 import type {
-  ElementsMap,
   ExcalidrawElement,
   ExcalidrawFrameLikeElement,
   NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 
-import {
-  getLinkHandleFromCoords,
-  LINK_BADGE,
-  linkKindOf,
-  showsLinkBadge,
-} from "../components/hyperlink/helpers";
 import { getThemeCanvasBackground } from "../cssTheme";
 
 import { getBackdrop, strokeBackdrop } from "./backdrop";
@@ -61,7 +51,6 @@ import type {
   StaticCanvasRenderConfig,
   StaticSceneRenderConfig,
 } from "../scene/types";
-import type { LinkBadgeLook } from "../components/hyperlink/helpers";
 import type { AppState, StaticCanvasAppState, Zoom } from "../types";
 
 const GridLineColor = {
@@ -247,81 +236,6 @@ export const frameClip = (
   );
 };
 
-/** CSS px of glow around a link badge's disc. */
-const LINK_BADGE_GLOW = 6;
-
-/**
- * Each link badge look painted once, at the screen's density and in screen
- * px, so a frame of linked cards costs one `drawImage` per card and zooming
- * paints nothing new.
- */
-const linkBadges = new Map<string, HTMLCanvasElement>();
-
-const linkBadgeBitmap = (
-  look: LinkBadgeLook,
-  accent: string,
-  paper: string,
-  dpr: number,
-  ownerDocument: Document,
-) => {
-  const key = `${look}|${accent}|${paper}|${dpr}`;
-  const cached = linkBadges.get(key);
-  if (cached) {
-    return cached;
-  }
-  const mark = look === "pip" ? LINK_BADGE.PIP : LINK_BADGE.MARK;
-  const side = mark + LINK_BADGE_GLOW * 2;
-  const bitmap = ownerDocument.createElement("canvas");
-  bitmap.width = bitmap.height = Math.ceil(side * dpr);
-  const context = bitmap.getContext("2d")!;
-  context.scale(dpr, dpr);
-  context.translate(side / 2, side / 2);
-  // The canvas silently ignores an invalid color; seed sane ones first.
-  context.fillStyle = COLOR_WHITE;
-  context.strokeStyle = "#6965db";
-  context.shadowColor = "#6965db";
-  context.shadowColor = accent;
-  context.shadowBlur = LINK_BADGE_GLOW;
-  context.beginPath();
-  context.arc(0, 0, mark / 2 - 1, 0, Math.PI * 2);
-  if (look === "pip") {
-    context.fillStyle = accent;
-    context.fill();
-  } else {
-    context.fillStyle = paper;
-    context.fill();
-    context.shadowBlur = 0;
-    context.strokeStyle = accent;
-    context.lineWidth = 2;
-    context.stroke();
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.beginPath();
-    if (look === "web") {
-      context.moveTo(-4, 4);
-      context.lineTo(4, -4);
-      context.moveTo(-1, -4);
-      context.lineTo(4, -4);
-      context.lineTo(4, 1);
-      context.stroke();
-    } else {
-      context.arc(0, 0, 5, 0, Math.PI * 2);
-      context.stroke();
-      context.fillStyle = accent;
-      context.beginPath();
-      context.arc(0, 0, 2, 0, Math.PI * 2);
-      context.fill();
-    }
-  }
-  if (linkBadges.size >= 32) {
-    linkBadges.clear();
-  }
-  linkBadges.set(key, bitmap);
-  return bitmap;
-};
-
-registerContextCache("link badges", () => linkBadges.clear());
-
 // the element package cannot reach this registry, so the renderer that
 // draws its bitmaps registers them
 registerContextCache("element bitmaps", (elements) => {
@@ -329,63 +243,6 @@ registerContextCache("element bitmaps", (elements) => {
     elementWithCanvasCache.delete(element);
   }
 });
-
-const renderLinkIcon = (
-  element: NonDeletedExcalidrawElement,
-  context: CanvasRenderingContext2D,
-  appState: StaticCanvasAppState,
-  elementsMap: ElementsMap,
-  renderState: ElementRenderState,
-  renderConfig: StaticCanvasRenderConfig,
-) => {
-  if (!element.link || appState.selectedElementIds[element.id]) {
-    return;
-  }
-  const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);
-  const bounds: [number, number, number, number] = [
-    x1 + renderState.offset.x,
-    y1 + renderState.offset.y,
-    x2 + renderState.offset.x,
-    y2 + renderState.offset.y,
-  ];
-  const zoom = appState.zoom.value;
-  const [x, y, size] = getLinkHandleFromCoords(bounds, element.angle, appState);
-  const isDark = renderConfig.theme === THEME.DARK;
-  const accent =
-    renderConfig.canvasTheme?.selectionColor ??
-    (isDark ? "#b4b0ff" : "#6965db");
-  const paper =
-    getThemeCanvasBackground(appState, renderConfig.canvasTheme) ??
-    applyDarkModeFilter(
-      appState.viewBackgroundColor === "transparent"
-        ? COLOR_WHITE
-        : appState.viewBackgroundColor || COLOR_WHITE,
-      isDark,
-    );
-  const { ownerDocument } = context.canvas;
-  const dpr = ownerDocument.defaultView?.devicePixelRatio || 1;
-  const bitmap = linkBadgeBitmap(
-    showsLinkBadge(bounds, zoom) ? linkKindOf(element.link) : "pip",
-    accent,
-    paper,
-    dpr,
-    ownerDocument,
-  );
-  const side = bitmap.width / dpr / zoom;
-  context.save();
-  try {
-    context.globalAlpha = renderState.opacity;
-    context.drawImage(
-      bitmap,
-      appState.scrollX + x + size / 2 - side / 2,
-      appState.scrollY + y + size / 2 - side / 2,
-      side,
-      side,
-    );
-  } finally {
-    context.restore();
-  }
-};
 
 export const getStaticSceneAppState = (
   appState: AppState,
@@ -532,17 +389,6 @@ export const renderSceneElements = ({
         } finally {
           context.restore();
         }
-
-        if (!isExporting && renderConfig.renderLinks !== false) {
-          renderLinkIcon(
-            element,
-            context,
-            appState,
-            elementsMap,
-            renderState,
-            renderConfig,
-          );
-        }
       } catch (error: any) {
         console.error(
           error,
@@ -599,16 +445,6 @@ export const renderSceneElements = ({
               context,
               renderConfig,
               appState,
-            );
-          }
-          if (!isExporting && renderConfig.renderLinks !== false) {
-            renderLinkIcon(
-              element,
-              context,
-              appState,
-              elementsMap,
-              renderState,
-              renderConfig,
             );
           }
         } finally {

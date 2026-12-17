@@ -11,6 +11,7 @@ import {
 } from "@excalidraw/math";
 
 import {
+  clipToFrameCorners,
   DEFAULT_REDUCED_GLOBAL_ALPHA,
   ELEMENT_READY_TO_ERASE_OPACITY,
   FRAME_STYLE,
@@ -248,6 +249,8 @@ export interface ExcalidrawElementWithCanvas {
   phaseY: number;
   imageCrop: ExcalidrawImageElement["crop"] | null;
   containingFrameOpacity: number;
+  /** a text drawn underlined, which its container's link decides */
+  underlined: boolean;
   /** the theme a sticky note's shadow and edge were drawn with */
   canvasTheme: StaticCanvasRenderConfig["canvasTheme"];
 }
@@ -430,6 +433,7 @@ const generateElementCanvas = (
     phaseY: phase.y,
     containingFrameOpacity:
       getContainingFrame(element, elementsMap)?.opacity || 100,
+    underlined: isLinkedText(element, elementsMap),
     imageCrop: isImageElement(element) ? element.crop : null,
     canvasTheme: renderConfig.canvasTheme,
   };
@@ -613,6 +617,19 @@ const drawButtonIcon = (
   context.stroke();
   context.restore();
 };
+
+/** A label links when the shape it labels does, since that link is the one a click opens. */
+const isLinkedText = (
+  element: NonDeletedExcalidrawElement,
+  elementsMap: ElementsMap,
+) =>
+  isTextElement(element) &&
+  !!(element.containerId
+    ? getContainerElement(element, elementsMap)?.link
+    : element.link);
+
+/** A text's underline: its ink, thinner and fainter than the letters. */
+const LINK_UNDERLINE = { offset: 0.14, thickness: 1 / 16, alpha: 0.6 };
 
 const drawElementOnCanvas = (
   element: NonDeletedExcalidrawElement,
@@ -918,12 +935,36 @@ const drawElementOnCanvas = (
             lineHeightPx,
           );
 
+          const underlined = isLinkedText(element, elementsMap);
+          const thickness =
+            element.fontSize * LINK_UNDERLINE.thickness * fontScale;
           for (let index = 0; index < lines.length; index++) {
+            const baseline =
+              (index * lineHeightPx + verticalOffset) * fontScale;
             context.fillText(
               lines[index],
               horizontalOffset * fontScale,
-              (index * lineHeightPx + verticalOffset) * fontScale,
+              baseline,
             );
+            if (underlined && lines[index].trim()) {
+              const width = context.measureText(lines[index]).width;
+              const start =
+                horizontalOffset * fontScale -
+                (element.textAlign === "center"
+                  ? width / 2
+                  : element.textAlign === "right"
+                  ? width
+                  : 0);
+              const alpha = context.globalAlpha;
+              context.globalAlpha = alpha * LINK_UNDERLINE.alpha;
+              context.fillRect(
+                start,
+                baseline + element.fontSize * LINK_UNDERLINE.offset * fontScale,
+                width,
+                thickness,
+              );
+              context.globalAlpha = alpha;
+            }
           }
         } finally {
           context.restore();
@@ -1035,6 +1076,7 @@ const reusableElementCanvas = (
     prevElementWithCanvas.theme !== renderConfig.theme ||
     prevElementWithCanvas.imageCrop !== imageCrop ||
     prevElementWithCanvas.containingFrameOpacity !== containingFrameOpacity ||
+    prevElementWithCanvas.underlined !== isLinkedText(element, elementsMap) ||
     (isStickyNoteElement(element) &&
       prevElementWithCanvas.canvasTheme !== renderConfig.canvasTheme) ||
     hasStalePhase(prevElementWithCanvas, element, elementsMap, appState)
@@ -1544,7 +1586,8 @@ const settledElementCanvas = (
     cached.scale === appState.zoom.value &&
     cached.theme === theme &&
     cached.containingFrameOpacity ===
-      (getContainingFrame(element, elementsMap)?.opacity || 100)
+      (getContainingFrame(element, elementsMap)?.opacity || 100) &&
+    cached.underlined === isLinkedText(element, elementsMap)
     ? cached
     : null;
 };
@@ -1878,6 +1921,16 @@ const drawElement = (
                 : FRAME_STYLE.magicStrokeColorDarkTheme;
           }
 
+          clipToFrameCorners(
+            context,
+            0,
+            0,
+            element.width,
+            element.height,
+            (renderConfig.canvasTheme?.frameCorner ??
+              FRAME_STYLE.cornerLength) / appState.zoom.value,
+            context.lineWidth,
+          );
           const radius =
             renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius;
           if (radius && context.roundRect) {

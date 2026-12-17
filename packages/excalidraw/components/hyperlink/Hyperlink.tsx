@@ -40,6 +40,7 @@ import { trackEvent } from "../../analytics";
 import { getTooltipDiv, updateTooltipPosition } from "../../components/Tooltip";
 
 import { t } from "../../i18n";
+import { getShortcutKey } from "../../shortcut";
 
 import { useAppProps, useEditorInterface, useExcalidrawAppState } from "../App";
 import { IconButton } from "../IconButton";
@@ -409,9 +410,19 @@ const renderTooltip = (
 
   tooltipDiv.classList.add("excalidraw-tooltip--visible");
   tooltipDiv.style.maxWidth = "20rem";
-  tooltipDiv.textContent = isElementLink(element.link)
+  const where = isElementLink(element.link)
     ? t("labels.link.goToElement")
     : element.link;
+  // A plain click opens in view mode and with the hand or laser.
+  tooltipDiv.textContent =
+    appState.viewModeEnabled ||
+    appState.activeTool.type === "hand" ||
+    appState.activeTool.type === "laser"
+      ? where
+      : `${where}\n${t("labels.link.openHint", {
+          shortcut: getShortcutKey("CtrlOrCmd"),
+        })}`;
+  tooltipDiv.style.whiteSpace = "pre-line";
 
   const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);
 
