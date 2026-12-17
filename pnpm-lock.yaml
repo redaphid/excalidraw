@@ -195,7 +195,7 @@ importers:
   packages/common:
     dependencies:
       '@excalidraw/math':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../math
       tinycolor2:
         specifier: 1.6.0
@@ -208,13 +208,13 @@ importers:
   packages/element:
     dependencies:
       '@excalidraw/common':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../common
       '@excalidraw/fractional-indexing':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../fractional-indexing
       '@excalidraw/math':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../math
 
   packages/excalidraw:
@@ -235,16 +235,16 @@ importers:
         specifier: ^6.0.0
         version: 6.39.16
       '@excalidraw/common':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../common
       '@excalidraw/element':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../element
       '@excalidraw/laser-pointer':
         specifier: 1.3.1
         version: link:../laser-pointer
       '@excalidraw/math':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../math
       '@excalidraw/mermaid-to-excalidraw':
         specifier: 2.2.2
@@ -403,7 +403,7 @@ importers:
   packages/math:
     dependencies:
       '@excalidraw/common':
-        specifier: 2.0.0
+        specifier: 2.1.0
         version: link:../common
 
   packages/utils:
