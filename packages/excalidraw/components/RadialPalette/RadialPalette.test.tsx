@@ -117,11 +117,13 @@ describe("RadialPalette", () => {
     await act(async () => {});
   });
 
-  describe("when a host action that is on shares a pen's id", () => {
-    const doodleActionLeft = vi.fn();
+  describe("when a host action that is on shares an active pen's id", () => {
+    const actionLeft = vi.fn();
+    const penLeft = vi.fn();
 
     beforeEach(async () => {
-      doodleActionLeft.mockReset();
+      actionLeft.mockReset();
+      penLeft.mockReset();
       await render(
         <Excalidraw
           radialPalette={{
@@ -132,7 +134,7 @@ describe("RadialPalette", () => {
                   label: "Doodle pen",
                   glyph: <span />,
                   on: true,
-                  leave: doodleActionLeft,
+                  leave: actionLeft,
                   act: vi.fn(),
                 },
               ],
@@ -144,17 +146,37 @@ describe("RadialPalette", () => {
                 icon: <svg />,
                 active: true,
                 onPick: vi.fn(),
+                onLeave: penLeft,
               },
             ],
           }}
         />,
       );
       openRing();
-      tap("radial-pen-host-doodle");
     });
 
-    it("does not leave that action as the pen is picked", () => {
-      expect(doodleActionLeft).not.toHaveBeenCalled();
+    describe("and that pen is picked again", () => {
+      beforeEach(() => {
+        tap("radial-pen-host-doodle");
+      });
+
+      it("does not leave the action", () => {
+        expect(actionLeft).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("and a tool is picked", () => {
+      beforeEach(() => {
+        act(() => h.app.radialPalette.pickTool("rectangle"));
+      });
+
+      it("leaves the mode through its pen", () => {
+        expect(penLeft).toHaveBeenCalledTimes(1);
+      });
+
+      it("does not leave it a second time through the action", () => {
+        expect(actionLeft).not.toHaveBeenCalled();
+      });
     });
   });
 
