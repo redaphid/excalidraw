@@ -17,6 +17,7 @@ import { useUIAppState } from "../../context/ui-appState";
 import { t } from "../../i18n";
 import {
   useApp,
+  useAppProps,
   useExcalidrawContainer,
   useExcalidrawSetAppState,
 } from "../App";
@@ -48,9 +49,13 @@ import {
 
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
 
-import { EquippedChip } from "./EquippedChip";
-import { chipSpot, isEquipped } from "./equipped";
-import { measureHostInsets, takesNoTaps as reachesCanvas } from "./hostChrome";
+import { EquippedChip, PaletteAction } from "./EquippedChip";
+import { CHIP_RADIUS, chipSpot, isEquipped } from "./equipped";
+import {
+  measureHostInsets,
+  safeAreaInsets,
+  takesNoTaps as reachesCanvas,
+} from "./hostChrome";
 import { getActivePenPreset, type PenPresetId } from "./penPresets";
 
 import {
@@ -98,9 +103,10 @@ import { getStyleProperty } from "./styleProperties";
 import "./RadialPalette.scss";
 
 import type { ActionManager } from "../../actions/manager";
-import type { AppState } from "../../types";
+import type { AppState, RadialDockHost } from "../../types";
 import type { RadialHostSlot } from "../../types";
 import type { RestingTool } from "./equipped";
+import type { HostInsets } from "./hostChrome";
 import type { PuckPlace } from "./puckPlace";
 import type { RingHit, Sector, Slider } from "./radialLayout";
 import type {
@@ -315,6 +321,12 @@ export const RadialPalette = React.memo(
       const rect = target.getBoundingClientRect();
       return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     };
+
+    const { radialPalette } = useAppProps();
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    const hosts = controller.hostActions();
+    /** the room the host keeps for its own controls along each edge */
+    const reserved = typeof dock === "object" ? dock.insets : undefined;
 
     const [place, setPlace] = useState<PuckPlace | null>(() =>
       loadPuckPlace(app.ownerWindow),
@@ -612,7 +624,9 @@ export const RadialPalette = React.memo(
         {session && (
           <Ring
             session={session}
+            reserved={reserved}
             puck={puckRef}
+            hosts={hosts}
             equipped={equipped}
             onUnequip={unequip}
             controller={controller}
@@ -630,16 +644,23 @@ RadialPalette.displayName = "RadialPalette";
 
 const Ring = ({
   session,
+  reserved,
   puck,
   controller,
   actionManager,
   onMoved,
+  hosts = [],
   equipped,
   onUnequip,
 }: {
   session: RadialSession;
+  /** the room the host keeps for its own controls along each edge
+   * (`radialPalette.dock.insets`) */
+  reserved?: Partial<HostInsets>;
   /** the puck, which the ring may cover where it is clamped in from an edge */
   puck: React.RefObject<HTMLButtonElement | null>;
+  /** the host's actions, on the ring's rim */
+  hosts?: readonly RadialDockHost[];
   /** the equipped tool, shown on the ring's outer edge, if any */
   equipped: AppState["activeTool"]["type"] | null;
   onUnequip: () => void;
@@ -658,12 +679,19 @@ const Ring = ({
   const { container } = useExcalidrawContainer();
   /** the bands the host's controls take along the editor's top and bottom,
    * measured as the ring opens, before it is drawn over them */
-  const [insets] = useState(() =>
-    measureHostInsets(
+  const [insets] = useState((): HostInsets => {
+    const measured = measureHostInsets(
       { left: offsetLeft, top: offsetTop, width, height },
       (at) => reachesCanvas(app.ownerDocument, container, at),
-    ),
-  );
+      safeAreaInsets(app.ownerWindow, container),
+    );
+    return {
+      top: Math.max(measured.top, reserved?.top ?? 0),
+      bottom: Math.max(measured.bottom, reserved?.bottom ?? 0),
+      left: Math.max(measured.left ?? 0, reserved?.left ?? 0),
+      right: Math.max(measured.right ?? 0, reserved?.right ?? 0),
+    };
+  });
   const [ringScale, setRingScale] = useState(() =>
     loadRingScale(app.ownerWindow),
   );
@@ -1701,7 +1729,7 @@ const Ring = ({
           bounds={{ width, height }}
           ring={place}
         />
-        {equipped &&
+        {(equipped || hosts.length > 0) &&
           (() => {
             // on the ring's rim, in the ring's own box, clear of the slots
             // and of the colours, whose targets run on past the rim: a chip
@@ -1726,22 +1754,40 @@ const Ring = ({
                 };
               }),
             ];
-            const spot = chipSpot(
-              place,
-              size / 2,
-              { width, height },
-              insets,
-              taken,
-            );
+            // each chip, a host's or the equipped tool's, takes its spot in
+            // turn, so none sits on another
+            const nextSpot = () => {
+              const spot = chipSpot(
+                place,
+                size / 2,
+                { width, height },
+                insets,
+                taken,
+              );
+              taken.push({ ...spot, radius: CHIP_RADIUS });
+              return {
+                x: spot.x - place.x + size / 2,
+                y: spot.y - place.y + size / 2,
+              };
+            };
             return (
-              <EquippedChip
-                tool={equipped}
-                at={{
-                  x: spot.x - place.x + size / 2,
-                  y: spot.y - place.y + size / 2,
-                }}
-                onUnequip={onUnequip}
-              />
+              <>
+                {hosts.map((host) => (
+                  <PaletteAction
+                    key={host.id}
+                    host={host}
+                    at={nextSpot()}
+                    onPick={() => controller.pickHost(host)}
+                  />
+                ))}
+                {equipped && (
+                  <EquippedChip
+                    tool={equipped}
+                    at={nextSpot()}
+                    onUnequip={onUnequip}
+                  />
+                )}
+              </>
             );
           })()}
       </div>

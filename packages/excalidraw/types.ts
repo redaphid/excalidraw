@@ -59,6 +59,7 @@ import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
+import type { HostInsets } from "./components/RadialPalette/hostChrome";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
 import type { FramePins } from "./pinnedFrames";
@@ -70,6 +71,25 @@ import type { Language } from "./i18n";
 import type { isOverScrollBars } from "./scene/scrollbars";
 import type React from "react";
 import type { JSX } from "react";
+
+/**
+ * An action of the host's own on the radial palette: on the open ring's rim,
+ * beside the edge dial, on the dial's spin and in its trace fan.
+ */
+export type RadialDockHost = Readonly<{
+  id: string;
+  /** its name, read out and shown as a tooltip and in the fans */
+  label: string;
+  glyph: React.ReactNode;
+  /** the action's mode is on: shown pressed, and left (`leave`) when the
+   * palette picks a tool or pen */
+  on: boolean;
+  /** while on, the dial glows to show the mode */
+  glows?: boolean;
+  act: () => void;
+  /** turns the mode off as the palette picks a tool or pen */
+  leave?: () => void;
+}>;
 
 /** a pen of the host's own on the radial palette's pens ring, drawn after
  * the presets and before the eraser */
@@ -976,10 +996,26 @@ export interface ExcalidrawProps {
    * default. While closed, only the puck renders. `pens` join the pens
    * ring; `slots` is asked each time the ring opens for the suggestions to
    * show round it, of which the first `MAX_SLOTS` show.
+   *
+   * `dock` lets the puck be dragged to an edge of the editor, where it
+   * becomes a dial: a tap opens the ring at the editor's middle, a swipe
+   * along the edge spins through the tools, a drag inward or a hold traces
+   * out a fan from the nearest corner, and the dotted grip beside it pulls
+   * it back off the edge. Where it sits is kept across reloads.
+   * `dock.hosts` are actions shown on the open ring's rim and beside the
+   * dial; `dock.insets` keeps the dial, its fans and the ring clear of the
+   * host's own controls along each edge.
    */
   radialPalette?:
     | boolean
     | {
+        dock?:
+          | boolean
+          | {
+              hosts?: readonly RadialDockHost[];
+              /** Space reserved at each editor edge in CSS pixels, including any safe area. */
+              insets?: Partial<HostInsets>;
+            };
         pens?: readonly RadialHostPen[];
         slots?: () => readonly RadialHostSlot[];
       };

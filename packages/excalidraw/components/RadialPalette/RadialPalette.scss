@@ -569,14 +569,14 @@
     overflow: visible;
   }
 
-  .RadialFan__cell path {
+  .RadialFan__cell > path {
     fill: var(--control-surface-raised);
     stroke: var(--control-rule);
     stroke-width: var(--control-rule-width);
     transition: fill var(--control-motion-duration) var(--control-motion-easing);
   }
 
-  .RadialFan__cell--open path {
+  .RadialFan__cell--open > path {
     fill: var(--control-surface-active);
   }
 
@@ -584,7 +584,8 @@
   .RadialFan__cell--over {
     color: var(--control-on-selected);
 
-    path {
+    // the cell's own shape, not the paths of a host's glyph inside it
+    > path {
       fill: var(--control-selected);
       stroke: none;
     }
@@ -628,4 +629,54 @@
     stroke-linecap: round;
     opacity: 0.6;
   }
+}
+
+// a host's action, on the open ring's rim or beside the edge dial: a
+// thumb's 44px target whatever the ring's scale
+.excalidraw .RadialPalette__host,
+.excalidraw .palette-dock__host {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--control-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transform: var(--host-flip, translateZ(0));
+
+  &[aria-pressed="true"] {
+    color: var(--control-accent);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    z-index: -1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--control-surface) 94%, transparent);
+    box-shadow: var(--control-lift);
+  }
+
+  .RadialPalette__equipped-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover::before,
+  &[aria-pressed="true"]::before {
+    background: var(--control-surface-active);
+    box-shadow: inset 0 0 0 1px var(--control-accent);
+  }
+}
+
+.excalidraw .RadialPalette .RadialPalette__host {
+  position: absolute;
+  z-index: 1;
 }

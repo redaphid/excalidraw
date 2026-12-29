@@ -16,6 +16,7 @@ import {
 
 import { FLICK_DISTANCE, MAX_SLOTS } from "./radialLayout";
 
+import { RADIAL_TOOLS } from "./radialTools";
 import { FAN_DOCK_RADIUS, fanFocus, fanTarget } from "./cornerFan";
 
 import {
@@ -25,6 +26,7 @@ import {
 } from "./styleProperties";
 
 import type {
+  RadialDockHost,
   RadialHostPen,
   RadialHostSlot,
   ToolType,
@@ -38,20 +40,7 @@ import type { Fan, FanCorner, FanTarget } from "./cornerFan";
 
 import type { StylePropertyId } from "./styleProperties";
 
-/** the shapes and tools on the inner ring, clockwise from the top */
-export const RADIAL_TOOLS = [
-  "selection",
-  "hand",
-  "rectangle",
-  "diamond",
-  "ellipse",
-  "arrow",
-  "line",
-  "freedraw",
-  "text",
-  "stickynote",
-  "frame",
-] as const;
+export { RADIAL_TOOLS };
 
 export type RadialTool = typeof RADIAL_TOOLS[number];
 
@@ -253,6 +242,41 @@ export class RadialPaletteController {
       this.last = { ring: session.ring, index: session.index };
     }
     this.emitter.trigger();
+  }
+
+  /** the host's own actions, from `radialPalette={{ dock: { hosts } }}` */
+  hostActions(): readonly RadialDockHost[] {
+    const { radialPalette } = this.app.props;
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    return typeof dock === "object" ? dock.hosts ?? [] : [];
+  }
+
+  /** runs a host action, from the rim, the dial or a trace */
+  pickHost(host?: RadialDockHost) {
+    if (!this.enabled || !host) {
+      return;
+    }
+    this.close();
+    host.act();
+  }
+
+  /** the host's actions as one group of the dial's trace fan */
+  hostTraceGroups(): RadialTraceGroup[] {
+    const hosts = this.hostActions();
+    return hosts.length
+      ? [
+          {
+            id: "hosts",
+            label: t("radialPalette.menu"),
+            items: hosts.map((host) => ({
+              id: host.id,
+              label: host.label,
+              icon: host.glyph,
+              pick: () => this.pickHost(host),
+            })),
+          },
+        ]
+      : [];
   }
 
   /** the host's own pens, from `radialPalette={{ pens }}` */
@@ -576,21 +600,16 @@ export class RadialPaletteController {
     if (!this.enabled || !item?.id) {
       return false;
     }
-    if (ring === "tools" || ring === "pens") {
-      for (const pen of this.hostPens()) {
-        if (pen.active && `host-${pen.id}` !== item.id) {
-          pen.onLeave?.();
-        }
-      }
-    }
     if (ring === "tools") {
       this.pickTool(item.id as RadialTool, locked);
     } else if (ring === "pens") {
       const preset = this.getPresets().find(({ id }) => id === item.id);
       const host = this.hostPens().find(({ id }) => `host-${id}` === item.id);
       if (preset) {
+        this.leaveActiveModes();
         this.pickPreset(preset);
       } else if (host) {
+        this.leaveActiveModes(host.id);
         host.onPick();
       } else {
         this.pickTool("eraser");
@@ -635,7 +654,27 @@ export class RadialPaletteController {
     });
   }
 
-  private pickTool(type: ToolType, locked = false) {
+  /** an active host pen, other than `nextPen`, and a host action that is
+   * on are left as the palette picks a tool or pen */
+  private leaveActiveModes(nextPen?: string) {
+    for (const pen of this.hostPens()) {
+      if (pen.active && pen.id !== nextPen) {
+        pen.onLeave?.();
+      }
+    }
+    for (const host of this.hostActions()) {
+      if (host.on) {
+        host.leave?.();
+      }
+    }
+  }
+
+  /** picks a tool, from the ring, the dial or a trace */
+  pickTool(type: ToolType, locked = false) {
+    if (!this.enabled) {
+      return;
+    }
+    this.leaveActiveModes();
     this.app.setActiveTool({ type, locked });
     if (type === "frame") {
       this.app.frameNavigation.frameToolPicked();

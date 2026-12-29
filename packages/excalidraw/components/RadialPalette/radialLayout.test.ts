@@ -382,6 +382,25 @@ describe("placeRing with the host's bands", () => {
     expect(placeRing({ x: 195, y: 500 }, bounds, 8, 1, insets).y).toBe(500);
   });
 
+  it("keeps clear of the host's side insets", () => {
+    const placed = placeRing({ x: 20, y: 500 }, bounds, 8, 1, {
+      top: 0,
+      bottom: 0,
+      left: 60,
+      right: 40,
+    });
+    expect(placed.x - RING_RADIUS * placed.scale).toBeGreaterThanOrEqual(60);
+    const right = placeRing({ x: 400, y: 500 }, bounds, 8, 1, {
+      top: 0,
+      bottom: 0,
+      left: 60,
+      right: 40,
+    });
+    expect(right.x + RING_RADIUS * right.scale).toBeLessThanOrEqual(
+      bounds.width - 40,
+    );
+  });
+
   it("ignores bands it cannot fit between", () => {
     const placed = placeRing({ x: 195, y: 70 }, bounds, 8, 1, {
       top: 400,
