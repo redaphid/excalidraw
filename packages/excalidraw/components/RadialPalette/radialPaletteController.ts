@@ -655,7 +655,9 @@ export class RadialPaletteController {
   }
 
   /** an active host pen, other than `nextPen`, and a host action that is
-   * on are left as the palette picks a tool or pen */
+   * on are left as the palette picks a tool or pen; a host action that
+   * shares `nextPen`'s id is the same mode, so it is not left as that pen
+   * is picked, or the pen's own pick would turn it straight back on */
   private leaveActiveModes(nextPen?: string) {
     for (const pen of this.hostPens()) {
       if (pen.active && pen.id !== nextPen) {
@@ -663,7 +665,7 @@ export class RadialPaletteController {
       }
     }
     for (const host of this.hostActions()) {
-      if (host.on) {
+      if (host.on && host.id !== nextPen) {
         host.leave?.();
       }
     }

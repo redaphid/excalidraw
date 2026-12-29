@@ -117,6 +117,47 @@ describe("RadialPalette", () => {
     await act(async () => {});
   });
 
+  describe("when a host action that is on shares a pen's id", () => {
+    const doodleActionLeft = vi.fn();
+
+    beforeEach(async () => {
+      doodleActionLeft.mockReset();
+      await render(
+        <Excalidraw
+          radialPalette={{
+            dock: {
+              hosts: [
+                {
+                  id: "doodle",
+                  label: "Doodle pen",
+                  glyph: <span />,
+                  on: true,
+                  leave: doodleActionLeft,
+                  act: vi.fn(),
+                },
+              ],
+            },
+            pens: [
+              {
+                id: "doodle",
+                label: "Doodle",
+                icon: <svg />,
+                active: true,
+                onPick: vi.fn(),
+              },
+            ],
+          }}
+        />,
+      );
+      openRing();
+      tap("radial-pen-host-doodle");
+    });
+
+    it("does not leave that action as the pen is picked", () => {
+      expect(doodleActionLeft).not.toHaveBeenCalled();
+    });
+  });
+
   describe("when the host adds pens of its own", () => {
     const onPick = vi.fn();
     const doodleLeft = vi.fn();
