@@ -44,6 +44,20 @@ describe("the corner fan", () => {
     expect(FAN_ITEM_BAND).toBeGreaterThan(FAN_GROUP_BAND);
   });
 
+  it("uses the visible bands for picking in a short landscape editor", () => {
+    const short = { ...fan(), outer: 184 };
+    expect(fanBands(short)).toEqual({
+      group: { from: 84, to: 122 },
+      item: { from: 122, to: 184 },
+    });
+    expect(fanTarget(short, at(130, 10), null)).toEqual({
+      kind: "item",
+      group: 0,
+      item: 1,
+    });
+    expect(fanTarget(short, at(72, 10), null)).toEqual({ kind: "dock" });
+  });
+
   it("splits the quarter evenly, the first cell along the screen's edge", () => {
     expect(fanCell(0, 4)).toEqual({ from: 0, to: 22.5 });
     expect(fanCell(3, 4)).toEqual({ from: 67.5, to: 90 });

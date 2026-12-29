@@ -115,6 +115,9 @@ export type RadialTraceOptions = Readonly<{
   /** the dock's radius in CSS px: a trace that ends inside it picks
    * nothing; `FAN_DOCK_RADIUS` by default */
   inner?: number;
+  /** the room to the nearest screen edge, host inset or safe area, in CSS
+   * px: the fan's outer radius never passes it */
+  outer?: number;
   /** the host's own groups, after the tools, pens and colors */
   extras?: readonly RadialTraceGroup[];
 }>;
@@ -710,6 +713,7 @@ export class RadialPaletteController {
     corner,
     origin,
     inner = FAN_DOCK_RADIUS,
+    outer,
     extras = [],
   }: RadialTraceOptions) => {
     if (!this.enabled) {
@@ -728,6 +732,7 @@ export class RadialPaletteController {
         corner,
         origin,
         inner,
+        outer,
         groups: groups.map(({ items }) => items.length),
       },
       groups,
