@@ -1,0 +1,66 @@
+.excalidraw {
+  .InkSwatches,
+  .InkSwatches__fan button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    touch-action: none;
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    &:focus-visible {
+      outline: 3px solid var(--control-accent);
+    }
+  }
+
+  .InkSwatches__dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 0 2px white, 0 0 0 3px #161622, 0 2px 5px 2px #12122740;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 90ms ease-out;
+    }
+  }
+
+  .InkSwatches__fan {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--zIndex-ui-context-menu);
+
+    button {
+      transform: translate(-50%, -50%);
+    }
+
+    .InkSwatches__dot {
+      width: 32px;
+      height: 32px;
+    }
+    [aria-pressed="true"] .InkSwatches__dot {
+      display: grid;
+      place-items: center;
+      &::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 0 0 1px black;
+      }
+    }
+    [data-preview="true"] {
+      z-index: 1;
+      .InkSwatches__dot {
+        transform: scale(1.35);
+      }
+    }
+  }
+}

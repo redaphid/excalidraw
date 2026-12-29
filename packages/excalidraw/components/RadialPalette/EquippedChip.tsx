@@ -1,16 +1,65 @@
 import { t } from "../../i18n";
 import { TOOLS } from "../Tools";
+import { DotsHorizontalIcon } from "../icons";
 
 import { CHIP_RADIUS } from "./equipped";
 
-import type { AppState } from "../../types";
+import type { AppState, RadialDockHost } from "../../types";
 
 type ToolType = AppState["activeTool"]["type"];
 
 /** the icon the chip shows for each tool: the one place the chip's look
  * comes from, so a redesign swaps this set and nothing else */
-const chipIcon = (tool: ToolType) =>
-  (TOOLS as Record<string, { icon: React.ReactNode } | undefined>)[tool]?.icon;
+export const chipIcon = (tool: ToolType) =>
+  (TOOLS as Record<string, { icon: React.ReactNode } | undefined>)[tool]
+    ?.icon ?? DotsHorizontalIcon;
+
+/** a tool's name, as the toolbar gives it */
+export const toolLabel = (tool: ToolType) =>
+  tool === "custom" ? t("radialPalette.menu") : t(`toolBar.${tool}`);
+
+/**
+ * A host action at full size, whatever the ring's scale, so it stays a
+ * thumb's target: on the open ring's rim at `at`, in the ring's box, or,
+ * without `at`, laid out beside the edge dial by its own row.
+ */
+export const PaletteAction = ({
+  host,
+  at,
+  onPick,
+}: {
+  host: RadialDockHost;
+  at?: { x: number; y: number };
+  onPick: () => void;
+}) => (
+  <button
+    type="button"
+    className={at ? "RadialPalette__host" : "palette-dock__host"}
+    data-host={host.id}
+    aria-label={host.label}
+    aria-pressed={host.on}
+    title={host.label}
+    style={
+      at
+        ? {
+            left: at.x - CHIP_RADIUS,
+            top: at.y - CHIP_RADIUS,
+            width: CHIP_RADIUS * 2,
+            height: CHIP_RADIUS * 2,
+          }
+        : undefined
+    }
+    onPointerDown={(event) => event.stopPropagation()}
+    onClick={(event) => {
+      event.stopPropagation();
+      onPick();
+    }}
+  >
+    <span className="RadialPalette__equipped-icon" aria-hidden="true">
+      {host.glyph}
+    </span>
+  </button>
+);
 
 /**
  * The equipped tool, floating on the palette's edge: a tap on it, like `x`,

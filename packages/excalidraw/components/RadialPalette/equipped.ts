@@ -85,9 +85,9 @@ export const chipSpot = (
     }),
   );
   const fits = ({ x, y }: { x: number; y: number }) =>
-    x - CHIP_RADIUS >= 0 &&
+    x - CHIP_RADIUS >= (insets.left ?? 0) &&
     y - CHIP_RADIUS >= insets.top &&
-    x + CHIP_RADIUS <= bounds.width &&
+    x + CHIP_RADIUS <= bounds.width - (insets.right ?? 0) &&
     y + CHIP_RADIUS <= bounds.height - insets.bottom;
   const clear = (spot: { x: number; y: number }) =>
     taken.every(
