@@ -706,9 +706,17 @@ export class RadialPaletteController {
     this.app.setActiveTool({ type: "freedraw" });
   }
 
-  private pickColor(color: string) {
+  /** sets the stroke color, from the ink swatches beside the puck or dial,
+   * whichever color the ring's arc is set to */
+  pickInk(color: string) {
+    if (this.enabled) {
+      this.pickColor(color, false);
+    }
+  }
+
+  private pickColor(color: string, fill = this.colorsFill) {
     this.app.actionManager.executeAction(
-      this.colorsFill ? actionChangeBackgroundColor : actionChangeStrokeColor,
+      fill ? actionChangeBackgroundColor : actionChangeStrokeColor,
       "ui",
       { color },
     );
