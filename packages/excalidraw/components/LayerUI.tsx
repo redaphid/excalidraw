@@ -539,6 +539,8 @@ const LayerUI = ({
       )}
       {!appState.viewModeEnabled && (
         <RadialPalette
+          width={appState.width}
+          height={appState.height}
           actionManager={actionManager}
           phone={editorInterface.formFactor === "phone"}
           besideSidebar={

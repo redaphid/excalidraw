@@ -613,7 +613,8 @@
 
   .RadialFan__label {
     fill: var(--control-text);
-    font-size: var(--control-label-size);
+    // a phone's thumb covers much of the fan: never below 11px to read
+    font-size: max(11px, var(--control-label-size));
     text-anchor: middle;
     dominant-baseline: middle;
   }
