@@ -131,17 +131,33 @@ describe("surfaceBreaks", () => {
     );
   });
 
-  describe("when a class the surface reaches has private members", () => {
-    it("passes the removal of one", () => {
-      expect(surface(DEEP.replace("  private hand;\n", ""), DEEP)).toEqual([]);
+  describe("when the surface reaches a class", () => {
+    const HAND = "  private hand;\n";
+    const at = "@excalidraw/excalidraw convert(pointer).eraserTrail.app";
+
+    it("passes a private member removed", () => {
+      expect(surface(DEEP.replace(HAND, ""), DEEP)).toEqual([]);
+    });
+
+    it("fails a public member removed", () => {
+      expect(surface(DEEP.replace("  props: Props;\n", ""), DEEP)).toEqual([
+        `${at}.props was removed`,
+      ]);
     });
 
     it("fails a public member that became private", () => {
       expect(
         surface(DEEP.replace("  props: Props;", "  private props;"), DEEP),
-      ).toEqual([
-        "@excalidraw/excalidraw convert(pointer).eraserTrail.app.props became private",
-      ]);
+      ).toEqual([`${at}.props became private`]);
+    });
+
+    it("fails a protected member removed", () => {
+      expect(
+        surface(
+          DEEP.replace(HAND, ""),
+          DEEP.replace(HAND, "  protected hand: string;\n"),
+        ),
+      ).toEqual([`${at}.hand was removed`]);
     });
   });
 
