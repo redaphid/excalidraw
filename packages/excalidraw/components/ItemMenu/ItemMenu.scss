@@ -61,8 +61,8 @@
       color: var(--color-danger);
     }
 
-    &--danger#{&}--hot,
-    &--danger#{&}--hot:hover {
+    &--danger.ItemMenu__item--hot,
+    &--danger.ItemMenu__item--hot:hover {
       background: var(--color-danger);
       color: var(--control-surface);
     }

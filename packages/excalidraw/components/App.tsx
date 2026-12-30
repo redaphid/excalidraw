@@ -4612,6 +4612,7 @@ class App extends React.Component<AppProps, AppState> {
     if (!prevState.viewModeEnabled && this.state.viewModeEnabled) {
       this.itemMenu.close();
     }
+    this.itemMenu.onUpdate();
     this.midi.handleStateChange(prevState);
     if (prevProps.midi && !this.props.midi) {
       this.midi.disconnect();

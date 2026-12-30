@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { contact } from "./contact";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 type Playground = Window & {
   excalidrawAPI?: {
@@ -13,6 +13,7 @@ type Playground = Window & {
       activeTool: { type: string };
     };
     setActiveTool: (tool: { type: string }) => void;
+    updateScene: (scene: { appState: { theme: string } }) => void;
   };
 };
 
@@ -38,6 +39,34 @@ const menu = (page: Page) => page.getByTestId("item-menu");
 const button = async (page: Page, id: string) => {
   const box = (await page.getByTestId(`item-menu-${id}`).boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+/** what the browser paints a button with, as sRGB bytes */
+const paint = (button: Locator) =>
+  button.evaluate((node) => {
+    const pixel = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const bytes = (color: string) => {
+      pixel.fillStyle = color;
+      pixel.fillRect(0, 0, 1, 1);
+      return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const { backgroundColor, color } = getComputedStyle(node);
+    return { fill: bytes(backgroundColor), ink: bytes(color) };
+  });
+
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb
+    .map((byte) => byte / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG contrast ratio */
+const contrast = (a: number[], b: number[]) => {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
 };
 
 const drawRectangle = async (page: Page, x: number, y: number) => {
@@ -109,6 +138,47 @@ test("lifting leaves the menu to tap, and Delete's Undo brings the shape back", 
   await page.getByTestId("item-menu-undo").tap();
   await expect.poll(() => count(page)).toBe(1);
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`Delete turns red under the finger, in the ${theme} theme`, async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    await page.goto("/?dock=1");
+    await expect(page.locator("canvas.interactive")).toBeVisible();
+    await page.evaluate(
+      (theme) =>
+        (window as Playground).excalidrawAPI!.updateScene({
+          appState: { theme },
+        }),
+      theme,
+    );
+    await expect(page.locator(".excalidraw.theme--dark")).toHaveCount(
+      theme === "dark" ? 1 : 0,
+    );
+    const { x, y } = middle(page);
+    await drawRectangle(page, x, y);
+    await setTool(page, "hand");
+    const finger = await contact(page, browserName, "touch");
+    await finger.down(x, y);
+    await page.waitForTimeout(700);
+    const remove = page.getByTestId("item-menu-delete");
+    const danger = (await paint(remove)).ink;
+    const to = await button(page, "delete");
+    await finger.move((x + to.x) / 2, (y + to.y) / 2);
+    await finger.move(to.x, to.y);
+    await expect(remove).toHaveClass(/ItemMenu__item--hot/);
+    await page.screenshot({ path: testInfo.outputPath(`hot-${theme}.png`) });
+    const hot = await paint(remove);
+    expect(hot.fill).toEqual(danger);
+    expect(contrast(hot.ink, hot.fill)).toBeGreaterThan(3);
+
+    await finger.move(x, y);
+    await page.waitForTimeout(100);
+    await finger.up(x, y);
+    expect(await count(page)).toBe(1);
+  });
+}
 
 test("holding empty canvas opens nothing", async ({ page, browserName }) => {
   const { x, y } = middle(page);

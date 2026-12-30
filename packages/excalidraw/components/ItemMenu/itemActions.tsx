@@ -1,6 +1,11 @@
 import React from "react";
+import { flushSync } from "react-dom";
 
-import { isSelectionLikeTool } from "@excalidraw/common";
+import {
+  applyDarkModeFilter,
+  isSelectionLikeTool,
+  THEME,
+} from "@excalidraw/common";
 
 import {
   getCommonBounds,
@@ -55,9 +60,11 @@ export type ItemMenuItem = Readonly<{
   danger?: boolean;
   /** runs once the menu has closed, the item still selected */
   onPick: () => void;
-  /** what it starts goes on needing the item selected; without it, a menu
-   * opened with a drawing tool out leaves nothing selected */
-  keepsSelection?: boolean;
+  /** what goes on after the pick: an `edit` of the item (its text, points or
+   * crop, or the full menu), which borrows the selection tool until it ends,
+   * or a `selection`. Without it, a drawing tool is left with nothing
+   * selected. The tool that was out comes back either way */
+  starts?: "edit" | "selection";
 }>;
 
 /** the most buttons the menu holds: more would not fit round a finger */
@@ -132,15 +139,18 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
   const run = (action: Action, value: unknown = null) =>
     app.actionManager.executeAction(action, "ui", value);
 
-  /** for what goes on after the menu, on the item it leaves selected */
-  const withSelectionTool = (then: () => void) => () => {
+  /** an edit takes presses the tool in hand would pan or draw with */
+  const withSelectionTool = (edit: () => void) => () => {
     if (!isSelectionLikeTool(app.state.activeTool.type)) {
-      app.setActiveTool(
-        { type: app.state.preferredSelectionTool.type },
-        { keepSelection: true },
+      // applied now: an action hands back the whole state it was given
+      flushSync(() =>
+        app.setActiveTool(
+          { type: app.state.preferredSelectionTool.type },
+          { keepSelection: true },
+        ),
       );
     }
-    then();
+    edit();
   };
 
   const item = (
@@ -177,7 +187,15 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
       return item("ink", actionChangeStrokeColor, {
         label: t("itemMenu.ink"),
         icon: (
-          <span className="ItemMenu__ink" style={{ backgroundColor: color }} />
+          <span
+            className="ItemMenu__ink"
+            style={{
+              backgroundColor: applyDarkModeFilter(
+                color,
+                app.state.theme === THEME.DARK,
+              ),
+            }}
+          />
         ),
         onPick: () => run(actionChangeStrokeColor, { color }),
       });
@@ -190,7 +208,7 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
       id: "more",
       label: t("itemMenu.more"),
       icon: DotsHorizontalIcon,
-      keepsSelection: true,
+      starts: "edit",
       onPick: () =>
         app.openContextMenu({
           clientX: at.x,
@@ -199,45 +217,45 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
         }),
     }),
     editText: () => {
-      const [textElement] = elements;
-      if (!isTextElement(textElement)) {
-        return null;
-      }
+      const [{ id }] = elements;
       const [x1, y1, x2, y2] = getCommonBounds(elements);
       return {
         id: "editText",
         label: t("itemMenu.editText"),
         icon: pencilIcon,
-        keepsSelection: true,
-        onPick: withSelectionTool(() =>
-          app.text.startTextEditing({
-            sceneX: (x1 + x2) / 2,
-            sceneY: (y1 + y2) / 2,
-            textElement,
-          }),
-        ),
+        starts: "edit",
+        onPick: withSelectionTool(() => {
+          // as it is now: someone else may have changed it since the hold
+          const textElement = app.scene.getNonDeletedElement(id);
+          if (textElement && isTextElement(textElement)) {
+            app.text.startTextEditing({
+              sceneX: (x1 + x2) / 2,
+              sceneY: (y1 + y2) / 2,
+              textElement,
+            });
+          }
+        }),
       };
     },
     editPoints: () =>
       offered(actionToggleLinearEditor)
         ? item("editPoints", actionToggleLinearEditor, {
             icon: lineEditorIcon,
-            keepsSelection: true,
+            starts: "edit",
             onPick: withSelectionTool(() => run(actionToggleLinearEditor)),
           })
         : item("front", actionBringToFront),
     crop: () =>
       offered(actionToggleCropEditor)
         ? item("crop", actionToggleCropEditor, {
-            keepsSelection: true,
+            starts: "edit",
             onPick: withSelectionTool(() => run(actionToggleCropEditor)),
           })
         : null,
     inside: () =>
       item("inside", actionSelectAllElementsInFrame, {
         icon: selectAllIcon,
-        keepsSelection: true,
-        onPick: withSelectionTool(() => run(actionSelectAllElementsInFrame)),
+        starts: "selection",
       }),
     pin: () => {
       const action = [actionPinFrame, actionUnpinFrame].find(offered);

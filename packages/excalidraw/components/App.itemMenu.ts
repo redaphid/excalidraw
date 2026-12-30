@@ -25,6 +25,8 @@ const ARM_MS = 50;
 const ARM_DANGER_MS = 140;
 /** a slide that settles this close to where it began never left the item */
 const LEFT_PX = 24;
+/** a hold timer this late means the page stalled, in ms */
+const STALL_MS = 100;
 /** a finger this soon after the pen is the hand that holds it, in ms */
 const PALM_MS = 700;
 
@@ -54,6 +56,8 @@ export type OpenItemMenu = Readonly<{
   phase: "open";
   items: readonly ItemMenuItem[];
   spots: readonly Point[];
+  /** the ids of the held elements, and whether each is locked */
+  held: ReadonlyMap<string, boolean>;
   /** the tool out when the press began */
   activeTool: AppState["activeTool"];
   /** the button the slide is on */
@@ -70,6 +74,22 @@ export type OpenItemMenu = Readonly<{
 const isRestingTool = (type: AppState["activeTool"]["type"]) =>
   isSelectionLikeTool(type) || type === "hand";
 
+/** what a pick started, and the tool to put back when that ends */
+type Started = Readonly<{
+  what: NonNullable<ItemMenuItem["starts"]>;
+  activeTool: AppState["activeTool"];
+}>;
+
+const goesOn = (what: Started["what"], state: AppState) =>
+  what === "edit"
+    ? !!(
+        state.contextMenu ||
+        state.editingTextElement ||
+        state.croppingElementId ||
+        state.selectedLinearElement?.isEditing
+      )
+    : Object.keys(state.selectedElementIds).length > 0;
+
 type Phase = Readonly<{ phase: "idle" }> | Waiting | OpenItemMenu;
 
 const IDLE: Phase = { phase: "idle" };
@@ -84,6 +104,7 @@ export class AppItemMenu {
   private current: Phase = IDLE;
   private listeners = new Set<() => void>();
   private penSeenAt = -Infinity;
+  private started: Started | null = null;
 
   constructor(
     private readonly app: App,
@@ -212,7 +233,16 @@ export class AppItemMenu {
     const { pointerId } = event;
     const start = { x: event.clientX, y: event.clientY };
     const trail = new PressTrail(event);
-    const timer = this.app.ownerWindow.setTimeout(this.fire, LONG_PRESS_DELAY);
+    const { ownerWindow } = this.app;
+    const due = ownerWindow.performance.now() + LONG_PRESS_DELAY;
+    let timer = ownerWindow.setTimeout(() => {
+      if (ownerWindow.performance.now() - due > STALL_MS) {
+        // the page stalled: moves it held back may yet make this a drag
+        timer = ownerWindow.setTimeout(this.fire, STALL_MS);
+      } else {
+        this.fire();
+      }
+    }, LONG_PRESS_DELAY);
     const stop = this.watch({
       [EVENT.POINTER_MOVE]: (move) => {
         if (move.pointerId === pointerId) {
@@ -249,7 +279,7 @@ export class AppItemMenu {
       selection,
       activeTool: this.app.state.activeTool,
       release: () => {
-        this.app.ownerWindow.clearTimeout(timer);
+        ownerWindow.clearTimeout(timer);
         stop();
       },
     });
@@ -290,6 +320,11 @@ export class AppItemMenu {
       phase: "open",
       items,
       spots,
+      held: new Map(
+        app.scene
+          .getSelectedElements(app.state)
+          .map(({ id, locked }) => [id, locked]),
+      ),
       activeTool,
       hot: null,
       slide,
@@ -330,7 +365,8 @@ export class AppItemMenu {
     } else if (
       menu.items[index].danger
         ? settled.held >= ARM_DANGER_MS &&
-          spotAt(menu.spots, trail.last) === index
+          spotAt(menu.spots, trail.last) === index &&
+          spotAt(menu.spots, { x: event.clientX, y: event.clientY }) === index
         : settled.held >= ARM_MS
     ) {
       this.pick(index);
@@ -357,16 +393,55 @@ export class AppItemMenu {
     }
   };
 
+  /** after each editor update: someone else may have taken the held item
+   * away, or what a pick started may have ended */
+  onUpdate() {
+    const menu = this.get();
+    if (menu && !this.isHeld(menu)) {
+      this.close();
+    }
+    const { started, app } = this;
+    if (started && !goesOn(started.what, app.state)) {
+      // a pick in the full menu closes it first, and acts right after
+      app.ownerWindow.queueMicrotask(() => {
+        if (this.started === started && !goesOn(started.what, app.state)) {
+          this.started = null;
+          this.putBack(started.activeTool);
+        }
+      });
+    }
+  }
+
+  private isHeld({ held }: OpenItemMenu) {
+    return [...held].every(
+      ([id, locked]) =>
+        this.app.scene.getNonDeletedElement(id)?.locked === locked,
+    );
+  }
+
   /** closes the menu and does what button `index` says */
   pick(index: number) {
     const menu = this.get();
     const item = menu?.items[index];
-    if (item) {
-      this.end();
+    if (!item) {
+      return;
+    }
+    if (!this.isHeld(menu)) {
+      this.close();
+      return;
+    }
+    const { activeTool } = menu;
+    this.end();
+    if (!item.starts) {
       item.onPick();
-      if (!item.keepsSelection) {
-        this.putBack(menu.activeTool);
-      }
+      this.putBack(activeTool);
+      return;
+    }
+    flushSync(() => item.onPick());
+    // only an eraser cannot be out with a selection
+    if (item.starts === "edit" || activeTool.type === "eraser") {
+      this.started = { what: item.starts, activeTool };
+      this.onUpdate();
     }
   }
 
@@ -374,7 +449,10 @@ export class AppItemMenu {
     const menu = this.get();
     this.end();
     if (menu) {
-      this.putBack(menu.activeTool);
+      this.dropSelection(menu.activeTool);
+      if (menu.activeTool.type === "eraser") {
+        this.putBack(menu.activeTool);
+      }
     }
   };
 
@@ -385,22 +463,26 @@ export class AppItemMenu {
     }
   }
 
-  /** a tool that marks goes on as before the menu: a selection left behind
-   * would take the next ink picked, and has put an eraser away */
+  /** the selection tool is where the editor falls back to; any other tool
+   * that is out now was picked since */
   private putBack(tool: AppState["activeTool"]) {
-    if (isRestingTool(tool.type)) {
-      return;
-    }
-    this.app.setState((state) => ({
-      selectedElementIds: {},
-      selectedGroupIds: {},
-      editingGroupId: null,
-      selectedLinearElement: null,
-      activeTool:
-        tool.type === "eraser" && isSelectionLikeTool(state.activeTool.type)
-          ? tool
-          : state.activeTool,
+    this.dropSelection(tool);
+    this.app.setState(({ activeTool }) => ({
+      activeTool: isSelectionLikeTool(activeTool.type) ? tool : activeTool,
     }));
+  }
+
+  /** a selection left behind a tool that marks would take the next ink
+   * picked */
+  private dropSelection(tool: AppState["activeTool"]) {
+    if (!isRestingTool(tool.type)) {
+      this.app.setState({
+        selectedElementIds: {},
+        selectedGroupIds: {},
+        editingGroupId: null,
+        selectedLinearElement: null,
+      });
+    }
   }
 
   /** listens on the window, in the capture phase: a host that takes the drag

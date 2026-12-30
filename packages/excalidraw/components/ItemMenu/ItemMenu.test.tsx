@@ -1,7 +1,9 @@
 import { createEvent, fireEvent, queryByTestId } from "@testing-library/react";
+import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
 import { pointFrom } from "@excalidraw/math";
 
 import React from "react";
+import { flushSync } from "react-dom";
 
 import type {
   ExcalidrawElement,
@@ -13,6 +15,8 @@ import { API } from "../../tests/helpers/api";
 import { Keyboard } from "../../tests/helpers/ui";
 import { GlobalTestState, act, render } from "../../tests/test-utils";
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
+
+import { deleteWithUndo } from "./deletedToast";
 
 import type { ExcalidrawProps, ToolType } from "../../types";
 
@@ -727,5 +731,225 @@ describe("the menu of a held item", () => {
       tap(button("enter"));
       expect(entered).toEqual([portal.id]);
     });
+  });
+
+  describe("when others change the board while the menu is open", () => {
+    const remotely = (elements: readonly ExcalidrawElement[]) =>
+      API.updateScene({
+        elements: [...elements],
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+
+    const drawMine = () => {
+      const mouse = { pointerType: "mouse", pointerId: 7 } as const;
+      act(() => h.app.setActiveTool({ type: "rectangle" }));
+      down(600, 600, mouse);
+      move(700, 700, mouse);
+      up(700, 700, mouse);
+      return live().find(({ x }) => x === 600)!.id;
+    };
+
+    it("closes when the held item is deleted", async () => {
+      await setup();
+      hold();
+      up(IN.x, IN.y);
+      remotely([newElementWith(h.elements[0], { isDeleted: true })]);
+      expect(menu()).toBeNull();
+    });
+
+    it("closes when the held item is locked", async () => {
+      await setup();
+      hold();
+      up(IN.x, IN.y);
+      remotely([newElementWith(h.elements[0], { locked: true })]);
+      expect(menu()).toBeNull();
+    });
+
+    it("stays open when the held item only moves", async () => {
+      await setup();
+      hold();
+      up(IN.x, IN.y);
+      remotely([newElementWith(h.elements[0], { x: 360 })]);
+      expect(menu()).not.toBeNull();
+    });
+
+    it("offers no Undo for a delete that deleted nothing", async () => {
+      await setup();
+      const mine = drawMine();
+      act(() => API.setSelectedElements([]));
+      act(() => deleteWithUndo(h.app));
+      expect(find("item-menu-undo")).toBeNull();
+      expect(live().map(({ id }) => id)).toContain(mine);
+    });
+
+    it("takes back only its own delete, not a change made just after it", async () => {
+      await setup();
+      const mine = drawMine();
+      act(() => h.app.setActiveTool({ type: "hand" }));
+      hold();
+      up(IN.x, IN.y);
+      tap(button("delete"));
+      const undo = find("item-menu-undo")!;
+      act(() => {
+        flushSync(() =>
+          h.app.updateScene({
+            elements: h.elements.map((element) =>
+              element.id === mine
+                ? newElementWith(element, { x: 620 })
+                : element,
+            ),
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+          }),
+        );
+        undo.click();
+      });
+      expect(live().map(({ id, x }) => [id, x])).toEqual([[mine, 620]]);
+    });
+  });
+
+  describe("the tool in hand", () => {
+    const TOOLS: ToolType[] = [
+      "hand",
+      "selection",
+      "lasso",
+      "freedraw",
+      "rectangle",
+      "arrow",
+      "eraser",
+      "text",
+    ];
+
+    const holdWith = async (
+      type: ToolType,
+      element: NonDeletedExcalidrawElement = rectangle(),
+      at = IN,
+    ) => {
+      await setup([element]);
+      act(() => h.app.setActiveTool({ type, locked: true }));
+      API.setAppState({ penMode: true });
+      const { activeTool } = h.state;
+      down(at.x, at.y);
+      wait(LONG_PRESS_DELAY);
+      up(at.x, at.y);
+      return activeTool;
+    };
+
+    const settle = () => act(async () => {});
+
+    describe.each(TOOLS)("%s", (type) => {
+      it.each(["delete", "duplicate", "ink", "front", "lock"])(
+        "is still out, and locked, after %s",
+        async (id) => {
+          const tool = await holdWith(type);
+          tap(button(id));
+          await settle();
+          expect(h.state.activeTool).toEqual(tool);
+          expect(h.state.penMode).toBe(true);
+        },
+      );
+
+      it("is still out after a delete from More", async () => {
+        const tool = await holdWith(type);
+        tap(button("more"));
+        fireEvent.click(
+          find("deleteSelectedElements")!.querySelector("button")!,
+        );
+        await settle();
+        expect(live()).toEqual([]);
+        expect(h.state.activeTool).toEqual(tool);
+      });
+
+      it("comes back when a text edit ends", async () => {
+        const text = API.createElement({
+          type: "text",
+          text: "hello there",
+          fontSize: 40,
+          x: 350,
+          y: 380,
+        });
+        const tool = await holdWith(type, text, { x: 380, y: 400 });
+        tap(button("editText"));
+        expect(h.state.editingTextElement?.id).toBe(text.id);
+        fireEvent.keyDown(document.querySelector(".excalidraw-wysiwyg")!, {
+          key: "Escape",
+        });
+        await settle();
+        expect(h.state.editingTextElement).toBeNull();
+        expect(h.state.activeTool).toEqual(tool);
+      });
+
+      it("comes back when a crop ends", async () => {
+        const image = API.createElement({
+          type: "image",
+          x: 350,
+          y: 350,
+          width: 100,
+          height: 100,
+        });
+        const tool = await holdWith(type, image);
+        tap(button("crop"));
+        expect(h.state.croppingElementId).toBe(image.id);
+        await settle();
+        expect(h.state.activeTool.type).toBe(
+          type === "lasso" ? "lasso" : "selection",
+        );
+        API.setAppState({ croppingElementId: null });
+        await settle();
+        expect(h.state.activeTool).toEqual(tool);
+      });
+    });
+
+    it.each<ToolType>(["hand", "freedraw"])(
+      "%s stays out with a frame's insides selected",
+      async (type) => {
+        const frame = API.createElement({
+          type: "frame",
+          x: 300,
+          y: 300,
+          width: 300,
+          height: 300,
+        });
+        const child = rectangle({ frameId: frame.id });
+        await setup([child, frame]);
+        act(() => h.app.setActiveTool({ type }));
+        down(300, 450);
+        wait(LONG_PRESS_DELAY);
+        up(300, 450);
+        tap(button("inside"));
+        await settle();
+        expect(h.state.activeTool.type).toBe(type);
+        expect(Object.keys(h.state.selectedElementIds)).toEqual([child.id]);
+      },
+    );
+  });
+
+  it("shows the ink as the dark theme draws it", async () => {
+    await setup();
+    API.setAppState({ theme: "dark", currentItemStrokeColor: "#1e1e1e" });
+    hold();
+    const ink = button("ink").querySelector<HTMLElement>(".ItemMenu__ink")!;
+    expect(ink.style.backgroundColor).toBe("rgb(211, 211, 211)");
+  });
+
+  it("deletes nothing when the lift itself is off Delete, with no move before it", async () => {
+    await setup();
+    hold();
+    const at = spot("delete");
+    now += 100;
+    move(at.x, at.y);
+    now += 300;
+    up(at.x - 134, at.y);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("lets a drag that a stalled page held back win over the menu", async () => {
+    await setup();
+    const clock = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+    down(IN.x, IN.y);
+    clock.mockReturnValue(1000 + LONG_PRESS_DELAY + 600);
+    wait(LONG_PRESS_DELAY);
+    move(IN.x + 60, IN.y);
+    wait(LONG_PRESS_DELAY);
+    expect(menu()).toBeNull();
   });
 });
