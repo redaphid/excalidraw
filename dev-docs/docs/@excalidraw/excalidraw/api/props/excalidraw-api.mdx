@@ -13,7 +13,7 @@ Once the callback is triggered, you will need to store the api in state to acces
 ```jsx showLineNumbers
 export default function App() {
   const [excalidrawAPI, setExcalidrawAPI] = useState(null);
-  return <Excalidraw excalidrawAPI={(api)=> setExcalidrawAPI(api)} />;
+  return <Excalidraw excalidrawAPI={(api) => setExcalidrawAPI(api)} />;
 }
 ```
 
@@ -28,7 +28,7 @@ You can use this prop when you want to access some [Excalidraw APIs](https://git
 | [getSceneElementsIncludingDeleted](#getsceneelementsincludingdeleted) | `function` | Returns all the elements including the deleted in the scene |
 | [getSceneElements](#getsceneelements) | `function` | Returns all the elements excluding the deleted in the scene |
 | [getAppState](#getappstate) | `function` | Returns current appState |
-| [history](#history) | `object` | This is the history API. `history.clear()` will clear the history |
+| [history](#history) | `object` | This is the history API: `history.undo()`, `history.redo()` and `history.clear()` |
 | [scrollToContent](#scrolltocontent) | `function` | Scroll the nearest element out of the elements supplied to the center. Defaults to the elements on the scene. |
 | [refresh](#refresh) | `function` | Updates the offsets for the Excalidraw component so that the coordinates are computed correctly (for example the cursor position). |
 | [setToast](#settoast) | `function` | This API can be used to show the toast with custom message. |
@@ -271,11 +271,13 @@ Returns current appState.
 
 ```tsx
 {
-  clear: () => void
+  clear: () => void,
+  undo: () => void,
+  redo: () => void
 }
 ```
 
-This is the history API. history.clear() will clear the history.
+This is the history API. `history.clear()` clears the history. `history.undo()` and `history.redo()` take one step, as the editor's own buttons do. They do nothing when there is no step to take or while a gesture is in progress.
 
 ## scrollToContent
 
@@ -362,10 +364,9 @@ This API has the below signature. It sets the `tool` passed in param as the acti
 
 ```ts
 (
-  tool: (
-    | { type: ToolType }
-    | { type: "custom"; customType: string }
-  ) & { locked?: boolean },
+  tool: ({ type: ToolType } | { type: "custom"; customType: string }) & {
+    locked?: boolean;
+  },
 ) => {};
 ```
 

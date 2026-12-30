@@ -470,7 +470,7 @@ import { AppFlowchart } from "./App.flowchart";
 import { AppFrameNavigation } from "./App.frameNavigation";
 import { AppMidi } from "./App.midi";
 import { AppPan } from "./App.pan";
-import { TwoFingerDoubleTap } from "./App.twoFingerTap";
+import { AppTwoFingerUndo } from "./App.twoFingerUndo";
 import { AppRadialPaletteGestures } from "./App.radialPalette";
 
 import { RadialPaletteController } from "./RadialPalette/radialPaletteController";
@@ -793,9 +793,12 @@ class App extends React.Component<AppProps, AppState> {
     isGestureActive: () => gesture.pointers.size >= 2 || this.pan.isActive(),
   });
   public wheel: AppWheel = new AppWheel(this);
-  private twoFingerDoubleTap = new TwoFingerDoubleTap();
-  /** the undo stack's depth when a possible double two-finger tap began */
-  private twoFingerDoubleTapHistoryDepth = 0;
+  private twoFingerUndo: AppTwoFingerUndo = new AppTwoFingerUndo(this, {
+    getContainer: () => this.excalidrawContainerRef.current,
+    getHistory: () => this.history,
+    undo: () =>
+      this.actionManager.executeAction(this.actionManager.actions.undo, "ui"),
+  });
 
   bindModeHandler: ReturnType<typeof setTimeout> | null = null;
 
@@ -896,6 +899,10 @@ class App extends React.Component<AppProps, AppState> {
         this.getSceneElementsMapIncludingDeleted,
       history: {
         clear: this.resetHistory,
+        undo: () =>
+          this.actionManager.executeAction(this.actionManager.actions.undo),
+        redo: () =>
+          this.actionManager.executeAction(this.actionManager.actions.redo),
       },
       midi: this.midi,
       radialPalette: this.radialPalette.api,
@@ -4121,6 +4128,7 @@ class App extends React.Component<AppProps, AppState> {
     this.scene.onUpdate(this.triggerRender);
     this.scene.onUpdate(() => this.frameNavigation.sceneUpdated.trigger());
     this.addEventListeners();
+    this.twoFingerUndo.mount();
     this.midi.mount();
 
     if (this.props.autoFocus && this.excalidrawContainerRef.current) {
@@ -4210,6 +4218,7 @@ class App extends React.Component<AppProps, AppState> {
     this.unmounted = true;
     this.viewport.destroy();
     this.removeEventListeners();
+    this.twoFingerUndo.destroy();
     this.library.destroy();
     this.laserTrails.stop();
     this.drawShape.stop();
@@ -4293,18 +4302,6 @@ class App extends React.Component<AppProps, AppState> {
           passive: false,
         },
       ), // #3553
-      // a touch can lift off the canvas (the frame-name label captures the
-      // touches it receives), so its lift is heard on the whole document,
-      // ahead of every other handler
-      addEventListener(this.ownerDocument, EVENT.POINTER_UP, this.onTouchLift, {
-        capture: true,
-      }),
-      addEventListener(
-        this.ownerDocument,
-        EVENT.POINTER_CANCEL,
-        this.onTouchLift,
-        { capture: true },
-      ),
       // rerender text elements on font load to fix #637 && #1553
       addEventListener(
         this.ownerDocument.fonts,
@@ -7388,13 +7385,6 @@ ${css}
   private handleCanvasPointerMove = (
     event: React.PointerEvent<HTMLCanvasElement>,
   ) => {
-    if (event.pointerType === "touch") {
-      this.twoFingerDoubleTap.move(
-        event.pointerId,
-        event.clientX,
-        event.clientY,
-      );
-    }
     this.radialPaletteGestures.onPointerMove(event.nativeEvent);
     if (!this.isInteractionEnabled()) {
       if (this.isToolSupported(this.state.activeTool.type)) {
@@ -8144,17 +8134,6 @@ ${css}
     if (event.pointerType === "touch") {
       this.focusContainerOnTouch(event);
     }
-    if (
-      event.pointerType === "touch" &&
-      this.twoFingerDoubleTap.down(
-        event.pointerId,
-        event.clientX,
-        event.clientY,
-        event.timeStamp,
-      )
-    ) {
-      this.twoFingerDoubleTapHistoryDepth = this.history.undoStack.length;
-    }
     if (this.button.handlePointerDown(event)) {
       return;
     }
@@ -8671,27 +8650,6 @@ ${css}
       pointerDownState.eventListeners.onUp = onPointerUp;
       pointerDownState.eventListeners.onKeyUp = onKeyUp;
       pointerDownState.eventListeners.onKeyDown = onKeyDown;
-    }
-  };
-
-  private onTouchLift = (event: PointerEvent) => {
-    if (event.pointerType !== "touch") {
-      return;
-    }
-    if (event.type === EVENT.POINTER_CANCEL) {
-      this.twoFingerDoubleTap.cancel(event.pointerId);
-      return;
-    }
-    if (
-      this.twoFingerDoubleTap.up(event.pointerId, event.timeStamp) &&
-      !this.state.viewModeEnabled
-    ) {
-      // the fingers of the taps landed as clicks first, and a click on the
-      // canvas changes the selection: undo what came before the gesture
-      this.history.dropAppStateEntriesSince(
-        this.twoFingerDoubleTapHistoryDepth,
-      );
-      this.actionManager.executeAction(this.actionManager.actions.undo, "ui");
     }
   };
 

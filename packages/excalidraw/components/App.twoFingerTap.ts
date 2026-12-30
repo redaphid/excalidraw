@@ -24,7 +24,7 @@ type Touchdown = {
 
 /**
  * Recognises a double two-finger tap from touch pointer events. Feed it
- * every touch pointer down, move, up and cancel on the canvas. `down` returns
+ * every touch pointer down, move, up and cancel. `down` returns
  * true when the contact could be the first tap of a double tap; `up` returns
  * true on the lift that completes the second tap.
  */
