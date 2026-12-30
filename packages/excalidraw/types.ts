@@ -1627,6 +1627,24 @@ export interface ExcalidrawImperativeAPI {
   getName: InstanceType<typeof App>["getName"];
   setViewport: InstanceType<typeof App>["viewport"]["setViewport"];
   getViewportOffsets: InstanceType<typeof App>["viewport"]["getOffsets"];
+  /** Where `setViewport` with these options would land, without moving; null
+   * when the target isn't on the canvas. */
+  getViewportFor: InstanceType<typeof App>["viewport"]["getViewportFor"];
+  /** Where the flight the editor is animating will land, or null while it
+   * animates none. A flight a pilot took is the pilot's to know. */
+  getViewportLanding: InstanceType<typeof App>["viewport"]["getLanding"];
+  /** The flight `setViewport` would make to `target` from the viewport on
+   * screen, or from `from`; null when it would cut, as under
+   * `prefers-reduced-motion`. */
+  planViewportFlight: InstanceType<typeof App>["viewport"]["planFlight"];
+  /**
+   * For a host layer that covers the canvas with a view of its own (see
+   * `holdStaticCanvas`): every animated move, the editor's own included, is
+   * offered to the pilot first, and the pilot is stopped before anything else
+   * moves the viewport. A move into a scroll or zoom lock stays the editor's.
+   * One pilot at a time; null takes it off.
+   */
+  setViewportPilot: InstanceType<typeof App>["viewport"]["setPilot"];
   /**
    * Atomically replaces all transient visual overrides. Values are copied;
    * omitted IDs/fields use document values, except for inherited label offsets.

@@ -1,0 +1,215 @@
+import React from "react";
+import { vi } from "vitest";
+
+import { Excalidraw } from "../index";
+import { AnimationController } from "../renderer/animation";
+
+import { API } from "./helpers/api";
+import { act, render, unmountComponent } from "./test-utils";
+
+import type { NormalizedZoomValue } from "../types";
+import type { SetViewportOptions } from "../viewport";
+import type { ViewportFlight, ViewportPilot } from "../viewportFlight";
+
+unmountComponent();
+
+const { h } = window;
+
+const viewport = (scrollX: number, scrollY = 0, zoom = 1) => ({
+  scrollX,
+  scrollY,
+  zoom: { value: zoom as NormalizedZoomValue },
+});
+
+const shown = () =>
+  viewport(h.state.scrollX, h.state.scrollY, h.state.zoom.value);
+
+/** a 100x100 box centered at x: 750, y: 300, half a view from the start */
+const TARGET: SetViewportOptions["target"] = [700, 250, 800, 350];
+const LANDING = viewport(-250);
+
+describe("a viewport pilot", () => {
+  let flights: ViewportFlight[];
+  let takes: boolean;
+  let covering: ReturnType<typeof viewport> | null;
+  let stop: ReturnType<typeof vi.fn>;
+  let pilot: ViewportPilot;
+
+  const setViewport = (opts: SetViewportOptions | null) =>
+    act(() => {
+      h.app.api.setViewport(opts);
+    });
+
+  beforeEach(async () => {
+    window.EXCALIDRAW_THROTTLE_RENDER = true;
+    await render(<Excalidraw />);
+    h.state.width = 1000;
+    h.state.height = 600;
+
+    flights = [];
+    takes = true;
+    covering = null;
+    stop = vi.fn();
+    pilot = {
+      viewport: () => covering,
+      takeOff: (flight) => {
+        flights.push(flight);
+        return takes;
+      },
+      stop,
+    };
+    h.app.api.setViewportPilot(pilot);
+  });
+
+  afterEach(() => {
+    window.EXCALIDRAW_THROTTLE_RENDER = undefined;
+    AnimationController.reset();
+    vi.unstubAllGlobals();
+  });
+
+  describe("when it takes an animated move", () => {
+    beforeEach(() => {
+      setViewport({
+        target: TARGET,
+        fit: "none",
+        animation: { duration: 800 },
+      });
+    });
+
+    it("is given the whole path, exact at both ends", () => {
+      const [flight] = flights;
+      expect(flight.duration).toBe(800);
+      expect(flight.at(0)).toEqual(viewport(0));
+      expect(flight.at(1)).toEqual(LANDING);
+      expect(flight.target).toEqual(LANDING);
+    });
+
+    it("leaves the editor's own viewport alone", () => {
+      expect(h.app.viewport.isAnimating).toBe(false);
+      expect(h.app.api.getViewportLanding()).toBeNull();
+      expect(shown()).toEqual(viewport(0));
+    });
+
+    it("is not told to stop, so it can fly on from a flight of its own", () => {
+      expect(stop).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("when it leaves an animated move to the editor", () => {
+    beforeEach(() => {
+      takes = false;
+      setViewport({
+        target: TARGET,
+        fit: "none",
+        animation: { duration: 100_000 },
+      });
+    });
+
+    it("is stopped, and the editor flies", () => {
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(h.app.viewport.isAnimating).toBe(true);
+    });
+
+    it("can read where the editor will land, until it is stopped", () => {
+      expect(h.app.api.getViewportLanding()).toEqual(LANDING);
+      setViewport(null);
+      expect(h.app.api.getViewportLanding()).toBeNull();
+    });
+  });
+
+  it("is stopped, not asked, for a move that cuts", () => {
+    setViewport({ target: TARGET, fit: "none", animation: false });
+    expect(flights).toEqual([]);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual(LANDING);
+  });
+
+  it("is not asked to fly for someone who prefers reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    setViewport({ target: TARGET, fit: "none", animation: true });
+    expect(flights).toEqual([]);
+    expect(shown()).toEqual(LANDING);
+  });
+
+  it("is not asked to fly into a lock, which only the editor can install", () => {
+    setViewport({
+      target: TARGET,
+      fit: "none",
+      lock: { scroll: true },
+      animation: { duration: 100_000 },
+    });
+    expect(flights).toEqual([]);
+    expect(h.app.viewport.isAnimating).toBe(true);
+  });
+
+  it("takes moves the editor starts itself", () => {
+    const frame = API.createElement({
+      type: "frame",
+      id: "frame-ferry-dock",
+      x: 700,
+      y: 250,
+      width: 100,
+      height: 100,
+    });
+    API.setElements([frame]);
+    act(() => {
+      h.app.viewport.setViewport({ target: frame.id, animation: true });
+    });
+    expect(flights).toHaveLength(1);
+  });
+
+  it("flies from the viewport it shows, not the one the editor was last given", () => {
+    covering = viewport(-100, 0, 2);
+    setViewport({ target: TARGET, fit: "none", animation: true });
+    expect(flights[0].at(0)).toEqual(covering);
+    // `fit: "none"` keeps the zoom on screen
+    expect(flights[0].target.zoom.value).toBe(2);
+  });
+
+  it("is stopped before a user's own pan, which then goes on from where it stopped", () => {
+    stop.mockImplementation(() => {
+      h.app.api.updateScene({ appState: viewport(-100) });
+    });
+    act(() => {
+      h.app.viewport.translate(({ scrollX }) => ({ scrollX: scrollX - 10 }));
+    });
+    expect(h.state.scrollX).toBe(-110);
+  });
+
+  it("is stopped with setViewport(null)", () => {
+    setViewport(null);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("hears nothing once it is taken off", () => {
+    h.app.api.setViewportPilot(null);
+    setViewport({ target: TARGET, animation: false });
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  describe("asking without moving", () => {
+    it("says where a move would land", () => {
+      expect(h.app.api.getViewportFor({ target: TARGET, fit: "none" })).toEqual(
+        LANDING,
+      );
+      expect(shown()).toEqual(viewport(0));
+    });
+
+    it("says nothing for a target that is not on the canvas", () => {
+      expect(h.app.api.getViewportFor({ target: "no-such-id" })).toBeNull();
+    });
+
+    it("plans a flight between any two viewports", () => {
+      const flight = h.app.api.planViewportFlight(LANDING, {
+        from: viewport(50),
+      });
+      expect(flight?.at(0)).toEqual(viewport(50));
+      expect(flight?.at(1)).toEqual(LANDING);
+    });
+
+    it("plans none under reduced motion", () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      expect(h.app.api.planViewportFlight(LANDING)).toBeNull();
+    });
+  });
+});
