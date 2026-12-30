@@ -95,6 +95,15 @@ A knob bound to `palette.tools`, `palette.pens` or `palette.colors` works that r
 
 Escape, a tap outside and the palette's own gestures work as usual alongside the knob. A Twister's LED ring points at the highlighted slice while its ring is open and returns to the middle when it closes. The slices sit between 16 and 111 on the ring, so a knob in absolute mode always has clicks to spare on either side of the first and last slice. In view mode, or with the palette off, the knobs do nothing (with the palette off, a toast says so).
 
+## Slide knobs
+
+While `<SlidePlayer>` plays, the first two knobs (CC 0 and 1 on channel 1, `SLIDE_KNOBS`) move the slides and not the properties they are bound to:
+
+- **Knob 1** steps a slide every four clicks. Its press goes to the first slide.
+- **Knob 2** scrubs a slide a click. Its press shows every slide at once.
+
+Their rings rest in the middle meanwhile, and go back to their properties when the presentation ends. The other knobs work as usual.
+
 ## Encoders and rings
 
 `encoding` says how knob values are read:
@@ -117,6 +126,7 @@ The editor answers each device that has spoken on the output port of the same na
 
 - `packages/excalidraw/midi.ts`: pure. Message parsing, encoder decoding and detection, acceleration, ring positions, bindings, the Twister layout and the palette knobs' state machine (`paletteKnob`).
 - `packages/excalidraw/components/App.midi.ts`: the editor side. Web MIDI connection, turns, resets, rings, learning.
+- `packages/excalidraw/components/SlidePlayer/slideInput.ts`: the slide knobs, keys and eraser tap.
 - `excalidraw-app/midi.ts`: the editor's knobs and command palette entries.
 - `packages/excalidraw/components/MidiConfig/`: midi:config (`<MidiConfig>`) and its fuzzy matcher.
 - `packages/excalidraw/midiSettings.ts`: the stored bindings and preferences, shared across tabs (`useStoredMidi`, `midiSettingsToOptions`).

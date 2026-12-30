@@ -1,0 +1,147 @@
+.excalidraw {
+  .slide-player__stage {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    cursor: default;
+    touch-action: none;
+
+    &[data-link] {
+      cursor: pointer;
+    }
+  }
+
+  // covers everything but the slide with the canvas's own colour, so the
+  // frames beside it don't show
+  .slide-player__hole {
+    position: absolute;
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: 0 0 0 200vmax var(--slide-player-paper);
+
+    @media (prefers-reduced-motion: reduce) {
+      // `setViewport` cuts, so the hole does too
+      transition: none !important;
+    }
+  }
+
+  .slide-player__rail.Island {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    color: var(--color-on-surface);
+    touch-action: manipulation;
+
+    .excalidraw-button {
+      --button-bg: transparent;
+      --button-border: transparent;
+      --button-hover-border: transparent;
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      border-radius: var(--control-radius);
+
+      &:not(:disabled):hover {
+        background-color: var(--control-surface-hover);
+      }
+    }
+
+    svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.25;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .slide-player__rail--left {
+    left: 16px;
+  }
+
+  .slide-player__rail--right {
+    right: 16px;
+  }
+
+  // back, where along, forward, then the rest; 44px fits six on a phone
+  .slide-player__rail--row.Island {
+    top: auto;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+
+    .excalidraw-button {
+      width: 44px;
+      height: 44px;
+    }
+
+    .slide-player__prev {
+      order: -2;
+    }
+
+    .slide-player__counter {
+      order: -1;
+    }
+  }
+
+  .slide-player__counter {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .slide-player__title.Island,
+  .slide-player__hint.Island {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 21;
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: var(--color-on-surface);
+    font-size: 15px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .slide-player__hint.Island {
+    bottom: 16px;
+  }
+
+  .slide-player__hint--phone.Island {
+    bottom: 104px;
+  }
+
+  // a long title gives way, the count shows whole
+  .slide-player__title.Island {
+    top: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    max-width: calc(100% - 128px);
+
+    span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    span:last-child {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.8;
+    }
+  }
+}
