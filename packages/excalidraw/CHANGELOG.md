@@ -13,6 +13,11 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### The scene on the GPU (2026-12-30)
+
+- `createViewportPainter(canvas, options)` draws the scene at any viewport with WebGL2, from pictures the host gives it: tiles of the scene (`tileKey`, `tileRect`, `tileSpan`, `levelFor`) and a snapshot of the static canvas (`SNAPSHOT_KEY`). The background, backdrop, grid and frame outlines it draws itself, from the same functions as the static canvas, so the two match at every zoom. It is null where the GPU can't do it.
+- `getSceneBackground(appState, canvasTheme)` gives the color under a scene, `isSoftwareRenderer` says whether a WebGL context runs on the CPU, and `formatZoomPercent` is exported.
+
 ### A layer that flies the camera (2026-12-30)
 
 - `excalidrawAPI.setViewportPilot(pilot)` offers every animated camera move to a host layer that covers the canvas, such as one that draws the scene on the GPU. The pilot flies the move the editor planned, and says what it shows (`viewport`) and whether it is flying (`isFlying`); the editor stops it before the viewport moves any other way.
