@@ -18,6 +18,9 @@ Please add the latest change on the top under the correct section.
 - A line or arrow of any length is kept when a scene is restored. One over 75,000 units used to come back deleted, since its dashes could freeze the browser. A dashed or dotted stroke that would need more than 100,000 dashes is now drawn solid instead.
 - Zen mode hides the frames' names and outlines, and leaving it shows them again.
 - On a phone, the rows of the editor's menus and the sidebar's tabs and close button are 44px tall. On any touch screen the frame breadcrumb's places are too.
+### Pen width keys (2026-12-29)
+
+- With the pen in hand, `[` and `]` make the next stroke half an octave finer or broader, from 0.05 to 12. They do nothing when the host sets `freedrawStrokeWidth`.
 
 ### Phone fixes for the radial palette (2026-11-20)
 
