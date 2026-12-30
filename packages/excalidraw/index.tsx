@@ -83,6 +83,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     css,
     freedrawStrokeWidth,
     radialPalette,
+    itemMenu,
     separateCanvasBackground,
     onPointerUpdate,
     renderTopLeftUI,
@@ -234,6 +235,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           css={css}
           freedrawStrokeWidth={freedrawStrokeWidth}
           radialPalette={radialPalette}
+          itemMenu={itemMenu}
           separateCanvasBackground={separateCanvasBackground}
           onPointerUpdate={onPointerUpdate}
           renderTopLeftUI={renderTopLeftUI}
@@ -704,6 +706,7 @@ export type {
 } from "./renderer/frameOverlay";
 export { readCssTheme } from "./cssTheme";
 export type { CanvasTheme, CssTheme } from "./cssTheme";
+export type { ItemMenuItem } from "./components/ItemMenu/itemActions";
 export {
   FAN_DOCK_RADIUS,
   FAN_GROUP_BAND,

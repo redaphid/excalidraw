@@ -358,7 +358,7 @@ export class AppClipboard {
 
       this.app.setActiveTool(
         { type: this.app.state.preferredSelectionTool.type },
-        { keepSelection: true },
+        { keepSelection: true, isFallback: true },
       );
       event?.preventDefault();
     },

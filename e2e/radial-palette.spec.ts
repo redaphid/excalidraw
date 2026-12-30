@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { contact } from "./contact";
+
 import type { Page, TestInfo } from "@playwright/test";
 
 const SCENE_KEY = "excalidraw-playground-scene";
@@ -122,114 +124,6 @@ test("picks a tool with one flick from the puck", async ({ page }) => {
   ).toBe("rectangle");
 });
 
-/** a finger or a pen held on the canvas: real input through CDP in
- * Chromium, synthetic pointer events elsewhere (which test the editor's
- * handling, not the browser's own gesture recognition) */
-const contact = async (
-  page: Page,
-  browserName: string,
-  kind: "touch" | "pen",
-) => {
-  const cdp =
-    browserName === "chromium"
-      ? await page.context().newCDPSession(page)
-      : null;
-  if (!cdp) {
-    // the browser never saw the synthetic pointer go down, so capturing it
-    // throws NotFoundError (Firefox, WebKit) before the editor handles it
-    await page.evaluate(() => {
-      for (const name of [
-        "setPointerCapture",
-        "releasePointerCapture",
-      ] as const) {
-        const real = Element.prototype[name];
-        Element.prototype[name] = function (this: Element, id: number) {
-          if (id !== 41) {
-            real.call(this, id);
-          }
-        };
-      }
-    });
-  }
-  const synthetic = (type: string, x: number, y: number, buttons: number) =>
-    page.evaluate(
-      ({ type, x, y, buttons, kind }) => {
-        const canvas = document.querySelector(
-          "canvas.excalidraw__canvas.interactive",
-        )!;
-        const target =
-          type === "pointerdown" ? canvas : document.elementFromPoint(x, y)!;
-        target.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            pointerId: 41,
-            pointerType: kind,
-            isPrimary: true,
-            clientX: x,
-            clientY: y,
-            button: type === "pointermove" ? -1 : kind === "pen" ? 2 : 0,
-            buttons,
-          }),
-        );
-      },
-      { type, x, y, buttons, kind },
-    );
-  const held = kind === "pen" ? 2 : 1;
-  const mouse = (type: string, x: number, y: number, buttons: number) =>
-    cdp!.send("Input.dispatchMouseEvent", {
-      type,
-      x,
-      y,
-      button: "right",
-      buttons,
-      clickCount: type === "mouseMoved" ? 0 : 1,
-      pointerType: "pen",
-    });
-  return {
-    down: async (x: number, y: number) => {
-      if (!cdp) {
-        return synthetic("pointerdown", x, y, held);
-      }
-      if (kind === "touch") {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchStart",
-          touchPoints: [{ x, y, id: 1 }],
-        });
-      } else {
-        await mouse("mousePressed", x, y, 2);
-      }
-    },
-    move: async (x: number, y: number) => {
-      if (!cdp) {
-        return synthetic("pointermove", x, y, held);
-      }
-      if (kind === "touch") {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchMove",
-          touchPoints: [{ x, y, id: 1 }],
-        });
-      } else {
-        await mouse("mouseMoved", x, y, 2);
-      }
-    },
-    up: async (x: number, y: number) => {
-      if (!cdp) {
-        return synthetic("pointerup", x, y, 0);
-      }
-      if (kind === "touch") {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchEnd",
-          touchPoints: [],
-        });
-      } else {
-        await mouse("mouseReleased", x, y, 0);
-      }
-    },
-  };
-};
-
 const ringCenter = async (page: Page) => {
   const box = (await page.getByTestId("radial-palette").boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -327,31 +221,6 @@ test("Tab walks the ring opened on , and never reaches the shape behind it", asy
   await expect
     .poll(async () => (await savedElements(page))[0]?.type)
     .toBe("rectangle");
-});
-
-test("a finger held still opens the ring under it, and a flick picks a shape", async ({
-  page,
-  browserName,
-}, testInfo) => {
-  test.skip(!testInfo.project.use.hasTouch, "a touch gesture");
-  const { x, y } = await canvasCenter(page);
-  const finger = await contact(page, browserName, "touch");
-  await finger.down(x, y);
-  await finger.move(x + 3, y + 2);
-  await page.waitForTimeout(800);
-  await expect(page.getByTestId("radial-palette")).toBeVisible();
-  await expect(page.locator(".context-menu")).toHaveCount(0);
-  const ring = await ringCenter(page);
-  expect(Math.abs(ring.x - (x + 3))).toBeLessThan(2);
-  await page.screenshot({ path: testInfo.outputPath("long-press.png") });
-
-  const ellipse = await center(page, "radial-tool-ellipse");
-  await finger.move((x + ellipse.x) / 2, (y + ellipse.y) / 2);
-  await finger.move(ellipse.x, ellipse.y);
-  await finger.up(ellipse.x, ellipse.y);
-  await expect(page.getByTestId("radial-palette")).toBeHidden();
-  expect(await activeTool(page)).toBe("ellipse");
-  expect(await savedElements(page)).toEqual([]);
 });
 
 test("a pen with its barrel button held opens the ring at the tip", async ({
@@ -723,42 +592,6 @@ test("a ring carried by its hub keeps its finger when another lands, and opens t
   const reopened = await ringCenter(page);
   expect(Math.hypot(reopened.x - to.x, reopened.y - to.y)).toBeLessThan(2);
   await page.screenshot({ path: testInfo.outputPath("after-reload.png") });
-});
-
-test("a finger held on a selected shape and lifted leaves only the ring", async ({
-  page,
-  browserName,
-}, testInfo) => {
-  test.skip(!testInfo.project.use.hasTouch, "a touch gesture");
-  // drawn around the canvas centre: once R picks the rectangle, a tablet
-  // shows the shape's properties island on the left, over x 120
-  const { x, y } = await canvasCenter(page);
-  await page.keyboard.press("r");
-  await page.mouse.move(x - 80, y - 75);
-  await page.mouse.down();
-  await page.mouse.move(x + 80, y + 75, { steps: 6 });
-  await page.mouse.up();
-  expect(await activeTool(page)).toBe("selection");
-  expect(
-    await page.evaluate(
-      () =>
-        Object.keys(
-          (window as Playground).excalidrawAPI!.getAppState()
-            .selectedElementIds,
-        ).length,
-    ),
-  ).toBe(1);
-
-  const finger = await contact(page, browserName, "touch");
-  await finger.down(x, y);
-  await page.waitForTimeout(800);
-  await expect(page.getByTestId("radial-palette")).toBeVisible();
-  await finger.up(x, y);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: testInfo.outputPath("held-lifted.png") });
-
-  await expect(page.locator(".context-menu")).toHaveCount(0);
-  await expect(page.getByTestId("radial-palette")).toBeVisible();
 });
 
 test("the hub opens the selection's menu, where two shapes line up", async ({

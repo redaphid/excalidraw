@@ -13,7 +13,8 @@ export const withBatchedUpdates = <
   func: Parameters<TFunction>["length"] extends 0 | 1 ? TFunction : never,
 ) =>
   ((event) => {
-    unstable_batchedUpdates(func as TFunction, event);
+    // an async function's promise, for those that wait for it
+    return unstable_batchedUpdates(func as TFunction, event);
   }) as TFunction;
 
 /**
