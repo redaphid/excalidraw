@@ -13,6 +13,12 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### A layer that flies the camera (2026-12-30)
+
+- `excalidrawAPI.setViewportPilot(pilot)` offers every animated camera move to a host layer that covers the canvas, such as one that draws the scene on the GPU. The pilot flies the move the editor planned, and says what it shows (`viewport`) and whether it is flying (`isFlying`); the editor stops it before the viewport moves any other way.
+- `getViewportFor(options)` says where `setViewport` would land, `getViewportLanding()` where the flight in the air will, and `planViewportFlight(target)` gives the flight between two viewports.
+- Search, the zoom buttons and keys, zoom to fit, scroll back to content, paste and the frame keys go on from the view on screen while the camera flies, and a zoom or a fit ends the flight. The landing used to undo them.
+
 ### Undo from the host (2026-12-29)
 
 - `excalidrawAPI.history` gains `undo()` and `redo()`, one step each, as the editor's own buttons do. A host no longer needs to fake a Ctrl+Z keypress.

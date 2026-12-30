@@ -192,9 +192,10 @@ export class AppFrameNavigation {
       heading && performance.now() < heading.until
         ? model.byId.get(heading.id)
         : null;
+    const shown = this.app.viewport.getShownState();
     const to = nextFrame(model, {
-      current: flying ?? this.current(model, this.app.state),
-      view: viewBounds(this.app.state, this.app.viewport.getOffsets(FIT)),
+      current: flying ?? this.current(model, shown),
+      view: viewBounds(shown, this.app.viewport.getOffsets(FIT)),
       direction,
     });
     if (!to) {

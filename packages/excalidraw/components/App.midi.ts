@@ -997,11 +997,11 @@ export class AppMidi {
   }
 
   private turnView(id: MidiTargetId, detents: number) {
-    const { state } = this.app;
     const target = MIDI_TARGETS[id];
     if (!this.app.isNavigationEnabled()) {
       return;
     }
+    const state = this.app.viewport.takeOver();
     if (id === "zoom") {
       const nextZoom = getNormalizedZoom(
         state.zoom.value * (1 + this.stepOf(target.id)) ** detents,
@@ -1085,21 +1085,26 @@ export class AppMidi {
       ),
     };
     const elementsMap = scene.getNonDeletedElementsMap();
-    const inView = unit.some((element) =>
-      isElementInViewport(
-        element,
-        state.width,
-        state.height,
-        state,
-        elementsMap,
-      ),
-    );
+    const shown = app.viewport.getShownState();
+    const inView =
+      !app.viewport.isFlying &&
+      unit.some((element) =>
+        isElementInViewport(
+          element,
+          shown.width,
+          shown.height,
+          shown,
+          elementsMap,
+        ),
+      );
     let scroll: Partial<AppState> = {};
     if (!inView) {
+      const { zoom } = app.viewport.takeOver();
       const [minX, minY, maxX, maxY] = getCommonBounds(unit);
       scroll = {
-        scrollX: state.width / 2 / state.zoom.value - (minX + maxX) / 2,
-        scrollY: state.height / 2 / state.zoom.value - (minY + maxY) / 2,
+        scrollX: state.width / 2 / zoom.value - (minX + maxX) / 2,
+        scrollY: state.height / 2 / zoom.value - (minY + maxY) / 2,
+        zoom,
       };
     }
     app.syncActionResult({
@@ -1114,7 +1119,7 @@ export class AppMidi {
     const { app } = this;
     if (VIEW_TARGETS.has(id)) {
       if (id === "zoom") {
-        const current = app.state.zoom.value;
+        const current = app.viewport.getShownState().zoom.value;
         this.turnView(
           "zoom",
           Math.log(1 / current) / Math.log(1 + this.stepOf(target.id)),

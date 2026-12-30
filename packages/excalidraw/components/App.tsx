@@ -151,7 +151,6 @@ import {
   isTextElement,
   isStickyNoteElement,
   getNormalizedDimensions,
-  isElementCompletelyInViewport,
   isElementInViewport,
   isInvisiblySmallElement,
   getRoundnessForShape,
@@ -909,6 +908,10 @@ class App extends React.Component<AppProps, AppState> {
       radialPalette: this.radialPalette.api,
       setViewport: this.viewport.setViewport,
       getViewportOffsets: this.viewport.getOffsets,
+      getViewportFor: this.viewport.getViewportFor,
+      getViewportLanding: this.viewport.getLanding,
+      planViewportFlight: this.viewport.planFlight,
+      setViewportPilot: this.viewport.setPilot,
       setElementRenderOverrides: this.setElementRenderOverrides,
       holdStaticCanvas: this.holdStaticCanvas,
       getSceneElements: this.getSceneElements,
@@ -3524,19 +3527,14 @@ class App extends React.Component<AppProps, AppState> {
     if (event.key !== KEYS.PAGE_UP && event.key !== KEYS.PAGE_DOWN) {
       return false;
     }
-    let offset =
-      (event.shiftKey ? this.state.width : this.state.height) /
-      this.state.zoom.value;
-    if (event.key === KEYS.PAGE_DOWN) {
-      offset = -offset;
-    }
+    const pages = event.key === KEYS.PAGE_DOWN ? -1 : 1;
     if (event.shiftKey) {
       this.viewport.translate((state) => ({
-        scrollX: state.scrollX + offset,
+        scrollX: state.scrollX + (pages * state.width) / state.zoom.value,
       }));
     } else {
       this.viewport.translate((state) => ({
-        scrollY: state.scrollY + offset,
+        scrollY: state.scrollY + (pages * state.height) / state.zoom.value,
       }));
     }
     return true;
@@ -3811,6 +3809,7 @@ class App extends React.Component<AppProps, AppState> {
       this.elementRenderOverrides = new Map();
       this.elementRenderOffsets = new Map();
       this.scene.replaceAllElements([]);
+      this.viewport.interrupt();
       this.setState((state) => ({
         ...getDefaultAppState(),
         isLoading: opts?.resetLoadingState ? false : state.isLoading,
@@ -3963,6 +3962,7 @@ class App extends React.Component<AppProps, AppState> {
 
     this.resetStore();
     this.resetHistory();
+    this.viewport.interrupt();
     this.syncActionResult({
       elements: restoredElements,
       appState: restoredAppState,
@@ -4978,7 +4978,10 @@ class App extends React.Component<AppProps, AppState> {
 
     const duplication = this.duplicate.duplicateAtSceneCoords(
       elements,
-      viewportCoordsToSceneCoords({ clientX, clientY }, this.state),
+      viewportCoordsToSceneCoords(
+        { clientX, clientY },
+        this.viewport.getShownState(),
+      ),
       {
         retainSeed: opts.retainSeed,
         preserveFrameChildrenOrder: opts.preserveFrameChildrenOrder,
@@ -5173,23 +5176,7 @@ class App extends React.Component<AppProps, AppState> {
   // Targets their bounds rather than the elements so it also works for
   // elements not yet committed to the canvas.
   revealIfHidden = (elements: NonDeletedExcalidrawElement[]) => {
-    if (
-      !elements.length ||
-      isElementCompletelyInViewport(
-        elements,
-        this.canvas.width / this.ownerWindow.devicePixelRatio,
-        this.canvas.height / this.ownerWindow.devicePixelRatio,
-        {
-          offsetLeft: this.state.offsetLeft,
-          offsetTop: this.state.offsetTop,
-          scrollX: this.state.scrollX,
-          scrollY: this.state.scrollY,
-          zoom: this.state.zoom,
-        },
-        this.scene.getNonDeletedElementsMap(),
-        this.viewport.getOffsets(),
-      )
-    ) {
+    if (!elements.length || this.viewport.isInFullView(elements)) {
       return;
     }
 
@@ -5962,14 +5949,15 @@ ${css}
           (el) => !arrowIdsToRemove.has(el.id),
         );
 
+        const scale = getAuthoringScale(this.viewport.getShownState());
         const step =
           (this.getEffectiveGridSize() &&
             (event.shiftKey
-              ? ELEMENT_TRANSLATE_AMOUNT * getAuthoringScale(this.state)
+              ? ELEMENT_TRANSLATE_AMOUNT * scale
               : this.getEffectiveGridSize())) ||
           (event.shiftKey
             ? ELEMENT_SHIFT_TRANSLATE_AMOUNT
-            : ELEMENT_TRANSLATE_AMOUNT) * getAuthoringScale(this.state);
+            : ELEMENT_TRANSLATE_AMOUNT) * scale;
 
         let offsetX = 0;
         let offsetY = 0;
@@ -6449,7 +6437,7 @@ ${css}
         activeEmbeddable: null,
       });
     }
-    gesture.initialScale = this.state.zoom.value;
+    gesture.initialScale = this.viewport.getShownState().zoom.value;
   });
 
   // fires only on Safari
@@ -9721,6 +9709,7 @@ ${css}
       });
     }
 
+    const scale = getAuthoringScale(this.viewport.getShownState());
     const element = newEmbeddableElement({
       type: "embeddable",
       x: gridX,
@@ -9734,8 +9723,8 @@ ${css}
       roundness: this.getCurrentItemRoundness("embeddable"),
       opacity: this.state.currentItemOpacity,
       locked: false,
-      width: embedLink.intrinsicSize.w * getAuthoringScale(this.state),
-      height: embedLink.intrinsicSize.h * getAuthoringScale(this.state),
+      width: embedLink.intrinsicSize.w * scale,
+      height: embedLink.intrinsicSize.h * scale,
       link,
     });
 
@@ -9768,7 +9757,7 @@ ${css}
         })
       : null;
 
-    const placeholderSize = 100 / this.state.zoom.value;
+    const placeholderSize = 100 / this.viewport.getShownState().zoom.value;
 
     return newImageElement({
       type: "image",
@@ -10111,7 +10100,10 @@ ${css}
       | "embeddable",
   ) {
     return this.state.currentItemRoundness === "round"
-      ? getRoundnessForShape(elementType, getAuthoringScale(this.state))
+      ? getRoundnessForShape(
+          elementType,
+          getAuthoringScale(this.viewport.getShownState()),
+        )
       : null;
   }
 
@@ -10129,15 +10121,19 @@ ${css}
             elementType,
             this.state.currentItemStrokeWidthKey,
           );
+    const shown = this.viewport.getShownState();
     return {
-      strokeWidth: width * getAuthoringScale(this.state),
-      ...getAuthoringScaleField(this.state),
+      strokeWidth: width * getAuthoringScale(shown),
+      ...getAuthoringScaleField(shown),
     };
   }
 
   /** The font size new text is created at, in scene units. */
   public getCurrentItemFontSize() {
-    return this.state.currentItemFontSize * getAuthoringScale(this.state);
+    return (
+      this.state.currentItemFontSize *
+      getAuthoringScale(this.viewport.getShownState())
+    );
   }
 
   private createGenericElementOnPointerDown = (
@@ -11106,12 +11102,12 @@ ${css}
     if (pointerDownState.scrollbars.isOverHorizontal) {
       const x = event.clientX;
       const dx = x - pointerDownState.lastCoords.x;
-      this.viewport.translate({
+      this.viewport.translate((state) => ({
         scrollX:
-          this.state.scrollX -
+          state.scrollX -
           (dx * (currentScrollBars.horizontal?.deltaMultiplier || 1)) /
-            this.state.zoom.value,
-      });
+            state.zoom.value,
+      }));
       pointerDownState.lastCoords.x = x;
       return true;
     }
@@ -11119,12 +11115,12 @@ ${css}
     if (pointerDownState.scrollbars.isOverVertical) {
       const y = event.clientY;
       const dy = y - pointerDownState.lastCoords.y;
-      this.viewport.translate({
+      this.viewport.translate((state) => ({
         scrollY:
-          this.state.scrollY -
+          state.scrollY -
           (dy * (currentScrollBars.vertical?.deltaMultiplier || 1)) /
-            this.state.zoom.value,
-      });
+            state.zoom.value,
+      }));
       pointerDownState.lastCoords.y = y;
       return true;
     }
@@ -12524,7 +12520,7 @@ ${css}
 
       const { x, y } = viewportCoordsToSceneCoords(
         { clientX, clientY },
-        this.state,
+        this.viewport.getShownState(),
       );
 
       const imageFiles = await fileOpen({
@@ -12564,7 +12560,8 @@ ${css}
     // max 65% of canvas height, clamped to <300px, vh - 120px>
     const maxHeight = Math.min(
       minHeight,
-      Math.floor(this.state.height * 0.5) / this.state.zoom.value,
+      Math.floor(this.state.height * 0.5) /
+        this.viewport.getShownState().zoom.value,
     );
 
     const height = Math.min(imageHTML.naturalHeight, maxHeight);
@@ -12794,7 +12791,7 @@ ${css}
     const insertPosition = shiftKey ? { clientX, clientY } : undefined;
     const { x: sceneX, y: sceneY } = viewportCoordsToSceneCoords(
       event,
-      this.state,
+      this.viewport.getShownState(),
     );
     const dataTransferList = await parseDataTransferEvent(event);
 
@@ -12833,6 +12830,7 @@ ${css}
             });
             return;
           }
+          this.viewport.interrupt();
           this.syncActionResult({
             ...scene,
             appState: {
@@ -12998,6 +12996,7 @@ ${css}
         });
 
         this.setState({ isLoading: true });
+        this.viewport.interrupt();
         this.syncActionResult({
           ...ret.data,
           appState: {

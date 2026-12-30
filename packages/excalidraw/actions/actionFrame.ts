@@ -96,7 +96,7 @@ export const actionPinFrame = register({
         ...appState,
         pinnedFrames: {
           ...appState.pinnedFrames,
-          [frame.id]: pinFrameAt(frame, appState),
+          [frame.id]: pinFrameAt(frame, app.viewport.getShownState()),
         },
       },
       // a view, like scrolling: nothing to undo

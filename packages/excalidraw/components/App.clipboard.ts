@@ -120,7 +120,7 @@ export class AppClipboard {
         clientX: this.app.viewport.lastPosition.x,
         clientY: this.app.viewport.lastPosition.y,
       },
-      this.app.state,
+      this.app.viewport.getShownState(),
     );
 
     // ------------------- Error -------------------
@@ -259,7 +259,7 @@ export class AppClipboard {
           sceneX: prevEmbeddable
             ? prevEmbeddable.x +
               prevEmbeddable.width +
-              20 * getAuthoringScale(this.app.state)
+              20 * getAuthoringScale(this.app.viewport.getShownState())
             : sceneX,
           sceneY,
           link: normalizeLink(url),
@@ -423,7 +423,7 @@ export class AppClipboard {
         clientX: this.app.viewport.lastPosition.x,
         clientY: this.app.viewport.lastPosition.y,
       },
-      this.app.state,
+      this.app.viewport.getShownState(),
     );
 
     const textElementProps = {
@@ -449,7 +449,7 @@ export class AppClipboard {
       fontFamily: textElementProps.fontFamily,
     });
     const lineHeight = getLineHeight(textElementProps.fontFamily);
-    const LINE_GAP = 10 * getAuthoringScale(this.app.state);
+    const LINE_GAP = 10 * getAuthoringScale(this.app.viewport.getShownState());
 
     const lines = isPlainPaste ? [text] : text.split("\n");
     const createTextElements = (maxTextWidth: number) => {
@@ -510,19 +510,20 @@ export class AppClipboard {
       const textElements = createTextElements(
         this.app.text.getMaxTextWidth(offsets),
       );
+      const shown = this.app.viewport.getShownState();
       const scroll =
         textElements.length && textElements.some((el) => !el.autoResize)
           ? scrollBoundsIntoView({
               bounds: getCommonBounds(textElements),
-              appState: this.app.state,
+              appState: shown,
               offsets,
             })
           : null;
       if (!scroll) {
         return textElements;
       }
-      const dx = scroll.scrollX - this.app.state.scrollX;
-      const dy = scroll.scrollY - this.app.state.scrollY;
+      const dx = scroll.scrollX - shown.scrollX;
+      const dy = scroll.scrollY - shown.scrollY;
       return textElements.map((element) => {
         const nextX = element.x + dx;
         const nextY = element.y + dy;

@@ -578,6 +578,7 @@ export type {
 } from "./types";
 
 export { zoomToFitBounds, DEFAULT_OVERSCROLL } from "./viewport";
+export type { ViewportFlight, ViewportPilot } from "./viewportFlight";
 
 export {
   getCommonBounds,

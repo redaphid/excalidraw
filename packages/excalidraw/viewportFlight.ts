@@ -2,7 +2,7 @@ import { MIN_ZOOM } from "@excalidraw/common";
 
 import type { NormalizedZoomValue } from "./types";
 
-type Viewport = {
+export type Viewport = {
   scrollX: number;
   scrollY: number;
   zoom: { value: NormalizedZoomValue };
@@ -17,6 +17,42 @@ const RHO = Math.SQRT2;
 
 /** Below this many scene units between view centers, a flight is a pure zoom. */
 const EPSILON = 1e-9;
+
+/** A camera move whose whole path is known before it starts. */
+export type ViewportFlight = {
+  target: Viewport;
+  /** ms */
+  duration: number;
+  /** the viewport `progress` (0 to 1, by time) of the way along; exactly the
+   * two ends at 0 and 1 */
+  at: (progress: number) => Viewport;
+};
+
+/**
+ * A host layer that covers the canvas and can draw a camera move cheaper
+ * than the editor, which repaints the scene each frame.
+ * See `ExcalidrawImperativeAPI.setViewportPilot`.
+ */
+export type ViewportPilot = {
+  /** what the layer shows, or null while the editor's canvas shows. Moves
+   * start from here */
+  viewport: () => Viewport | null;
+  /** whether a flight is in the air, one the layer started itself included:
+   * what it shows now is not what it leaves there */
+  isFlying: () => boolean;
+  /**
+   * An animated move is about to start. Return true to fly it, and hand the
+   * editor `flight.target` with `updateScene` on landing; false leaves it to
+   * the editor. A flight still in the air is superseded.
+   */
+  takeOff: (flight: ViewportFlight) => boolean;
+  /**
+   * The editor is about to set the viewport itself: a cut, a flight the pilot
+   * did not take, a user's pan, `setViewport(null)`. End any flight where it
+   * is, hand that viewport over, and uncover the canvas.
+   */
+  stop: () => void;
+};
 
 export type FlightPath = {
   /**

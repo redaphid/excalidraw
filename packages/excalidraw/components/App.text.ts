@@ -252,7 +252,7 @@ export class AppText {
             updatedTextElement,
             this.app.scene.getNonDeletedElementsMap(),
           ),
-          appState: this.app.state,
+          appState: this.app.viewport.getShownState(),
           offsets: textViewportOffsets,
           tooLarge: "leave",
         });
