@@ -14,7 +14,10 @@ import {
   rememberColor,
 } from "./themeInks";
 
-import { FLICK_DISTANCE } from "./radialLayout";
+import { FLICK_DISTANCE, MAX_SLOTS } from "./radialLayout";
+
+import { RADIAL_TOOLS } from "./radialTools";
+import { FAN_DOCK_RADIUS, fanFocus, fanTarget } from "./cornerFan";
 
 import {
   STYLE_PROPERTIES,
@@ -22,26 +25,22 @@ import {
   styleOptionId,
 } from "./styleProperties";
 
-import type { RadialHostPen, ToolType, UnsubscribeCallback } from "../../types";
+import type {
+  RadialDockHost,
+  RadialHostPen,
+  RadialHostSlot,
+  ToolType,
+  UnsubscribeCallback,
+} from "../../types";
+import type { ReactNode } from "react";
+
 import type App from "../App";
 import type { PenPreset } from "./penPresets";
+import type { Fan, FanCorner, FanTarget } from "./cornerFan";
 
 import type { StylePropertyId } from "./styleProperties";
 
-/** the shapes and tools on the inner ring, clockwise from the top */
-export const RADIAL_TOOLS = [
-  "selection",
-  "hand",
-  "rectangle",
-  "diamond",
-  "ellipse",
-  "arrow",
-  "line",
-  "freedraw",
-  "text",
-  "stickynote",
-  "frame",
-] as const;
+export { RADIAL_TOOLS };
 
 export type RadialTool = typeof RADIAL_TOOLS[number];
 
@@ -81,11 +80,79 @@ export type RadialPaletteOpenOptions = Readonly<{
   pointerId?: number;
 }>;
 
+/** an item a host adds to the corner fan, as its own group */
+export type RadialTraceItem = Readonly<{
+  id: string;
+  label: string;
+  /** a glyph to draw for it; its label alone when none */
+  icon?: ReactNode;
+  pick: () => void;
+}>;
+
+/** a group a host adds to the corner fan, after the palette's own */
+export type RadialTraceGroup = Readonly<{
+  id: string;
+  label: string;
+  items: readonly RadialTraceItem[];
+}>;
+
+export type RadialTraceOptions = Readonly<{
+  /** the screen corner the host's dock sits in */
+  corner: FanCorner;
+  /** that corner's point, in client coordinates */
+  origin: ClientPoint;
+  /** the dock's radius in CSS px: a trace that ends inside it picks
+   * nothing; `FAN_DOCK_RADIUS` by default */
+  inner?: number;
+  /** the room to the nearest screen edge, host inset or safe area, in CSS
+   * px: the fan's outer radius never passes it */
+  outer?: number;
+  /** the host's own groups, after the tools, pens and colors */
+  extras?: readonly RadialTraceGroup[];
+}>;
+
+/** a group of the fan, as it draws and picks */
+export type TraceGroup = Readonly<{
+  id: string;
+  label: string;
+  items: readonly (RadialTraceItem &
+    Readonly<{ ring?: RadialRing; index?: number }>)[];
+}>;
+
+/** the corner fan while a press holds it open */
+export type TraceSession = Readonly<{
+  fan: Fan;
+  groups: readonly TraceGroup[];
+  /** where the trace is, in client coordinates; null before it moves */
+  point: ClientPoint | null;
+  target: FanTarget;
+  /** the group the trace zoomed into, while it stays among its items */
+  focus: number | null;
+}>;
+
+/** the corner fan, driven by a host's dock: `start` on a held press,
+ * `move` as it traces, `lift` to pick what it is over */
+export type RadialTraceAPI = Readonly<{
+  /** opens the fan round the corner, closing the ring if it is open */
+  start: (options: RadialTraceOptions) => void;
+  /** traces to `point`, in client coordinates, and says what it is over */
+  move: (point: ClientPoint) => FanTarget | null;
+  /** picks the item the trace is over and closes the fan; false when it
+   * was over no item */
+  lift: () => boolean;
+  /** closes the fan, picking nothing */
+  cancel: () => void;
+  /** what the trace is over; null while no fan is open */
+  target: () => FanTarget | null;
+}>;
+
 /**
  * Drives the radial palette without a pointer, e.g. from a MIDI knob. Every
  * call does nothing in view mode.
  */
 export type RadialPaletteAPI = Readonly<{
+  /** the corner fan a host's dock opens on a held press */
+  trace: RadialTraceAPI;
   /** opens the palette, or moves the highlight to `ring` when it is open */
   open: (options?: RadialPaletteOpenOptions) => void;
   /** moves the highlight `delta` items round its ring, wrapping */
@@ -128,6 +195,7 @@ const wrap = (index: number, length: number) =>
  */
 export class RadialPaletteController {
   private current: RadialSession | null = null;
+  private tracing: TraceSession | null = null;
   /** the ring and highlight to report while closed */
   private last: Pick<RadialSession, "ring" | "index"> = {
     ring: "tools",
@@ -145,6 +213,12 @@ export class RadialPaletteController {
   /** the open session, or null; a new object on every change */
   get session() {
     return this.current;
+  }
+
+  /** the corner fan while a held press traces it, else null; a new object
+   * on every change */
+  get traceSession() {
+    return this.tracing;
   }
 
   get recentColors() {
@@ -170,9 +244,62 @@ export class RadialPaletteController {
     this.emitter.trigger();
   }
 
+  /** the host's own actions, from `radialPalette={{ dock: { hosts } }}` */
+  hostActions(): readonly RadialDockHost[] {
+    const { radialPalette } = this.app.props;
+    const dock = typeof radialPalette === "object" && radialPalette.dock;
+    return typeof dock === "object" ? dock.hosts ?? [] : [];
+  }
+
+  /** runs a host action, from the rim, the dial or a trace */
+  pickHost(host?: RadialDockHost) {
+    if (!this.enabled || !host) {
+      return;
+    }
+    this.close();
+    host.act();
+  }
+
+  /** the host's actions as one group of the dial's trace fan */
+  hostTraceGroups(): RadialTraceGroup[] {
+    const hosts = this.hostActions();
+    return hosts.length
+      ? [
+          {
+            id: "hosts",
+            label: t("radialPalette.menu"),
+            items: hosts.map((host) => ({
+              id: host.id,
+              label: host.label,
+              icon: host.glyph,
+              pick: () => this.pickHost(host),
+            })),
+          },
+        ]
+      : [];
+  }
+
   /** the host's own pens, from `radialPalette={{ pens }}` */
   hostPens(): readonly RadialHostPen[] {
     return this.app.props.radialPalette?.pens ?? [];
+  }
+
+  /** the host's suggestions for the slots round the ring, from
+   * `radialPalette={{ slots }}`, asked anew on every call */
+  hostSlots(): readonly RadialHostSlot[] {
+    const { radialPalette } = this.app.props;
+    const slots =
+      typeof radialPalette === "object" ? radialPalette.slots?.() ?? [] : [];
+    return slots.slice(0, MAX_SLOTS);
+  }
+
+  /** places a slot's suggestion at `at`, in client coordinates, and closes */
+  pickSlot(slot: RadialHostSlot, at: ClientPoint) {
+    if (!this.enabled) {
+      return;
+    }
+    this.close();
+    slot.onPick({ x: at.x, y: at.y });
   }
 
   getPresets(): readonly PenPreset[] {
@@ -299,6 +426,10 @@ export class RadialPaletteController {
       }
       return;
     }
+    // one menu at a time: the ring takes the place of an open context menu
+    if (this.app.state.contextMenu) {
+      this.app.setAppState({ contextMenu: null });
+    }
     // the color in use joins the recent colors when the ring opens
     this.recent = rememberColor(
       this.recent,
@@ -374,6 +505,11 @@ export class RadialPaletteController {
     // whole steps over the items that can be picked: empty recent color
     // slots are drawn but hold nothing
     const items = this.items(current.ring);
+    // a ring with nothing in it (the style ring with nothing selected), as
+    // a knob may open it: nothing to step to
+    if (!items.length) {
+      return;
+    }
     const direction = Math.sign(Math.trunc(delta));
     let index = current.index;
     for (let left = Math.abs(Math.trunc(delta)); left > 0; ) {
@@ -393,10 +529,19 @@ export class RadialPaletteController {
     if (!current) {
       return;
     }
-    const ring =
-      RADIAL_RINGS[
-        wrap(RADIAL_RINGS.indexOf(current.ring) + delta, RADIAL_RINGS.length)
-      ];
+    // a ring with nothing in it (the style ring with nothing selected) is
+    // passed over, on in the same direction
+    const direction = Math.sign(delta) || 1;
+    let at = RADIAL_RINGS.indexOf(current.ring) + delta;
+    for (
+      let tries = 1;
+      tries < RADIAL_RINGS.length &&
+      !this.items(RADIAL_RINGS[wrap(at, RADIAL_RINGS.length)]).length;
+      tries++
+    ) {
+      at += direction;
+    }
+    const ring = RADIAL_RINGS[wrap(at, RADIAL_RINGS.length)];
     this.update({
       ...current,
       ring,
@@ -454,21 +599,16 @@ export class RadialPaletteController {
     if (!this.enabled || !item?.id) {
       return false;
     }
-    if (ring === "tools" || ring === "pens") {
-      for (const pen of this.hostPens()) {
-        if (pen.active && `host-${pen.id}` !== item.id) {
-          pen.onLeave?.();
-        }
-      }
-    }
     if (ring === "tools") {
       this.pickTool(item.id as RadialTool, locked);
     } else if (ring === "pens") {
       const preset = this.getPresets().find(({ id }) => id === item.id);
       const host = this.hostPens().find(({ id }) => `host-${id}` === item.id);
       if (preset) {
+        this.leaveActiveModes();
         this.pickPreset(preset);
       } else if (host) {
+        this.leaveActiveModes(host.id);
         host.onPick();
       } else {
         this.pickTool("eraser");
@@ -513,7 +653,35 @@ export class RadialPaletteController {
     });
   }
 
-  private pickTool(type: ToolType, locked = false) {
+  /** an active host pen, other than `nextPen`, and a host action that is
+   * on are left as the palette picks a tool or pen. A host action that
+   * shares a host pen's id is that same mode: it is left through the pen
+   * when the pen is active, and not at all when that pen is the one being
+   * picked, so a mode is never left twice (a toggling leave would turn it
+   * back on) nor left by its own pen's pick */
+  private leaveActiveModes(nextPen?: string) {
+    const throughPen = new Set<string>();
+    for (const pen of this.hostPens()) {
+      if (pen.id === nextPen || pen.active) {
+        throughPen.add(pen.id);
+      }
+      if (pen.active && pen.id !== nextPen) {
+        pen.onLeave?.();
+      }
+    }
+    for (const host of this.hostActions()) {
+      if (host.on && !throughPen.has(host.id)) {
+        host.leave?.();
+      }
+    }
+  }
+
+  /** picks a tool, from the ring, the dial or a trace */
+  pickTool(type: ToolType, locked = false) {
+    if (!this.enabled) {
+      return;
+    }
+    this.leaveActiveModes();
     this.app.setActiveTool({ type, locked });
     if (type === "frame") {
       this.app.frameNavigation.frameToolPicked();
@@ -545,14 +713,118 @@ export class RadialPaletteController {
     this.app.setActiveTool({ type: "freedraw" });
   }
 
-  private pickColor(color: string) {
+  /** sets the stroke color, from the ink swatches beside the puck or dial,
+   * whichever color the ring's arc is set to */
+  pickInk(color: string) {
+    if (this.enabled) {
+      this.pickColor(color, false);
+    }
+  }
+
+  private pickColor(color: string, fill = this.colorsFill) {
     this.app.actionManager.executeAction(
-      this.colorsFill ? actionChangeBackgroundColor : actionChangeStrokeColor,
+      fill ? actionChangeBackgroundColor : actionChangeStrokeColor,
       "ui",
       { color },
     );
     this.recent = rememberColor(this.recent, color, this.getThemeColors());
   }
+
+  /** the fan's groups: the tools, the pens, the colors there are, then the
+   * host's own */
+  private traceGroups(extras: readonly RadialTraceGroup[]): TraceGroup[] {
+    const ofRing = (ring: RadialRing) =>
+      this.items(ring)
+        .map((item, index) => ({
+          ...item,
+          ring,
+          index,
+          pick: () => {
+            this.pick(ring, index);
+          },
+        }))
+        // an empty recent color holds nothing, and the fill chip flips the
+        // ring rather than picking: neither has a place in one trace
+        .filter(({ id }) => id !== "" && !(ring === "colors" && id === "fill"));
+    return [
+      { id: "tools", label: t("radialPalette.tools"), items: ofRing("tools") },
+      { id: "pens", label: t("radialPalette.pens"), items: ofRing("pens") },
+      {
+        id: "colors",
+        label: t("radialPalette.colors"),
+        items: ofRing("colors"),
+      },
+      ...extras,
+    ].filter(({ items }) => items.length);
+  }
+
+  private setTrace(session: TraceSession | null) {
+    this.tracing = session;
+    this.emitter.trigger();
+  }
+
+  startTrace = ({
+    corner,
+    origin,
+    inner = FAN_DOCK_RADIUS,
+    outer,
+    extras = [],
+  }: RadialTraceOptions) => {
+    if (!this.enabled) {
+      return;
+    }
+    this.close();
+    // the color in use is one of the colors to trace to, as the ring shows it
+    this.recent = rememberColor(
+      this.recent,
+      this.app.state.currentItemStrokeColor,
+      this.getThemeColors(),
+    );
+    const groups = this.traceGroups(extras);
+    this.setTrace({
+      fan: {
+        corner,
+        origin,
+        inner,
+        outer,
+        groups: groups.map(({ items }) => items.length),
+      },
+      groups,
+      point: null,
+      target: { kind: "dock" },
+      focus: null,
+    });
+  };
+
+  traceTo = (point: ClientPoint): FanTarget | null => {
+    const { tracing } = this;
+    if (!tracing) {
+      return null;
+    }
+    const target = fanTarget(tracing.fan, point, tracing.focus);
+    this.setTrace({ ...tracing, point, target, focus: fanFocus(target) });
+    return target;
+  };
+
+  liftTrace = (): boolean => {
+    const { tracing } = this;
+    if (!tracing) {
+      return false;
+    }
+    this.setTrace(null);
+    const { target } = tracing;
+    if (target.kind !== "item" || !this.enabled) {
+      return false;
+    }
+    tracing.groups[target.group]?.items[target.item]?.pick();
+    return true;
+  };
+
+  cancelTrace = () => {
+    if (this.tracing) {
+      this.setTrace(null);
+    }
+  };
 
   state = (): RadialPaletteState => {
     const { ring, index } = this.current ?? this.last;
@@ -566,6 +838,13 @@ export class RadialPaletteController {
   };
 
   readonly api: RadialPaletteAPI = {
+    trace: {
+      start: (options) => this.startTrace(options),
+      move: (point) => this.traceTo(point),
+      lift: () => this.liftTrace(),
+      cancel: () => this.cancelTrace(),
+      target: () => this.tracing?.target ?? null,
+    },
     open: ({ ring, at, pointerId } = {}) => {
       const point = at ?? this.defaultPoint();
       this.open({
@@ -599,6 +878,7 @@ export class RadialPaletteController {
   /** the editor unmounted: no session, no listeners */
   destroy() {
     this.current = null;
+    this.tracing = null;
     this.emitter.clear();
   }
 }

@@ -19,6 +19,9 @@
   --canvas-frame-name-color: #0078bf;
   --canvas-frame-name-size: 12;
   --color-selection: #ff48b0;
+  /* the controls' accent (rings, the selected tool): the selection color,
+   * deep enough for 3:1 on the panel */
+  --control-accent: #c4176f;
   --element-stroke-color: #1b3a6b;
   --element-background-color: transparent;
   --element-fill-style: solid;

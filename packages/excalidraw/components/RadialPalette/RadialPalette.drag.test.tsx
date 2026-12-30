@@ -145,13 +145,13 @@ describe("dragging the radial palette", () => {
   describe("when the ring is open against a corner", () => {
     beforeEach(() => {
       act(() => h.app.radialPalette.open({ at: { x: 20, y: 20 } }));
-      fireEvent.pointerDown(hub(), touch(166, 166));
+      fireEvent.pointerDown(hub(), touch(170, 170));
       wait(LONG_PRESS_DELAY);
-      moveTo(206, 196);
+      moveTo(210, 200);
     });
 
     it("moves the ring with the finger from the first move", () => {
-      expect(ringCenter()).toEqual({ x: 206, y: 196 });
+      expect(ringCenter()).toEqual({ x: 210, y: 200 });
     });
   });
 
@@ -289,7 +289,7 @@ describe("dragging the radial palette", () => {
       });
 
       it("puts the puck where the ring is drawn, not past the side", () => {
-        expect(puck().style.getPropertyValue("--radial-puck-x")).toBe("16.6%");
+        expect(puck().style.getPropertyValue("--radial-puck-x")).toBe("17%");
       });
     });
 

@@ -569,37 +569,82 @@ const CURVE_BOUNDS_EPSILON = 1e-6;
 // an offset (the binding gap) each corner is 50 curves, so a rectangle's
 // outline is 200, and computing their bounds on every intersection dominated
 // re-routing bound arrows.
-const curveBoundsCache = new WeakMap<
-  readonly Curve<GlobalPoint>[],
-  Float64Array
->();
-
-/** `[minX, minY, maxX, maxY]` of each curve, flattened */
-const getCurveBounds = (curves: readonly Curve<GlobalPoint>[]) => {
-  let bounds = curveBoundsCache.get(curves);
-
-  if (!bounds) {
-    bounds = new Float64Array(curves.length * 4);
-    for (let i = 0; i < curves.length; i++) {
-      const [p0, p1, p2, p3] = curves[i];
-      bounds.set(getCubicBezierCurveBound(p0, p1, p2, p3), i * 4);
-    }
-    curveBoundsCache.set(curves, bounds);
-  }
-
-  return bounds;
+//
+// A segment's box only reaches the curves of a corner or two, so the exact
+// bounds (a root solve per axis) are only computed for curves whose control
+// points come near it: a Bézier curve lies in the hull of its control points,
+// so a curve whose padded control box misses the segment's box misses it with
+// its exact bounds too, and the curves tested are the same as when every
+// exact bound was computed up front. Undo of a large delete builds every
+// outline afresh, so it spends most of its outline time here (#159).
+type CurveBounds = {
+  /** `[minX, minY, maxX, maxY]` of each curve, flattened: the box of its
+   * control points, padded for rounding, until `exact` marks it exact */
+  bounds: Float64Array;
+  exact: Uint8Array;
 };
 
-/** same test as `doBoundsIntersect`, against the cached bounds of curve `i` */
+const curveBoundsCache = new WeakMap<
+  readonly Curve<GlobalPoint>[],
+  CurveBounds
+>();
+
+const getCurveBounds = (curves: readonly Curve<GlobalPoint>[]) => {
+  let curveBounds = curveBoundsCache.get(curves);
+
+  if (!curveBounds) {
+    const bounds = new Float64Array(curves.length * 4);
+    for (let i = 0; i < curves.length; i++) {
+      const [p0, p1, p2, p3] = curves[i];
+      const minX = Math.min(p0[0], p1[0], p2[0], p3[0]);
+      const minY = Math.min(p0[1], p1[1], p2[1], p3[1]);
+      const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]);
+      const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]);
+      // the exact bounds are evaluated in floating point and may stray a few
+      // ulps past the control points: pad far beyond that so the box always
+      // contains them
+      const padX = (Math.abs(minX) + Math.abs(maxX) + 1) * 1e-9;
+      const padY = (Math.abs(minY) + Math.abs(maxY) + 1) * 1e-9;
+      bounds[i * 4] = minX - padX;
+      bounds[i * 4 + 1] = minY - padY;
+      bounds[i * 4 + 2] = maxX + padX;
+      bounds[i * 4 + 3] = maxY + padY;
+    }
+    curveBounds = { bounds, exact: new Uint8Array(curves.length) };
+    curveBoundsCache.set(curves, curveBounds);
+  }
+
+  return curveBounds;
+};
+
+/** same test as `doBoundsIntersect`, against the bounds of curve `i` */
 const curveBoundsIntersect = (
-  curveBounds: Float64Array,
+  bounds: Float64Array,
   i: number,
   [minX, minY, maxX, maxY]: Bounds,
 ) =>
-  curveBounds[i * 4] < maxX &&
-  curveBounds[i * 4 + 2] > minX &&
-  curveBounds[i * 4 + 1] < maxY &&
-  curveBounds[i * 4 + 3] > minY;
+  bounds[i * 4] < maxX &&
+  bounds[i * 4 + 2] > minX &&
+  bounds[i * 4 + 1] < maxY &&
+  bounds[i * 4 + 3] > minY;
+
+/**
+ * Puts the exact bounds of curve `i` in place of its control box, and returns
+ * whether they intersect `segmentBounds`. Call it for a curve whose control
+ * box intersects them, unless `exact` marks its bounds exact already.
+ */
+const exactCurveBoundsIntersect = (
+  curves: readonly Curve<GlobalPoint>[],
+  { bounds, exact }: CurveBounds,
+  i: number,
+  segmentBounds: Bounds,
+) => {
+  const [p0, p1, p2, p3] = curves[i];
+  bounds.set(getCubicBezierCurveBound(p0, p1, p2, p3), i * 4);
+  exact[i] = 1;
+
+  return curveBoundsIntersect(bounds, i, segmentBounds);
+};
 
 const curveIntersections = (
   curves: Curve<GlobalPoint>[],
@@ -620,10 +665,14 @@ const curveIntersections = (
   ] as Bounds;
 
   const curveBounds = getCurveBounds(curves);
+  const { bounds, exact } = curveBounds;
 
   for (let i = 0; i < curves.length; i++) {
     // Optimize by doing a cheap bounding box check first
-    if (!curveBoundsIntersect(curveBounds, i, b2)) {
+    if (
+      !curveBoundsIntersect(bounds, i, b2) ||
+      (!exact[i] && !exactCurveBoundsIntersect(curves, curveBounds, i, b2))
+    ) {
       continue;
     }
 
@@ -691,6 +740,7 @@ const intersectLinearOrFreeDrawWithLineSegment = (
   }
 
   const curveBounds = getCurveBounds(curves);
+  const { bounds, exact } = curveBounds;
   const segmentBounds = [
     Math.min(segment[0][0], segment[1][0]),
     Math.min(segment[0][1], segment[1][1]),
@@ -700,7 +750,11 @@ const intersectLinearOrFreeDrawWithLineSegment = (
 
   for (let i = 0; i < curves.length; i++) {
     // Optimize by doing a cheap bounding box check first
-    if (!curveBoundsIntersect(curveBounds, i, segmentBounds)) {
+    if (
+      !curveBoundsIntersect(bounds, i, segmentBounds) ||
+      (!exact[i] &&
+        !exactCurveBoundsIntersect(curves, curveBounds, i, segmentBounds))
+    ) {
       continue;
     }
 

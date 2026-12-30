@@ -328,6 +328,22 @@ The UI reads the editor's existing variables, defined in [`packages/excalidraw/c
 
 Anything else is a selector away: the `css` prop is a stylesheet, so `:scope .frame-breadcrumb`, `:scope .Island` or `:scope .ToolIcon__icon` can be restyled directly.
 
+### Palette controls
+
+The radial palette, its puck, the equipped-tool chip, the corner fans and a host's dock read only `--control-*` roles. Each has a default in `theme.scss` derived from the variables every theme sets, so a hand-written theme gets them; `generateThemeCss` writes contrast-checked values for a generated one. Set a role to change one state without touching the rest.
+
+| Variable | Used for | Default |
+| --- | --- | --- |
+| `--control-accent` | rings, slider values, the open group | `--color-selection` |
+| `--control-selected`, `--control-on-selected` | the selected tool, pen or style, and its icon | the accent, and the surface color |
+| `--control-surface`, `--control-surface-raised` | the fill, lit from the raised color at the top | the panel, and the panel mixed toward white |
+| `--control-surface-hover`, `--control-surface-active` | hover, and the open group or highlighted slice | the hover and panel colors with a touch of the accent |
+| `--control-highlight`, `--control-lift`, `--control-glow` | the lit top edge, the shadow under raised parts, the glow under the selected tool | white, black, the accent |
+| `--control-ink`, `--control-ink-disabled`, `--control-text` | icons, disabled icons, labels | the icon and text colors |
+| `--control-mark-1` to `-3`, `--control-note` | marks that tell kinds apart, a sticky note glyph | Excalidraw's green, orange and blue, its yellow note |
+
+The generator deepens the selected fill until its icon reads at 4.5:1 on it, and sets the highlight to `transparent` for a theme with a hard shadow or a bold border. In a hand-written theme whose accent is under 3:1 on the panel, set `--control-accent` to a deeper shade of it. The rings and the selected fill follow it, and the icon on the fill takes the surface color.
+
 `--color-primary-light` is also the background of the help dialog's keycaps, whose text inherits `--text-primary-color`. A theme that makes it a strong selection color sets `:scope .HelpDialog__key { color: … }` too.
 
 ## Dark themes

@@ -24,6 +24,63 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
   },
   "contextMenu": {
     "items": [
+      {
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M7.5 10.833 4.167 7.5 7.5 4.167M4.167 7.5h9.166a3.333 3.333 0 0 1 0 6.667H12.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.undo",
+            "name": "undo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M12.5 10.833 15.833 7.5 12.5 4.167M15.833 7.5H6.667a3.333 3.333 0 1 0 0 6.667H7.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.redo",
+            "name": "redo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+        ],
+        "row": "history",
+      },
       "separator",
       {
         "icon": <svg
@@ -135,6 +192,24 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
         "predicate": [Function],
         "trackEvent": {
           "category": "element",
+        },
+      },
+      {
+        "label": "labels.pinFrame",
+        "name": "pinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
+        },
+      },
+      {
+        "label": "labels.unpinFrame",
+        "name": "unpinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
         },
       },
       "separator",
@@ -896,202 +971,207 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
       },
       "separator",
       {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendBackward",
-        "name": "sendBackward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendToBack",
+            "name": "sendToBack",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.bringForward",
-        "name": "bringForward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendBackward",
+            "name": "sendBackward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendToBack",
-        "name": "sendToBack",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringForward",
+            "name": "bringForward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringToFront",
+            "name": "bringToFront",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
         ],
-        "label": "labels.bringToFront",
-        "name": "bringToFront",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
+        "row": "zIndex",
       },
       "separator",
       {
@@ -1411,6 +1491,7 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
   },
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -1625,6 +1706,7 @@ exports[`contextMenu element > selecting 'Add to library' in context menu adds e
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -1857,6 +1939,7 @@ exports[`contextMenu element > selecting 'Bring forward' in context menu brings 
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -2208,6 +2291,7 @@ exports[`contextMenu element > selecting 'Bring to front' in context menu brings
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -2559,6 +2643,7 @@ exports[`contextMenu element > selecting 'Copy styles' in context menu copies st
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -2791,6 +2876,7 @@ exports[`contextMenu element > selecting 'Delete' in context menu deletes elemen
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -3050,6 +3136,7 @@ exports[`contextMenu element > selecting 'Duplicate' in context menu duplicates 
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -3368,6 +3455,7 @@ exports[`contextMenu element > selecting 'Group selection' in context menu group
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -3760,6 +3848,7 @@ exports[`contextMenu element > selecting 'Paste styles' in context menu pastes s
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -4300,6 +4389,7 @@ exports[`contextMenu element > selecting 'Send backward' in context menu sends e
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -4643,6 +4733,7 @@ exports[`contextMenu element > selecting 'Send to back' in context menu sends el
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -4986,6 +5077,7 @@ exports[`contextMenu element > selecting 'Ungroup selection' in context menu ung
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -5350,6 +5442,63 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
   },
   "contextMenu": {
     "items": [
+      {
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M7.5 10.833 4.167 7.5 7.5 4.167M4.167 7.5h9.166a3.333 3.333 0 0 1 0 6.667H12.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.undo",
+            "name": "undo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M12.5 10.833 15.833 7.5 12.5 4.167M15.833 7.5H6.667a3.333 3.333 0 1 0 0 6.667H7.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.redo",
+            "name": "redo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+        ],
+        "row": "history",
+      },
       "separator",
       {
         "icon": <svg
@@ -5461,6 +5610,24 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
         "predicate": [Function],
         "trackEvent": {
           "category": "element",
+        },
+      },
+      {
+        "label": "labels.pinFrame",
+        "name": "pinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
+        },
+      },
+      {
+        "label": "labels.unpinFrame",
+        "name": "unpinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
         },
       },
       "separator",
@@ -6222,202 +6389,207 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
       },
       "separator",
       {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendBackward",
-        "name": "sendBackward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendToBack",
+            "name": "sendToBack",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.bringForward",
-        "name": "bringForward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendBackward",
+            "name": "sendBackward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendToBack",
-        "name": "sendToBack",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringForward",
+            "name": "bringForward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringToFront",
+            "name": "bringToFront",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
         ],
-        "label": "labels.bringToFront",
-        "name": "bringToFront",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
+        "row": "zIndex",
       },
       "separator",
       {
@@ -6734,6 +6906,7 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -7030,6 +7203,63 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
   },
   "contextMenu": {
     "items": [
+      {
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M7.5 10.833 4.167 7.5 7.5 4.167M4.167 7.5h9.166a3.333 3.333 0 0 1 0 6.667H12.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.undo",
+            "name": "undo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M12.5 10.833 15.833 7.5 12.5 4.167M15.833 7.5H6.667a3.333 3.333 0 1 0 0 6.667H7.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.redo",
+            "name": "redo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+        ],
+        "row": "history",
+      },
       "separator",
       {
         "icon": <svg
@@ -7141,6 +7371,24 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
         "predicate": [Function],
         "trackEvent": {
           "category": "element",
+        },
+      },
+      {
+        "label": "labels.pinFrame",
+        "name": "pinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
+        },
+      },
+      {
+        "label": "labels.unpinFrame",
+        "name": "unpinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
         },
       },
       "separator",
@@ -7902,202 +8150,207 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
       },
       "separator",
       {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendBackward",
-        "name": "sendBackward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendToBack",
+            "name": "sendToBack",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.bringForward",
-        "name": "bringForward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendBackward",
+            "name": "sendBackward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendToBack",
-        "name": "sendToBack",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringForward",
+            "name": "bringForward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringToFront",
+            "name": "bringToFront",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
         ],
-        "label": "labels.bringToFront",
-        "name": "bringToFront",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
+        "row": "zIndex",
       },
       "separator",
       {
@@ -8414,6 +8667,7 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -9675,6 +9929,7 @@ exports[`contextMenu element > shows context menu for canvas > [end of test] app
   },
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -9747,6 +10002,63 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   },
   "contextMenu": {
     "items": [
+      {
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M7.5 10.833 4.167 7.5 7.5 4.167M4.167 7.5h9.166a3.333 3.333 0 0 1 0 6.667H12.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.undo",
+            "name": "undo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M12.5 10.833 15.833 7.5 12.5 4.167M15.833 7.5H6.667a3.333 3.333 0 1 0 0 6.667H7.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.redo",
+            "name": "redo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+        ],
+        "row": "history",
+      },
       "separator",
       {
         "icon": <svg
@@ -9858,6 +10170,24 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
         "predicate": [Function],
         "trackEvent": {
           "category": "element",
+        },
+      },
+      {
+        "label": "labels.pinFrame",
+        "name": "pinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
+        },
+      },
+      {
+        "label": "labels.unpinFrame",
+        "name": "unpinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
         },
       },
       "separator",
@@ -10619,202 +10949,207 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
       },
       "separator",
       {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendBackward",
-        "name": "sendBackward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendToBack",
+            "name": "sendToBack",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.bringForward",
-        "name": "bringForward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendBackward",
+            "name": "sendBackward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendToBack",
-        "name": "sendToBack",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringForward",
+            "name": "bringForward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringToFront",
+            "name": "bringToFront",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
         ],
-        "label": "labels.bringToFront",
-        "name": "bringToFront",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
+        "row": "zIndex",
       },
       "separator",
       {
@@ -11131,6 +11466,7 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   "originSnapOffset": null,
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",
@@ -11197,6 +11533,63 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   },
   "contextMenu": {
     "items": [
+      {
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M7.5 10.833 4.167 7.5 7.5 4.167M4.167 7.5h9.166a3.333 3.333 0 0 1 0 6.667H12.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.undo",
+            "name": "undo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
+              fill="none"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              viewBox="0 0 20 20"
+            >
+              <path
+                d="M12.5 10.833 15.833 7.5 12.5 4.167M15.833 7.5H6.667a3.333 3.333 0 1 0 0 6.667H7.5"
+                strokeWidth="1.25"
+              />
+            </svg>,
+            "keyTest": [Function],
+            "label": "buttons.redo",
+            "name": "redo",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "history",
+            },
+            "viewMode": false,
+          },
+        ],
+        "row": "history",
+      },
       "separator",
       {
         "icon": <svg
@@ -11308,6 +11701,24 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
         "predicate": [Function],
         "trackEvent": {
           "category": "element",
+        },
+      },
+      {
+        "label": "labels.pinFrame",
+        "name": "pinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
+        },
+      },
+      {
+        "label": "labels.unpinFrame",
+        "name": "unpinFrame",
+        "perform": [Function],
+        "predicate": [Function],
+        "trackEvent": {
+          "category": "canvas",
         },
       },
       "separator",
@@ -12069,202 +12480,207 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
       },
       "separator",
       {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+        "actions": [
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendBackward",
-        "name": "sendBackward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendToBack",
+            "name": "sendToBack",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 5l0 14"
-            />
-            <path
-              d="M16 9l-4 -4"
-            />
-            <path
-              d="M8 9l4 -4"
-            />
-          </g>
-        </svg>,
-        "keyPriority": 40,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.bringForward",
-        "name": "bringForward",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          style={
-            {
-              "transform": "rotate(180deg)",
-            }
-          }
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              style={
+                {
+                  "transform": "rotate(180deg)",
+                }
+              }
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move down",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.sendBackward",
+            "name": "sendBackward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move down",
-          "zindex",
-          "layer",
-        ],
-        "label": "labels.sendToBack",
-        "name": "sendToBack",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
-      },
-      {
-        "icon": <svg
-          aria-hidden="true"
-          className=""
-          fill="none"
-          focusable="false"
-          role="img"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          viewBox="0 0 24 24"
-        >
-          <g
-            strokeWidth={"1.50000"}
-          >
-            <path
-              d="M0 0h24v24H0z"
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 5l0 14"
+                />
+                <path
+                  d="M16 9l-4 -4"
+                />
+                <path
+                  d="M8 9l4 -4"
+                />
+              </g>
+            </svg>,
+            "keyPriority": 40,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringForward",
+            "name": "bringForward",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
+          {
+            "icon": <svg
+              aria-hidden="true"
+              className=""
               fill="none"
-              stroke="none"
-            />
-            <path
-              d="M12 10l0 10"
-            />
-            <path
-              d="M12 10l4 4"
-            />
-            <path
-              d="M12 10l-4 4"
-            />
-            <path
-              d="M4 4l16 0"
-            />
-          </g>
-        </svg>,
-        "keyTest": [Function],
-        "keywords": [
-          "move up",
-          "zindex",
-          "layer",
+              focusable="false"
+              role="img"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <g
+                strokeWidth={"1.50000"}
+              >
+                <path
+                  d="M0 0h24v24H0z"
+                  fill="none"
+                  stroke="none"
+                />
+                <path
+                  d="M12 10l0 10"
+                />
+                <path
+                  d="M12 10l4 4"
+                />
+                <path
+                  d="M12 10l-4 4"
+                />
+                <path
+                  d="M4 4l16 0"
+                />
+              </g>
+            </svg>,
+            "keyTest": [Function],
+            "keywords": [
+              "move up",
+              "zindex",
+              "layer",
+            ],
+            "label": "labels.bringToFront",
+            "name": "bringToFront",
+            "perform": [Function],
+            "trackEvent": {
+              "category": "element",
+            },
+          },
         ],
-        "label": "labels.bringToFront",
-        "name": "bringToFront",
-        "perform": [Function],
-        "trackEvent": {
-          "category": "element",
-        },
+        "row": "zIndex",
       },
       "separator",
       {
@@ -12584,6 +13000,7 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   },
   "penDetected": false,
   "penMode": false,
+  "pinnedFrames": {},
   "preferredSelectionTool": {
     "initialized": true,
     "type": "selection",

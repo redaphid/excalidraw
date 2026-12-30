@@ -359,6 +359,11 @@ const resolveAnimation = (
   };
 };
 
+/** The viewer asked their system for less motion: programmatic camera
+ * moves cut straight to their destination instead of gliding or flying. */
+const prefersReducedMotion = (win: Window) =>
+  !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
 /** Moves the viewport along `animation` over its duration, driving the
  * transition through the shared AnimationController so it doesn't slow down
  * other processes. */
@@ -807,12 +812,9 @@ export class AppViewport {
       scrollY: this.app.state.scrollY,
       zoom: this.app.state.zoom,
     };
-    const viewportAnimation = resolveAnimation(
-      animation,
-      from,
-      viewportUpdate,
-      this.app.state,
-    );
+    const viewportAnimation = prefersReducedMotion(this.app.ownerWindow)
+      ? null
+      : resolveAnimation(animation, from, viewportUpdate, this.app.state);
 
     // A new programmatic navigation supersedes the previous one and starts
     // from whatever viewport its last rendered frame reached.

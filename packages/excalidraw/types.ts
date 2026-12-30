@@ -59,8 +59,10 @@ import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
+import type { HostInsets } from "./components/RadialPalette/hostChrome";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
+import type { FramePins } from "./pinnedFrames";
 import type { ImportedDataState } from "./data/types";
 import type { SetViewportOptions } from "./viewport";
 import type { MidiBinding, MidiEncoding, MidiTargetId } from "./midi";
@@ -68,6 +70,25 @@ import type { MidiBinding, MidiEncoding, MidiTargetId } from "./midi";
 import type { isOverScrollBars } from "./scene/scrollbars";
 import type React from "react";
 import type { JSX } from "react";
+
+/**
+ * An action of the host's own on the radial palette: on the open ring's rim,
+ * beside the edge dial, on the dial's spin and in its trace fan.
+ */
+export type RadialDockHost = Readonly<{
+  id: string;
+  /** its name, read out and shown as a tooltip and in the fans */
+  label: string;
+  glyph: React.ReactNode;
+  /** the action's mode is on: shown pressed, and left (`leave`) when the
+   * palette picks a tool or pen */
+  on: boolean;
+  /** while on, the dial glows to show the mode */
+  glows?: boolean;
+  act: () => void;
+  /** turns the mode off as the palette picks a tool or pen */
+  leave?: () => void;
+}>;
 
 /** a pen of the host's own on the radial palette's pens ring, drawn after
  * the presets and before the eraser */
@@ -82,6 +103,18 @@ export type RadialHostPen = {
   /** called while it is active when another pen, the eraser or a tool is
    * picked on the ring, since only one pen is in use at a time */
   onLeave?: () => void;
+};
+
+/** a suggestion of the host's in one of the radial palette's slots, round
+ * the outside of the ring: a widget, a template, a shape it uses often */
+export type RadialHostSlot = {
+  id: string;
+  label: string;
+  icon: JSX.Element;
+  /** called when picked, in client coordinates: with the ring's center for
+   * a tap or a key, or where it was let go when dragged out of its slot. The
+   * ring then closes. */
+  onPick: (at: { x: number; y: number }) => void;
 };
 
 export type { App };
@@ -624,6 +657,10 @@ export interface AppState {
   /** user-customized font-picker top picks (pinned via drag & drop from the
    * font picker popup). `null` means no customization (defaults are used) */
   fontTopPicks: readonly FontFamilyValues[] | null;
+  /** frames this viewer pinned to the screen (#240), by frame id: each keeps
+   * its screen place and size while the board pans and zooms. View state:
+   * never exported or sent to collaborators. */
+  pinnedFrames: FramePins;
 }
 
 export type SearchMatch = {
@@ -931,10 +968,34 @@ export interface ExcalidrawProps {
    */
   css?: string;
   /**
-   * The host's pens for the radial palette, the editor's only control
-   * surface. The palette always renders.
+   * The radial palette, the editor's only control surface: a small puck that
+   * opens into a ring of shapes, pens, colors, pen size and opacity. `,`, a
+   * finger held still, or a pen's barrel button also open it, at the pointer;
+   * the long press replaces the touch context menu, which the palette's hub
+   * opens. The palette always renders. `pens` join the pens ring; `slots` is
+   * asked each time the ring opens for the suggestions to show round it, of
+   * which the first `MAX_SLOTS` show.
+   *
+   * `dock` lets the puck be dragged to an edge of the editor, where it
+   * becomes a dial: a tap opens the ring at the editor's middle, a swipe
+   * along the edge spins through the tools, a drag inward or a hold traces
+   * out a fan from the nearest corner, and the dotted grip beside it pulls
+   * it back off the edge. Where it sits is kept across reloads.
+   * `dock.hosts` are actions shown on the open ring's rim and beside the
+   * dial; `dock.insets` keeps the dial, its fans and the ring clear of the
+   * host's own controls along each edge.
    */
-  radialPalette?: { pens?: readonly RadialHostPen[] };
+  radialPalette?: {
+    dock?:
+      | boolean
+      | {
+          hosts?: readonly RadialDockHost[];
+          /** Space reserved at each editor edge in CSS pixels, including any safe area. */
+          insets?: Partial<HostInsets>;
+        };
+    pens?: readonly RadialHostPen[];
+    slots?: () => readonly RadialHostSlot[];
+  };
   onPointerUpdate?: (payload: {
     pointer: { x: number; y: number; tool: "pointer" | "laser" };
     button: "down" | "up";
@@ -1544,6 +1605,17 @@ export interface ExcalidrawImperativeAPI {
   setElementRenderOverrides: InstanceType<
     typeof App
   >["setElementRenderOverrides"];
+  /**
+   * For a host that covers the canvas with a view of its own, e.g. while a
+   * gesture moves the camera. While held, the static canvas keeps what it
+   * last painted and skips every repaint, so the scene is never painted
+   * unseen; letting go repaints it once if anything changed meanwhile,
+   * before returning, so the host can uncover it at once. Let go from an
+   * event, a timer or a microtask: inside a React render or effect, React
+   * cannot paint until it finishes, and warns.
+   * The interactive canvas is unaffected.
+   */
+  holdStaticCanvas: InstanceType<typeof App>["holdStaticCanvas"];
   registerAction: (action: Action) => void;
   /**
    * Lays out the given elements (the whole scene when none are given) with

@@ -70,6 +70,7 @@ A file a designer exported, without this profile, still makes a theme. A missing
 - **Sticky notes**: the `color.note` papers (else the washes), each paled toward the canvas until the note ink reaches 4.5:1 on it as displayed, with a warning on `color.note.<name>`. The ink is checked against its papers only, never the canvas, so white type on black cards works on a white board; when the canvas fails the ink too, a paper moves away from the ink instead. Papers moved more than 15% also warn on `color.noteInk`, so a theme whose notes all faded into the canvas says so. Picks are the papers padded with washes to five. Note stroke picks are the note ink, then the same four line colors as the stroke picks. The shadow and edge are canvas chrome (`--canvas-sticky-note-shadow`, `--canvas-sticky-note-edge`), painted unfiltered in dark mode.
 - **Dark themes**: every element color is stored as `removeDarkModeFilter(color)`, so dark mode displays it as written, and contrast is checked on the displayed round trip.
 - **Popovers**: always the opaque panel color.
+- **Palette controls**: `--control-*` roles: the accent legible on the panel, the selected tool filled with it and deepened until the panel-colored icon reads at 4.5:1, a raised fill and lit edge (no highlight under a hard shadow or bold border), and marks in the first three line colors. `docs/theming.md` lists them.
 
 ## Warnings
 

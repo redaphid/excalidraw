@@ -33,6 +33,16 @@ const save = debounce(saveScene, 300);
 window.addEventListener("pagehide", save.flush);
 
 const params = new URLSearchParams(window.location.search);
+
+/** `?slots=N`: N demo suggestions round the radial palette, for the e2e */
+const DEMO_SLOTS = params.has("slots")
+  ? Array.from({ length: Number(params.get("slots")) || 0 }, (_, index) => ({
+      id: `demo-${index}`,
+      label: `Demo ${index}`,
+      icon: <span>{index}</span>,
+      onPick: () => console.info("slot picked", index),
+    }))
+  : null;
 const showSwitcher = params.get("switcher") !== "0";
 
 const setThemeParam = (id: string | null) => {
@@ -110,6 +120,28 @@ const Playground = () => {
                 }}
               />
             )
+          : undefined
+      }
+      radialPalette={
+        DEMO_SLOTS
+          ? { slots: () => DEMO_SLOTS }
+          : params.get("dock") === "1"
+          ? {
+              // `?dock=1`: the puck docks on an edge as a dial; each `&host`
+              // adds a demo action, `&header` keeps 72px clear at the top
+              dock: params.has("host")
+                ? {
+                    insets: params.has("header") ? { top: 72 } : undefined,
+                    hosts: params.getAll("host").map((_, i) => ({
+                      id: i ? `demo-${i}` : "demo",
+                      label: i ? `Demo action ${i + 1}` : "Demo action",
+                      glyph: <span>✦</span>,
+                      on: false,
+                      act: () => console.info("host picked"),
+                    })),
+                  }
+                : true,
+            }
           : undefined
       }
       midi={params.get("midi") !== "0"}

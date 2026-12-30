@@ -239,6 +239,7 @@ import {
   bindOrUnbindBindingElement,
   mutateElement,
   getElementBounds,
+  getBoundsOfAppendedPoints,
   doBoundsIntersect,
   isPointInElement,
   getSnapOutlineMidPoint,
@@ -331,8 +332,10 @@ import { actionPaste } from "../actions/actionClipboard";
 import { actionCopyElementLink } from "../actions/actionElementLink";
 import { actionUnlockAllElements } from "../actions/actionElementLock";
 import {
+  actionPinFrame,
   actionRemoveAllElementsFromFrame,
   actionSelectAllElementsInFrame,
+  actionUnpinFrame,
   actionWrapSelectionInFrame,
 } from "../actions/actionFrame";
 import { createRedoAction, createUndoAction } from "../actions/actionHistory";
@@ -372,6 +375,7 @@ import Library, { distributeLibraryItemsOnSquareGrid } from "../data/library";
 import { restoreAppState, restoreElements } from "../data/restore";
 import { EMPTY_CSS_THEME, readCssTheme, themeDrawsGrid } from "../cssTheme";
 import { loadBackdrop } from "../renderer/backdrop";
+import { forgetContextCaches } from "../renderer/contextCaches";
 import { getFrameStyle } from "../frameStyle";
 import { getCenter, getDistance } from "../gesture";
 import {
@@ -451,6 +455,7 @@ import ConvertElementTypePopup, {
 } from "./ConvertElementTypePopup";
 
 import { activeConfirmDialogAtom } from "./ActiveConfirmDialog";
+import { PinnedFrames } from "./PinnedFrames";
 import { AppArrowText } from "./App.arrowText";
 import { AppClipboard } from "./App.clipboard";
 import { AppText } from "./App.text";
@@ -465,6 +470,7 @@ import { AppFlowchart } from "./App.flowchart";
 import { AppFrameNavigation } from "./App.frameNavigation";
 import { AppMidi } from "./App.midi";
 import { AppPan } from "./App.pan";
+import { TwoFingerDoubleTap } from "./App.twoFingerTap";
 import { AppRadialPaletteGestures } from "./App.radialPalette";
 
 import { RadialPaletteController } from "./RadialPalette/radialPaletteController";
@@ -484,12 +490,13 @@ import { isSidebarDockedAtom } from "./Sidebar/Sidebar";
 import { hideTooltip } from "./Tooltip";
 import { StaticCanvas, InteractiveCanvas } from "./canvases";
 import NewElementCanvas from "./canvases/NewElementCanvas";
-import { isPointHittingLink } from "./hyperlink/helpers";
+import { linkHitDistance } from "./hyperlink/helpers";
 import { CursorHint, CursorHints } from "./CursorHint";
 import { MagicIcon, copyIcon, fullscreenIcon } from "./icons";
 import { AppStateObserver, type OnStateChange } from "./AppStateObserver";
 
 import { findShapeByKey, TOGGLE_TOOLS } from "./Tools";
+import { isEquipped, restingTool } from "./RadialPalette/equipped";
 
 import UnlockPopup from "./UnlockPopup";
 
@@ -786,6 +793,9 @@ class App extends React.Component<AppProps, AppState> {
     isGestureActive: () => gesture.pointers.size >= 2 || this.pan.isActive(),
   });
   public wheel: AppWheel = new AppWheel(this);
+  private twoFingerDoubleTap = new TwoFingerDoubleTap();
+  /** the undo stack's depth when a possible double two-finger tap began */
+  private twoFingerDoubleTapHistoryDepth = 0;
 
   bindModeHandler: ReturnType<typeof setTimeout> | null = null;
 
@@ -856,6 +866,7 @@ class App extends React.Component<AppProps, AppState> {
   /** offsets of `elementRenderOverrides`; keeps its identity while they don't change */
   private elementRenderOffsets: ElementRenderOffsets = new Map();
   private renderOverridesUpdatePending = false;
+  private staticCanvasHeld = false;
 
   private getRenderOverrideConfig = () => ({
     elementRenderOverrides: this.elementRenderOverrides,
@@ -891,6 +902,7 @@ class App extends React.Component<AppProps, AppState> {
       setViewport: this.viewport.setViewport,
       getViewportOffsets: this.viewport.getOffsets,
       setElementRenderOverrides: this.setElementRenderOverrides,
+      holdStaticCanvas: this.holdStaticCanvas,
       getSceneElements: this.getSceneElements,
       getAppState: () => this.state,
       getFiles: () => this.files,
@@ -2833,6 +2845,7 @@ class App extends React.Component<AppProps, AppState> {
                             }
                             scale={this.ownerWindow.devicePixelRatio}
                             appState={this.state}
+                            held={this.staticCanvasHeld}
                             renderConfig={{
                               imageCache: this.imageCache,
                               isExporting: false,
@@ -2935,6 +2948,17 @@ class App extends React.Component<AppProps, AppState> {
                               />
                             )}
                           {this.renderFrameNames()}
+                          <PinnedFrames
+                            pins={this.state.pinnedFrames}
+                            elements={this.scene.getElementsIncludingDeleted()}
+                            files={this.files}
+                            editor={{
+                              width: this.state.width,
+                              height: this.state.height,
+                            }}
+                            viewBackgroundColor={this.state.viewBackgroundColor}
+                            theme={this.state.theme}
+                          />
                           {this.isDefaultUIEnabled() &&
                             this.state.activeLockedId && (
                               <UnlockPopup
@@ -4265,6 +4289,18 @@ class App extends React.Component<AppProps, AppState> {
           passive: false,
         },
       ), // #3553
+      // a touch can lift off the canvas (the frame-name label captures the
+      // touches it receives), so its lift is heard on the whole document,
+      // ahead of every other handler
+      addEventListener(this.ownerDocument, EVENT.POINTER_UP, this.onTouchLift, {
+        capture: true,
+      }),
+      addEventListener(
+        this.ownerDocument,
+        EVENT.POINTER_CANCEL,
+        this.onTouchLift,
+        { capture: true },
+      ),
       // rerender text elements on font load to fix #637 && #1553
       addEventListener(
         this.ownerDocument.fonts,
@@ -4280,11 +4316,25 @@ class App extends React.Component<AppProps, AppState> {
         EVENT.FOCUS,
         () => {
           this.maybeCleanupAfterMissingPointerUp(null);
-          // browsers (chrome?) tend to free up memory a lot, which results
-          // in canvas context being cleared. Thus re-render on focus.
-          this.triggerRender(true);
         },
         { passive: false },
+      ),
+      // a hidden page's canvases may be cleared (#8035); focus alone moves
+      // often in some shells, and each forced repaint redraws everything
+      addEventListener(this.ownerDocument, EVENT.VISIBILITY_CHANGE, () => {
+        if (this.ownerDocument.visibilityState === "visible") {
+          this.triggerRender(true);
+        }
+      }),
+      addEventListener(
+        this.canvas,
+        "contextrestored",
+        this.onCanvasContextRestored,
+      ),
+      addEventListener(
+        this.separateBackgroundCanvas,
+        "contextrestored",
+        this.onCanvasContextRestored,
       ),
     );
 
@@ -5319,6 +5369,20 @@ class App extends React.Component<AppProps, AppState> {
     this.forceUpdate();
   };
 
+  /**
+   * see {@link ExcalidrawImperativeAPI.holdStaticCanvas} for details
+   */
+  public holdStaticCanvas = (held: boolean) => {
+    if (this.unmounted || held === this.staticCanvasHeld) {
+      return;
+    }
+    this.staticCanvasHeld = held;
+    if (!held) {
+      // the host uncovers the canvas as soon as this returns
+      flushSync(() => this.forceUpdate());
+    }
+  };
+
   public applyDeltas = (
     deltas: StoreDelta[],
     options?: ApplyToOptions,
@@ -5697,6 +5761,24 @@ ${css}
         !this.state.selectedElementsAreBeingDragged
       ) {
         const shape = findShapeByKey(event.key, this, event.shiftKey);
+
+        // `x` puts an equipped tool down and picks up the one this device
+        // rests on, the hand on a phone or tablet and the pointer elsewhere
+        // (#305); with nothing equipped it is still freedraw's second key; in
+        // view mode too, where the laser is the one tool to put down
+        const resting = restingTool(
+          this.editorInterface,
+          this.state.viewModeEnabled,
+        );
+        if (
+          !event.shiftKey &&
+          event.key === KEYS.X &&
+          isEquipped(this.state.activeTool.type, resting)
+        ) {
+          this.setActiveTool({ type: resting });
+          event.stopPropagation();
+          return;
+        }
 
         if (this.state.viewModeEnabled && !oneOf(shape, ["laser", "hand"])) {
           return;
@@ -6908,30 +6990,41 @@ ${css}
     }
 
     const elements = this.scene.getNonDeletedElements();
-    let hitElementIndex = -1;
+    const elementsMap = this.scene.getNonDeletedElementsMap();
+    const point = pointFrom<GlobalPoint>(scenePointer.x, scenePointer.y);
+    // On an element's body only a badge's disc takes the tap; that element
+    // keeps the rest. A frame is see-through.
+    const onABody =
+      !!hitElementMightBeLocked && !isFrameLikeElement(hitElementMightBeLocked);
+    // Badges of neighbouring elements can overlap: the nearest one wins, so a
+    // finger a little off one badge never lands on the next one's link.
+    let nearest: NonDeletedExcalidrawElement | undefined;
+    let nearestDistance = Infinity;
 
     for (let index = elements.length - 1; index >= 0; index--) {
       const element = elements[index];
-      if (
-        hitElementMightBeLocked &&
-        element.id === hitElementMightBeLocked.id
-      ) {
-        hitElementIndex = index;
+      const distance = linkHitDistance(
+        element,
+        elementsMap,
+        this.state,
+        point,
+        this.editorInterface.formFactor === "phone",
+        onABody,
+      );
+      if (distance < nearestDistance) {
+        nearest = element;
+        nearestDistance = distance;
       }
+      // Nothing under the element the pointer is on can take its tap, but a
+      // frame is see-through: a badge on its border is still its child's.
       if (
-        element.link &&
-        index >= hitElementIndex &&
-        isPointHittingLink(
-          element,
-          this.scene.getNonDeletedElementsMap(),
-          this.state,
-          pointFrom(scenePointer.x, scenePointer.y),
-          this.editorInterface.formFactor === "phone",
-        )
+        hitElementMightBeLocked?.id === element.id &&
+        !isFrameLikeElement(element)
       ) {
-        return element;
+        break;
       }
     }
+    return nearest;
   };
 
   private handleElementLinkClick = (
@@ -6950,29 +7043,17 @@ ${css}
     if (!this.hitLinkElement || draggedDistance > DRAGGING_THRESHOLD) {
       return;
     }
-    const lastPointerDownCoords = viewportCoordsToSceneCoords(
-      this.lastPointerDownEvent!,
-      this.state,
-    );
-    const elementsMap = this.scene.getNonDeletedElementsMap();
-    const lastPointerDownHittingLinkIcon = isPointHittingLink(
-      this.hitLinkElement,
-      elementsMap,
-      this.state,
-      pointFrom(lastPointerDownCoords.x, lastPointerDownCoords.y),
-      this.editorInterface.formFactor === "phone",
-    );
-    const lastPointerUpCoords = viewportCoordsToSceneCoords(
-      this.lastPointerUpEvent!,
-      this.state,
-    );
-    const lastPointerUpHittingLinkIcon = isPointHittingLink(
-      this.hitLinkElement,
-      elementsMap,
-      this.state,
-      pointFrom(lastPointerUpCoords.x, lastPointerUpCoords.y),
-      this.editorInterface.formFactor === "phone",
-    );
+    const isLinkAt = (event: { clientX: number; clientY: number }) => {
+      const { x, y } = viewportCoordsToSceneCoords(event, this.state);
+      return (
+        this.getElementLinkAtPosition(
+          { x, y },
+          this.getElementAtPosition(x, y, { includeLockedElements: true }),
+        )?.id === this.hitLinkElement?.id
+      );
+    };
+    const lastPointerDownHittingLinkIcon = isLinkAt(this.lastPointerDownEvent!);
+    const lastPointerUpHittingLinkIcon = isLinkAt(this.lastPointerUpEvent!);
     if (lastPointerDownHittingLinkIcon && lastPointerUpHittingLinkIcon) {
       hideHyperlinkToolip();
       let url = this.hitLinkElement.link;
@@ -7290,6 +7371,13 @@ ${css}
   private handleCanvasPointerMove = (
     event: React.PointerEvent<HTMLCanvasElement>,
   ) => {
+    if (event.pointerType === "touch") {
+      this.twoFingerDoubleTap.move(
+        event.pointerId,
+        event.clientX,
+        event.clientY,
+      );
+    }
     this.radialPaletteGestures.onPointerMove(event.nativeEvent);
     if (!this.isInteractionEnabled()) {
       if (this.isToolSupported(this.state.activeTool.type)) {
@@ -8012,9 +8100,44 @@ ${css}
     }
   }
 
+  /**
+   * A mouse press focuses the editor through the browser's own mousedown;
+   * a finger that draws never gets that mousedown, so focus stays on
+   * `<body>` and a hardware keyboard's Ctrl+Z misses the editor (#310).
+   * Leaves focus alone when it is already inside the editor (e.g. the text
+   * editor) or the press lands on an editable field, so no soft keyboard
+   * opens and no text editor loses its caret.
+   */
+  private focusContainerOnTouch = (event: React.PointerEvent<HTMLElement>) => {
+    const container = this.excalidrawContainerRef.current;
+    const activeElement = this.ownerDocument.activeElement;
+    if (
+      !container ||
+      (activeElement && container.contains(activeElement)) ||
+      isWritableElement(event.target)
+    ) {
+      return;
+    }
+    container.focus({ preventScroll: true });
+  };
+
   private handleCanvasPointerDown = (
     event: React.PointerEvent<HTMLElement>,
   ) => {
+    if (event.pointerType === "touch") {
+      this.focusContainerOnTouch(event);
+    }
+    if (
+      event.pointerType === "touch" &&
+      this.twoFingerDoubleTap.down(
+        event.pointerId,
+        event.clientX,
+        event.clientY,
+        event.timeStamp,
+      )
+    ) {
+      this.twoFingerDoubleTapHistoryDepth = this.history.undoStack.length;
+    }
     if (this.button.handlePointerDown(event)) {
       return;
     }
@@ -8531,6 +8654,27 @@ ${css}
       pointerDownState.eventListeners.onUp = onPointerUp;
       pointerDownState.eventListeners.onKeyUp = onKeyUp;
       pointerDownState.eventListeners.onKeyDown = onKeyDown;
+    }
+  };
+
+  private onTouchLift = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") {
+      return;
+    }
+    if (event.type === EVENT.POINTER_CANCEL) {
+      this.twoFingerDoubleTap.cancel(event.pointerId);
+      return;
+    }
+    if (
+      this.twoFingerDoubleTap.up(event.pointerId, event.timeStamp) &&
+      !this.state.viewModeEnabled
+    ) {
+      // the fingers of the taps landed as clicks first, and a click on the
+      // canvas changes the selection: undo what came before the gesture
+      this.history.dropAppStateEntriesSince(
+        this.twoFingerDoubleTapHistoryDepth,
+      );
+      this.actionManager.executeAction(this.actionManager.actions.undo, "ui");
     }
   };
 
@@ -10754,12 +10898,21 @@ ${css}
             const pressures = newElement.simulatePressure
               ? newElement.pressures
               : [...newElement.pressures, event.pressure];
+            const nextPoints = [...points, pointFrom<LocalPoint>(dx, dy)];
+            // extends the last move's bounds by the one new point instead of
+            // rescanning the whole stroke
+            const [minX, minY, maxX, maxY] = getBoundsOfAppendedPoints(
+              points,
+              nextPoints,
+            );
 
             this.scene.mutateElement(
               newElement,
               {
-                points: [...points, pointFrom<LocalPoint>(dx, dy)],
+                points: nextPoints,
                 pressures,
+                width: maxX - minX,
+                height: maxY - minY,
               },
               {
                 informMutation: false,
@@ -12535,6 +12688,10 @@ ${css}
       );
       this.interactiveCanvas.addEventListener(EVENT.TOUCH_END, this.onTouchEnd);
       // -----------------------------------------------------------------------
+      this.interactiveCanvas.addEventListener(
+        "contextrestored",
+        this.onCanvasContextRestored,
+      );
     } else {
       this.interactiveCanvas?.removeEventListener(
         EVENT.TOUCH_START,
@@ -12544,7 +12701,17 @@ ${css}
         EVENT.TOUCH_END,
         this.onTouchEnd,
       );
+      this.interactiveCanvas?.removeEventListener(
+        "contextrestored",
+        this.onCanvasContextRestored,
+      );
     }
+  };
+
+  /** a lost context comes back blank, and so do the canvases cached from it */
+  private onCanvasContextRestored = () => {
+    forgetContextCaches(this.scene.getElementsIncludingDeleted());
+    this.triggerRender(true);
   };
 
   public insertImages = async (
@@ -12931,6 +13098,9 @@ ${css}
       container.getBoundingClientRect();
     const left = pointer.clientX - offsetLeft;
     const top = pointer.clientY - offsetTop;
+
+    // one menu at a time: the context menu takes the place of the ring
+    this.radialPalette.close();
 
     trackEvent("contextMenu", "openContextMenu", type);
 
@@ -13397,15 +13567,30 @@ ${css}
       return [actionCopy, ...options];
     }
 
+    // one row of icons, so the menu of a selection still fits a phone
     const zIndexActions: ContextMenuItems = [
       CONTEXT_MENU_SEPARATOR,
-      actionSendBackward,
-      actionBringForward,
-      actionSendToBack,
-      actionBringToFront,
+      {
+        row: "zIndex",
+        actions: [
+          actionSendToBack,
+          actionSendBackward,
+          actionBringForward,
+          actionBringToFront,
+        ],
+      },
     ];
 
     return [
+      // the hub opens this menu while a shape is selected, and on a phone it
+      // is the only way to undo a change made to that shape
+      {
+        row: "history",
+        actions: [
+          this.actionManager.actions.undo,
+          this.actionManager.actions.redo,
+        ],
+      },
       CONTEXT_MENU_SEPARATOR,
       actionCut,
       actionCopy,
@@ -13414,6 +13599,8 @@ ${css}
       actionSelectAllElementsInFrame,
       actionRemoveAllElementsFromFrame,
       actionWrapSelectionInFrame,
+      actionPinFrame,
+      actionUnpinFrame,
       CONTEXT_MENU_SEPARATOR,
       actionToggleCropEditor,
       CONTEXT_MENU_SEPARATOR,

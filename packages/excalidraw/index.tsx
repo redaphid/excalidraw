@@ -587,6 +587,10 @@ export { setCustomTextMetricsProvider } from "@excalidraw/element";
 
 export { CommandPalette } from "./components/CommandPalette/CommandPalette";
 
+/** what the radial palette's x puts down, and what it leaves in hand (#305) */
+export { isEquipped, restingTool } from "./components/RadialPalette/equipped";
+export type { RestingTool } from "./components/RadialPalette/equipped";
+
 export {
   MIDI_TARGETS,
   MIDI_TARGET_IDS,
@@ -680,3 +684,18 @@ export type {
 } from "./renderer/frameOverlay";
 export { readCssTheme } from "./cssTheme";
 export type { CanvasTheme, CssTheme } from "./cssTheme";
+export {
+  FAN_DOCK_RADIUS,
+  FAN_GROUP_BAND,
+  FAN_ITEM_BAND,
+} from "./components/RadialPalette/cornerFan";
+export type {
+  FanCorner,
+  FanTarget,
+} from "./components/RadialPalette/cornerFan";
+export type {
+  RadialTraceAPI,
+  RadialTraceGroup,
+  RadialTraceItem,
+  RadialTraceOptions,
+} from "./components/RadialPalette/radialPaletteController";

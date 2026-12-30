@@ -337,6 +337,42 @@ const generate = (
     .slice(0, 5)
     .map(store);
 
+  // the palette's controls: the accent, the selected tool filled with it
+  // under an icon that reads at 4.5:1, a fill lit from above, and marks
+  // in the theme's own line colors
+  const controlAccent = legible(null, accent, panel, 3, "controls' accent");
+  // the icon takes the panel color, so moving the fill away from it serves
+  // both the icon and the fill's step out of the ring
+  const onSelected = panel;
+  const selected = legible(
+    null,
+    controlAccent,
+    onSelected,
+    4.5,
+    "the selected tool's icon",
+  );
+  const flat = surface.shadow === "hard" || surface.border === "bold";
+  const controls = {
+    "--control-accent": controlAccent,
+    "--control-selected": selected,
+    "--control-on-selected": onSelected,
+    "--control-surface-raised": mix(panel, "#ffffff", dark ? 0.1 : 0.55),
+    "--control-surface-hover": mix(hover, controlAccent, 0.08),
+    "--control-surface-active": mix(panel, controlAccent, dark ? 0.28 : 0.18),
+    "--control-ink-disabled": mix(ink, panel, 0.6),
+    "--control-highlight": flat
+      ? "transparent"
+      : rgba("#ffffff", dark ? 0.1 : 0.65),
+    "--control-lift": dark
+      ? "0 1px 3px rgba(0, 0, 0, 0.5)"
+      : `0 1px 2px ${rgba(ink, 0.2)}`,
+    "--control-glow": rgba(selected, 0.45),
+    "--control-mark-1": lineColors[0] ?? controlAccent,
+    "--control-mark-2": lineColors[1] ?? controlAccent,
+    "--control-mark-3": lineColors[2] ?? controlAccent,
+    "--control-note": papers[0].paper,
+  };
+
   const list = (entries: string[][]) =>
     entries.map((entry) => entry.join(" ")).join(",\n    ");
   const shadow =
@@ -487,6 +523,10 @@ ${tokens.description.replace(/(.{1,72})(\s|$)/g, " * $1\n").trimEnd()}
   --overlay-bg-color: ${rgba(canvas, 0.72)};
   --color-slider-track: ${border};
   --color-slider-thumb: ${primary};
+
+${Object.entries(controls)
+  .map(([name, value]) => `  ${name}: ${value};`)
+  .join("\n")}
 }
 
 :scope .HintViewer {

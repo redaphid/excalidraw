@@ -14,8 +14,8 @@
     padding: 0.5rem;
     border: none;
     border-radius: 50%;
-    background: var(--control-surface);
-    box-shadow: var(--control-shadow);
+    background: var(--control-fill);
+    box-shadow: var(--control-depth);
     color: var(--control-ink);
     cursor: pointer;
     pointer-events: all;
@@ -65,7 +65,7 @@
     &--moving {
       cursor: grabbing;
       transform: translate(-50%, -50%) scale(1.15);
-      box-shadow: var(--control-shadow), var(--control-shadow);
+      box-shadow: var(--control-depth), var(--control-shadow);
     }
 
     // tucked against a side: a dot that brings the puck back on a tap
@@ -81,8 +81,8 @@
         position: absolute;
         inset: 0.75rem;
         border-radius: 50%;
-        background: var(--control-surface);
-        box-shadow: var(--control-shadow);
+        background: var(--control-fill);
+        box-shadow: var(--control-depth);
       }
 
       svg {
@@ -90,8 +90,12 @@
       }
     }
 
+    // open: the ring's group, lit in the accent
     &[aria-expanded="true"] {
       background: var(--control-surface-active);
+      box-shadow: inset 0 0 0 var(--control-active-width) var(--control-accent),
+        var(--control-shadow);
+      color: var(--control-accent);
     }
 
     svg {
@@ -99,6 +103,81 @@
       width: 100%;
       height: 100%;
       overflow: visible;
+    }
+  }
+
+  // the equipped tool, on the palette's edge: a tap puts it down (#305)
+  .RadialPalette__equipped {
+    position: absolute;
+    z-index: var(--zIndex-ui-bottom);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    // the tool in hand, as the ring shows it selected
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0)
+      ),
+      var(--control-selected);
+    box-shadow: inset 0 1px 0 var(--control-highlight),
+      0 0 0 2px var(--control-surface), 0 3px 10px -2px var(--control-glow),
+      var(--control-shadow);
+    color: var(--control-on-selected);
+    cursor: pointer;
+    pointer-events: all;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--control-motion-duration)
+      var(--control-motion-easing);
+
+    &:hover {
+      background: var(--control-selected);
+    }
+  }
+
+  // on the open ring, over its disc and drawing
+  .RadialPalette .RadialPalette__equipped {
+    z-index: 1;
+  }
+
+  .RadialPalette__equipped-icon {
+    display: flex;
+    width: var(--control-icon-size, 1.25rem);
+    height: var(--control-icon-size, 1.25rem);
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  // the put-down mark, on the chip's shoulder
+  .RadialPalette__equipped-x {
+    position: absolute;
+    top: -0.125rem;
+    right: -0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--control-ink);
+    box-shadow: 0 0 0 1.5px var(--control-surface);
+    color: var(--control-surface);
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
     }
   }
 
@@ -148,7 +227,7 @@
     cursor: grabbing;
 
     .RadialPalette__disc {
-      box-shadow: var(--control-shadow), var(--control-shadow);
+      box-shadow: var(--control-depth), var(--control-shadow);
     }
 
     .RadialPalette__hub {
@@ -167,19 +246,78 @@
     }
   }
 
+  // the host's suggestions, outside the ring: a thumb wide at full size
+  .RadialPalette__slots {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .RadialPalette__slot {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    // a percentage padding would be of the ring's width, not the slot's
+    padding: 0;
+    border: var(--control-rule-width) solid var(--control-rule);
+    border-radius: 25%;
+    background: var(--control-fill);
+    box-shadow: var(--control-depth);
+    color: var(--control-ink);
+    cursor: grab;
+    pointer-events: all;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--control-motion-duration)
+      var(--control-motion-easing);
+
+    svg {
+      width: 70%;
+      height: 70%;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--control-surface-hover);
+      outline: none;
+    }
+
+    &:focus-visible {
+      border-color: var(--control-accent);
+    }
+
+    &--dragged {
+      cursor: grabbing;
+      z-index: 1;
+      background: var(--control-surface-active);
+      transition: none;
+    }
+  }
+
   .RadialPalette__disc {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--control-surface);
+    // a dome lit from above
+    background: radial-gradient(
+      140% 90% at 50% 0%,
+      var(--control-surface-raised),
+      var(--control-surface) 60%
+    );
     border: var(--control-rule-width) solid var(--control-rule);
-    box-shadow: var(--control-shadow);
+    box-shadow: var(--control-depth);
   }
 
   /* the corner a frame would have, a finger's size: dragged, it scales the
    * ring; it draws a frame's corner bracket on the side that faces out */
   .RadialPalette__scale {
     position: absolute;
+    // centred on the ring corner, as a frame handle is: its middle then
+    // sits past the colour hit paths and the slots, so the drag that scales
+    // the ring always starts on the handle
+    transform: translate(50%, 50%);
     right: 0;
     bottom: 0;
     width: 2.75rem;
@@ -211,6 +349,7 @@
   .RadialPalette__scale--left {
     right: auto;
     left: 0;
+    transform: translate(-50%, 50%);
     cursor: nesw-resize;
 
     &::after {
@@ -224,6 +363,7 @@
   .RadialPalette__scale--top {
     bottom: auto;
     top: 0;
+    transform: translate(50%, -50%);
     cursor: nesw-resize;
 
     &::after {
@@ -235,6 +375,7 @@
   }
 
   .RadialPalette__scale--left.RadialPalette__scale--top {
+    transform: translate(-50%, -50%);
     cursor: nwse-resize;
   }
 
@@ -280,19 +421,38 @@
 
   // the highlight a flick, a knob or the arrow keys move
   .RadialPalette__segment--highlight .RadialPalette__segment-bg {
-    fill: var(--control-surface-hover);
-    stroke: var(--control-accent);
-    stroke-width: var(--control-rule-width);
-  }
-
-  .RadialPalette__segment--active .RadialPalette__segment-bg {
     fill: var(--control-surface-active);
     stroke: var(--control-accent);
     stroke-width: var(--control-active-width);
   }
 
+  // the selected tool, pen or style: filled with the accent, lifted by its
+  // glow
+  .RadialPalette__segment--active .RadialPalette__segment-bg {
+    fill: var(--control-selected);
+    stroke: none;
+    filter: drop-shadow(0 2px 5px var(--control-glow));
+  }
+
+  .RadialPalette__segment--active .RadialPalette__icon {
+    color: var(--control-on-selected);
+  }
+
+  // a colour shows itself: the current one is ringed in the accent
+  .RadialPalette__segment--active[data-ring="colors"]
+    .RadialPalette__segment-bg {
+    fill: var(--control-surface-active);
+    stroke: var(--control-accent);
+    stroke-width: calc(var(--control-active-width) + 1px);
+    filter: none;
+  }
+
   .RadialPalette__segment--disabled {
     cursor: default;
+  }
+
+  .RadialPalette__segment--disabled .RadialPalette__icon {
+    color: var(--control-ink-disabled);
   }
 
   .RadialPalette__segment--disabled:hover .RadialPalette__segment-bg {
@@ -310,6 +470,10 @@
     fill: none;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .RadialPalette__hit {
+    fill: transparent;
   }
 
   .RadialPalette__swatch {
@@ -372,7 +536,8 @@
   }
 
   .RadialPalette__hub-bg {
-    fill: var(--control-surface);
+    fill: var(--control-surface-raised);
+    filter: drop-shadow(var(--control-lift));
     transition: fill var(--control-motion-duration) var(--control-motion-easing);
   }
 
@@ -380,4 +545,139 @@
   .RadialPalette__hub:focus-visible .RadialPalette__hub-bg {
     fill: var(--control-surface-hover);
   }
+}
+
+// the corner fan a host's dock holds open while a press traces it
+// (cornerFan.ts): the groups round the dock, then the open group's items
+.excalidraw {
+  .RadialFan {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-ui-context-menu);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: var(--control-font);
+    color: var(--control-ink);
+  }
+
+  .RadialFan__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .RadialFan__cell > path {
+    fill: var(--control-surface-raised);
+    stroke: var(--control-rule);
+    stroke-width: var(--control-rule-width);
+    transition: fill var(--control-motion-duration) var(--control-motion-easing);
+  }
+
+  .RadialFan__cell--open > path {
+    fill: var(--control-surface-active);
+  }
+
+  // the cell a lift would pick: the accent, as a selected tool
+  .RadialFan__cell--over {
+    color: var(--control-on-selected);
+
+    // the cell's own shape, not the paths of a host's glyph inside it
+    > path {
+      fill: var(--control-selected);
+      stroke: none;
+    }
+
+    .RadialFan__label {
+      fill: var(--control-on-selected);
+    }
+  }
+
+  // the group under the trace grows into its items
+  .RadialFan__items {
+    animation: RadialFan-grow var(--control-motion-duration)
+      var(--control-motion-easing);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  @keyframes RadialFan-grow {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .RadialFan__label {
+    fill: var(--control-text);
+    // a phone's thumb covers much of the fan: never below 11px to read
+    font-size: max(11px, var(--control-label-size));
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .RadialFan__swatch {
+    stroke: var(--control-rule);
+    stroke-width: var(--control-rule-width);
+  }
+
+  .RadialFan__trace {
+    stroke: var(--control-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+}
+
+// a host's action, on the open ring's rim or beside the edge dial: a
+// thumb's 44px target whatever the ring's scale
+.excalidraw .RadialPalette__host,
+.excalidraw .palette-dock__host {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--control-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transform: var(--host-flip, translateZ(0));
+
+  &[aria-pressed="true"] {
+    color: var(--control-accent);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    z-index: -1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--control-surface) 94%, transparent);
+    box-shadow: var(--control-lift);
+  }
+
+  .RadialPalette__equipped-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover::before,
+  &[aria-pressed="true"]::before {
+    background: var(--control-surface-active);
+    box-shadow: inset 0 0 0 1px var(--control-accent);
+  }
+}
+
+.excalidraw .RadialPalette .RadialPalette__host {
+  position: absolute;
+  z-index: 1;
 }

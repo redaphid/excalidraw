@@ -82,7 +82,12 @@ export const mutateElement = <TElement extends Mutable<ExcalidrawElement>>(
         options,
       ),
     };
-  } else if (typeof points !== "undefined") {
+  } else if (
+    typeof points !== "undefined" &&
+    // a caller that passes both already knows the size, as a freedraw move
+    // does, and the rescan would be overwritten by them anyway
+    (updates.width === undefined || updates.height === undefined)
+  ) {
     updates = { ...getSizeFromPoints(points), ...updates };
   }
 
