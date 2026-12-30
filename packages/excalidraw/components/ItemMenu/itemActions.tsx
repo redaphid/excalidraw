@@ -55,9 +55,6 @@ export type ItemMenuItem = Readonly<{
   danger?: boolean;
   /** runs once the menu has closed, the item still selected */
   onPick: () => void;
-  /** leaves the held item selected, for what the pick opens; without it, a
-   * drawing tool is left with nothing selected */
-  keepsSelection?: boolean;
 }>;
 
 /** the most buttons the menu holds: more would not fit round a finger */
@@ -187,7 +184,6 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
       id: "more",
       label: t("itemMenu.more"),
       icon: DotsHorizontalIcon,
-      keepsSelection: true,
       onPick: () =>
         app.openContextMenu({
           clientX: at.x,
@@ -202,7 +198,6 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
         id: "editText",
         label: t("itemMenu.editText"),
         icon: pencilIcon,
-        keepsSelection: true,
         onPick: () => {
           // as it is now: someone else may have changed it since the hold
           const textElement = app.scene.getNonDeletedElement(id);
@@ -220,19 +215,15 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
       offered(actionToggleLinearEditor)
         ? item("editPoints", actionToggleLinearEditor, {
             icon: lineEditorIcon,
-            keepsSelection: true,
           })
         : item("front", actionBringToFront),
     crop: () =>
       offered(actionToggleCropEditor)
-        ? item("crop", actionToggleCropEditor, {
-            keepsSelection: true,
-          })
+        ? item("crop", actionToggleCropEditor, {})
         : null,
     inside: () =>
       item("inside", actionSelectAllElementsInFrame, {
         icon: selectAllIcon,
-        keepsSelection: true,
       }),
     pin: () => {
       const action = [actionPinFrame, actionUnpinFrame].find(offered);

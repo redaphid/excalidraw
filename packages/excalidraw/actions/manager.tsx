@@ -66,9 +66,11 @@ export class ActionManager {
   ) {
     this.updater = (actionResult) => {
       if (isPromiseLike(actionResult)) {
-        actionResult.then((actionResult) => {
-          return updater(actionResult);
-        });
+        this.app.itemMenu.waitFor(
+          actionResult.then((actionResult) => {
+            return updater(actionResult);
+          }),
+        );
       } else {
         return updater(actionResult);
       }

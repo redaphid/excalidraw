@@ -262,6 +262,67 @@ for (const tool of ["freedraw", "rectangle", "eraser"]) {
   });
 }
 
+for (const tool of ["hand", "freedraw", "rectangle", "arrow", "eraser"]) {
+  test(`a tap away hands the ${tool} back, and leaves no mark`, async ({
+    page,
+    browserName,
+  }) => {
+    const { x, y } = middle(page);
+    await page.keyboard.press("l");
+    await page.mouse.move(x - 60, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => count(page)).toBe(1);
+    await setTool(page, tool);
+    const finger = await contact(page, browserName, "touch");
+    // clear of the full menu, which nearly fills a phone
+    const away = { x: 24, y: 40 };
+
+    const hold = async () => {
+      await finger.down(x + 20, y);
+      await page.waitForTimeout(700);
+      await finger.up(x + 20, y);
+      await expect(menu(page)).toBeVisible();
+    };
+    const tapAway = async () => {
+      await expect.poll(() => toolOut(page)).toBe("selection");
+      // a wysiwyg or a popover listens for presses only a moment later
+      await page.waitForTimeout(100);
+      await finger.down(away.x, away.y);
+      await page.waitForTimeout(80);
+      await finger.up(away.x, away.y);
+      await expect.poll(() => toolOut(page)).toBe(tool);
+      // nor does the end of the press take it away again
+      await page.waitForTimeout(150);
+      expect(await toolOut(page)).toBe(tool);
+      expect(await count(page)).toBe(1);
+    };
+
+    await hold();
+    await page.getByTestId("item-menu-editPoints").tap();
+    await tapAway();
+
+    await hold();
+    await page.getByTestId("item-menu-more").tap();
+    await tapAway();
+
+    await hold();
+    await page.getByTestId("item-menu-more").tap();
+    await page.getByTestId("hyperlink").tap();
+    await expect(
+      page.locator(".excalidraw-hyperlinkContainer-input"),
+    ).toBeVisible();
+    await tapAway();
+
+    await hold();
+    await page.getByTestId("item-menu-more").tap();
+    await page.getByTestId("openStyleRing").tap();
+    await expect(page.getByTestId("radial-palette")).toBeVisible();
+    await tapAway();
+  });
+}
+
 test("the tap that ends a text edit leaves no ink, and the pen is out again", async ({
   page,
   browserName,

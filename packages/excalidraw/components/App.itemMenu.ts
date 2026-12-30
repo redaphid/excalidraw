@@ -78,17 +78,17 @@ export type OpenItemMenu = Readonly<{
 export const isRestingTool = (type: AppState["activeTool"]["type"]) =>
   isSelectionLikeTool(type) || type === "hand";
 
-/** a pick is still at work on the item with the selection tool: it takes the
- * presses that any other tool would pan or draw with */
-const isEditing = (state: AppState) =>
-  !!(
-    state.editingTextElement ||
-    state.croppingElementId ||
-    state.selectedLinearElement?.isEditing
-  );
-
-const hasSelection = (state: AppState) =>
-  Object.keys(state.selectedElementIds).length > 0;
+/** the selection tool, on loan to what a menu opened. The tool that was out
+ * comes back when that is over */
+type Loan = Readonly<{
+  activeTool: AppState["activeTool"];
+  held: OpenItemMenu["held"];
+  /** pointers down since: the editor may yet change the tool as one lifts */
+  pressed: Set<number>;
+  /** actions that have yet to finish (a paste reads the clipboard first) */
+  running: Set<Promise<unknown>>;
+  release: () => void;
+}>;
 
 type Phase = Readonly<{ phase: "idle" }> | Waiting | OpenItemMenu;
 
@@ -104,10 +104,7 @@ export class AppItemMenu {
   private current: Phase = IDLE;
   private listeners = new Set<() => void>();
   private penSeenAt = -Infinity;
-  /** the tool that was out when the menu opened. The editor's actions fall
-   * back to the selection tool; this one comes back until the item is let go:
-   * nothing is selected, the canvas is pressed or a tool is picked */
-  private toolOut: AppState["activeTool"] | null = null;
+  private loan: Loan | null = null;
 
   constructor(
     private readonly app: App,
@@ -158,7 +155,6 @@ export class AppItemMenu {
   onPointerDown(event: PointerEvent) {
     // a second pointer: a pinch, a pan or a palm, never a hold
     this.close();
-    this.letGo();
     const { app } = this;
     const { state } = app;
     const { type } = state.activeTool;
@@ -224,7 +220,9 @@ export class AppItemMenu {
       return;
     }
     waiting.release();
-    const { pointerId, trail, activeTool, selection } = waiting;
+    const { pointerId, trail, selection } = waiting;
+    const activeTool = this.loan?.activeTool ?? waiting.activeTool;
+    this.endLoan();
     // still waiting while the press ends, or its last moves would pan
     this.dependencies.abandonPress(pointerId, activeTool);
     this.current = IDLE;
@@ -398,75 +396,170 @@ export class AppItemMenu {
   };
 
   /** after each editor update: someone else may have taken the held item
-   * away, or an action may have changed the tool */
+   * away, or what a menu opened may be over */
   onUpdate() {
     const menu = this.get();
     if (menu && !this.isHeld(menu)) {
       this.close();
     }
-    this.keepTool();
+    if (this.loan) {
+      // an entry of the full menu acts right after that has closed
+      this.app.ownerWindow.queueMicrotask(this.settle);
+    }
   }
 
-  private keepTool() {
-    const { toolOut, app } = this;
+  /** the editor unmounts */
+  destroy() {
+    this.endLoan();
+    this.end();
+  }
+
+  /** a tool was picked, which wins over the one to put back */
+  onToolPicked() {
+    this.endLoan();
+    this.end();
+  }
+
+  /** an action that finishes later, with the held item still selected */
+  waitFor(action: Promise<unknown>) {
+    const { loan } = this;
+    if (loan) {
+      loan.running.add(action);
+      const done = () => {
+        loan.running.delete(action);
+        this.settle();
+      };
+      action.then(done, done);
+    }
+  }
+
+  /** what a menu opened still needs the selection tool */
+  private isAtWork({ activeTool, held, running }: Loan) {
+    const { app } = this;
     const { state } = app;
-    const { activeTool } = state;
-    if (
-      !toolOut ||
-      this.isOpen() ||
-      state.contextMenu ||
-      state.cursorButton === "down"
-    ) {
+    if (running.size || state.editingTextElement) {
+      return true;
+    }
+    const selected = app.scene.getSelectedElements(state);
+    return (
+      selected.length > 0 &&
+      !!(
+        state.contextMenu ||
+        state.croppingElementId ||
+        state.selectedLinearElement?.isEditing ||
+        (state.showHyperlinkPopup === "editor" && selected.length === 1) ||
+        app.radialPalette.session ||
+        // the editor puts an eraser away while anything is selected
+        (activeTool.type === "eraser" && this.isInside(held))
+      )
+    );
+  }
+
+  /** what a held frame holds got selected in its place, to be worked on */
+  private isInside(held: Loan["held"]) {
+    return this.app.scene
+      .getSelectedElements(this.app.state)
+      .every(
+        ({ id, frameId }) => !!frameId && held.has(frameId) && !held.has(id),
+      );
+  }
+
+  private lend({ activeTool, held }: OpenItemMenu) {
+    this.endLoan();
+    const { app } = this;
+    const { ownerWindow } = app;
+    const pressed = new Set<number>();
+    const running = new Set<Promise<unknown>>();
+    const onLift = ({ pointerId }: PointerEvent) => {
+      // after the editor has handled the lift
+      ownerWindow.setTimeout(() => {
+        pressed.delete(pointerId);
+        this.settle();
+      });
+    };
+    const unwatch = this.watch({
+      [EVENT.POINTER_DOWN]: ({ pointerId }) => {
+        pressed.add(pointerId);
+        // moved on: a clipboard prompt may never be answered
+        running.clear();
+      },
+      [EVENT.POINTER_UP]: onLift,
+      [EVENT.POINTER_CANCEL]: onLift,
+    });
+    const unsubscribe = app.radialPalette.subscribe(this.settle);
+    this.loan = {
+      activeTool,
+      held,
+      pressed,
+      running,
+      release: () => {
+        unwatch();
+        unsubscribe();
+      },
+    };
+  }
+
+  private endLoan() {
+    this.loan?.release();
+    this.loan = null;
+  }
+
+  /** the one place that decides which tool is out after a menu: the selection
+   * tool while what it opened is at work, then the one that was out before */
+  private settle = () => {
+    const { loan, app } = this;
+    if (!loan || this.current.phase !== "idle") {
       return;
     }
-    if (isEditing(state)) {
-      if (!isSelectionLikeTool(activeTool.type)) {
+    const { state } = app;
+    if (this.isAtWork(loan)) {
+      if (!isSelectionLikeTool(state.activeTool.type)) {
         this.setTool(
           updateActiveTool(state, { type: state.preferredSelectionTool.type }),
         );
       }
       return;
     }
-    const isLetGo = !hasSelection(state);
-    if (isLetGo) {
-      this.toolOut = null;
+    if (loan.pressed.size) {
+      return;
     }
-    if (
-      isSelectionLikeTool(activeTool.type) &&
-      activeTool !== toolOut &&
-      // the editor puts an eraser away while anything is selected
-      (isLetGo || toolOut.type !== "eraser")
-    ) {
-      this.setTool(toolOut);
-    }
-  }
+    const isKept =
+      isRestingTool(loan.activeTool.type) || this.isInside(loan.held);
+    this.endLoan();
+    // applied now, before the editor's own way out of an edit whose element
+    // is gone, which would take the tool away again
+    flushSync(() => {
+      app.setState((state) => ({
+        // what someone else's delete left open, on nothing
+        contextMenu: null,
+        croppingElementId: null,
+        selectedLinearElement: state.selectedLinearElement?.isEditing
+          ? null
+          : state.selectedLinearElement,
+        showHyperlinkPopup:
+          state.showHyperlinkPopup === "editor"
+            ? false
+            : state.showHyperlinkPopup,
+      }));
+      if (!isKept) {
+        // left behind a tool that marks, it would take the next ink picked
+        app.setState({
+          selectedElementIds: {},
+          selectedGroupIds: {},
+          editingGroupId: null,
+          selectedLinearElement: null,
+          showHyperlinkPopup: false,
+        });
+      }
+      if (isSelectionLikeTool(state.activeTool.type)) {
+        this.setTool(loan.activeTool);
+      }
+    });
+  };
 
   private setTool(activeTool: AppState["activeTool"]) {
     this.app.setState({ activeTool });
     this.app.cursor.applyForTool(activeTool);
-  }
-
-  /** a press on the canvas, about to be handled: it is the next thing done
-   * with the tool that was out, unless it belongs to an edit or closes the
-   * full menu */
-  private letGo() {
-    const { toolOut, app } = this;
-    const { contextMenu } = app.state;
-    if (!toolOut || contextMenu || isEditing(app.state)) {
-      return;
-    }
-    this.toolOut = null;
-    if (toolOut.type === "eraser") {
-      flushSync(() => {
-        this.dropSelection();
-        this.setTool(toolOut);
-      });
-    }
-  }
-
-  /** a tool was picked: that one stays */
-  onToolPicked() {
-    this.toolOut = null;
   }
 
   private isHeld({ held }: OpenItemMenu) {
@@ -488,20 +581,18 @@ export class AppItemMenu {
       return;
     }
     this.end();
-    this.toolOut = menu.activeTool;
+    this.lend(menu);
     flushSync(() => item.onPick());
-    if (!item.keepsSelection && !isRestingTool(menu.activeTool.type)) {
-      this.dropSelection();
-    }
-    this.keepTool();
+    this.settle();
   }
 
   close = () => {
     const menu = this.get();
     this.end();
-    if (menu && !isRestingTool(menu.activeTool.type)) {
-      this.toolOut = menu.activeTool;
-      this.dropSelection();
+    if (menu) {
+      this.lend(menu);
+      // this may be an editor update, which cannot start another
+      this.app.ownerWindow.queueMicrotask(this.settle);
     }
   };
 
@@ -510,17 +601,6 @@ export class AppItemMenu {
       this.current.release();
       this.set(IDLE);
     }
-  }
-
-  /** a selection left behind a tool that marks would take the next ink
-   * picked */
-  private dropSelection() {
-    this.app.setState({
-      selectedElementIds: {},
-      selectedGroupIds: {},
-      editingGroupId: null,
-      selectedLinearElement: null,
-    });
   }
 
   /** listens on the window, in the capture phase: a host that takes the drag

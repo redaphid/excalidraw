@@ -285,7 +285,7 @@ const outcome = () => ({
   error: h.state.errorMessage,
 });
 
-describe("an entry of the full menu, opened from a held item", () => {
+describe("the menu of a held item", () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const json = await serializeAsClipboardJSON({
@@ -304,9 +304,10 @@ describe("an entry of the full menu, opened from a held item", () => {
     await settle();
   });
 
-  /** holds the item with a tool out, and picks an entry from More */
-  const pick = async (entry: string, type: ToolType) => {
-    const fixture = FIXTURES[ENTRIES[entry]];
+  /** holds the item with a tool out, and picks an entry from More, or More
+   * itself, or Edit text */
+  const pick = async (entry: string, type: ToolType, locked = true) => {
+    const fixture = FIXTURES[ENTRIES[entry] ?? "text"];
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     unmountComponent();
     await render(<Excalidraw radialPalette handleKeyboardGlobally />);
@@ -325,7 +326,7 @@ describe("an entry of the full menu, opened from a held item", () => {
         h.app.actionManager.executeAction(h.app.actionManager.actions.undo),
       );
     }
-    act(() => h.app.setActiveTool({ type, locked: true }));
+    act(() => h.app.setActiveTool({ type, locked }));
     const { activeTool } = h.state;
     if (fixture.selected) {
       const { selected } = fixture;
@@ -335,10 +336,20 @@ describe("an entry of the full menu, opened from a held item", () => {
     act(() => vi.advanceTimersByTime(LONG_PRESS_DELAY));
     touch("pointerUp", fixture.at);
     vi.useRealTimers();
-    const more = find("item-menu-more")!;
-    fireEvent.pointerDown(more, { pointerId: 5, pointerType: "touch" });
-    fireEvent.pointerUp(more, { pointerId: 5, pointerType: "touch" });
-    fireEvent.click(more, { detail: 1 });
+    const tap = (id: string) => {
+      const button = find(id)!;
+      fireEvent.pointerDown(button, { pointerId: 5, pointerType: "touch" });
+      fireEvent.pointerUp(button, { pointerId: 5, pointerType: "touch" });
+      fireEvent.click(button, { detail: 1 });
+    };
+    if (entry === "editText") {
+      tap("item-menu-editText");
+      return activeTool;
+    }
+    tap("item-menu-more");
+    if (entry === "more") {
+      return activeTool;
+    }
     const before = places();
     const found = find(entry)!;
     fireEvent.click(found.querySelector("button") ?? found);
@@ -350,83 +361,194 @@ describe("an entry of the full menu, opened from a held item", () => {
     return activeTool;
   };
 
-  const bySelect = new Map<string, ReturnType<typeof outcome>>();
+  describe("an entry of the full menu, opened from a held item", () => {
+    const bySelect = new Map<string, ReturnType<typeof outcome>>();
 
-  const TOOLS: ToolType[] = [
-    "selection",
-    "hand",
-    "freedraw",
-    "rectangle",
-    "eraser",
-  ];
-  const rows = Object.keys(ENTRIES).flatMap((entry) =>
-    TOOLS.filter(
-      (type) =>
-        // a selection puts the eraser away before the hold
-        (type !== "eraser" || !FIXTURES[ENTRIES[entry]].selected) &&
-        // with Select, selecting is a step of its own, the first one undone
-        (type !== "selection" || entry !== "undo"),
-    ).map((type) => [entry, type] as const),
-  );
+    const TOOLS: ToolType[] = [
+      "selection",
+      "hand",
+      "freedraw",
+      "rectangle",
+      "eraser",
+    ];
+    const rows = Object.keys(ENTRIES).flatMap((entry) =>
+      TOOLS.filter(
+        (type) =>
+          // a selection puts the eraser away before the hold
+          (type !== "eraser" || !FIXTURES[ENTRIES[entry]].selected) &&
+          // with Select, selecting is a step of its own, the first one undone
+          (type !== "selection" || entry !== "undo"),
+      ).map((type) => [entry, type] as const),
+    );
 
-  it.each(rows)(
-    "%s does with the %s out what it does with Select",
-    async (entry, type) => {
-      if (!bySelect.has(entry)) {
-        await pick(entry, entry === "undo" ? "hand" : "selection");
-        bySelect.set(entry, outcome());
-      }
-      const tool = await pick(entry, type);
-      expect(outcome()).toEqual(bySelect.get(entry));
+    it.each(rows)(
+      "%s does with the %s out what it does with Select",
+      async (entry, type) => {
+        if (!bySelect.has(entry)) {
+          await pick(entry, entry === "undo" ? "hand" : "selection");
+          bySelect.set(entry, outcome());
+        }
+        const tool = await pick(entry, type);
+        const { selected, ...expected } = bySelect.get(entry)!;
+        expect(outcome()).toMatchObject(expected);
 
-      if (isEditing()) {
-        expect(h.state.activeTool.type).toBe("selection");
-        API.setAppState({
-          croppingElementId: null,
-          selectedLinearElement: null,
-        });
-      }
-      // an eraser cannot be out with a selection
-      if (type !== "eraser" || !outcome().selected.includes(true)) {
-        expect(h.state.activeTool).toEqual(tool);
-      }
+        const isAtWork =
+          expected.isEditing || expected.linkEditor || expected.ring;
+        const isInside = entry === "selectAllElementsInFrame";
+        if (isAtWork || (isInside && type === "eraser")) {
+          expect(h.state.activeTool.type).toBe("selection");
+        } else {
+          expect(h.state.activeTool).toEqual(tool);
+        }
+        expect(outcome().selected).toEqual(
+          isAtWork || isInside || type === "hand" || type === "selection"
+            ? selected
+            : selected.map(() => false),
+        );
+      },
+    );
 
-      act(() => h.app.radialPalette.close());
-      touch("pointerDown", FREE);
-      expect(h.state.activeTool).toEqual(tool);
-      if (type !== "hand") {
-        expect(outcome().selected).not.toContain(true);
-      }
-    },
-  );
+    it("does its own work, in a sample of the table", async () => {
+      await pick("undo", "freedraw");
+      expect(live()[0].x).toBe(350);
+      await pick("paste", "freedraw");
+      expect(live()).toHaveLength(3);
+      await pick("hyperlink", "freedraw");
+      expect(outcome().linkEditor).toBe(true);
+      await pick("openStyleRing", "eraser");
+      expect(outcome()).toMatchObject({ ring: true, selected: [false, true] });
+      await pick("cropEditor", "freedraw");
+      expect(isEditing()).toBe(true);
+      await pick("toggleLinearEditor", "freedraw");
+      expect(isEditing()).toBe(true);
+    });
 
-  it("does its own work, in a sample of the table", async () => {
-    await pick("undo", "freedraw");
-    expect(live()[0].x).toBe(350);
-    await pick("paste", "freedraw");
-    expect(live()).toHaveLength(3);
-    await pick("hyperlink", "freedraw");
-    expect(outcome().linkEditor).toBe(true);
-    await pick("openStyleRing", "eraser");
-    expect(outcome()).toMatchObject({ ring: true, selected: [false, true] });
-    await pick("cropEditor", "freedraw");
-    expect(isEditing()).toBe(true);
-    await pick("toggleLinearEditor", "freedraw");
-    expect(isEditing()).toBe(true);
+    it("has a row in the table above", async () => {
+      await pick("copy", "selection");
+      const items: ContextMenuItems = (h.app as any).getContextMenuItems(
+        "element",
+      );
+      const names = items.flatMap((item) =>
+        !item || item === CONTEXT_MENU_SEPARATOR
+          ? []
+          : "row" in item
+          ? item.actions.map(({ name }) => name)
+          : [item.name],
+      );
+      expect([...names].sort()).toEqual(Object.keys(ENTRIES).sort());
+    });
   });
 
-  it("has a row in the table above", async () => {
-    await pick("copy", "selection");
-    const items: ContextMenuItems = (h.app as any).getContextMenuItems(
-      "element",
+  describe("the tool that was out before the menu", () => {
+    const WORK = [
+      "more",
+      "editText",
+      "toggleLinearEditor",
+      "cropEditor",
+      "hyperlink",
+      "openStyleRing",
+    ] as const;
+
+    const escape = () =>
+      fireEvent.keyDown(document.activeElement ?? document.body, {
+        key: "Escape",
+      });
+
+    const ENDS: Record<string, (work: typeof WORK[number]) => void> = {
+      Escape: escape,
+      "a tap away": (work) => {
+        if (work === "openStyleRing") {
+          const backdrop = find("radial-palette-backdrop")!;
+          fireEvent.pointerDown(backdrop, {
+            pointerId: 1,
+            pointerType: "touch",
+          });
+          // the backdrop is gone by now
+          touch("pointerUp", FREE);
+          return;
+        }
+        touch("pointerDown", FREE);
+        if (work === "editText") {
+          fireEvent.blur(document.querySelector(".excalidraw-wysiwyg")!);
+        }
+        expect(h.state.activeTool.type).toBe("selection");
+        touch("pointerUp", FREE);
+      },
+      "a remote delete": () =>
+        API.updateScene({
+          elements: h.elements.map((element) =>
+            newElementWith(element, { isDeleted: true }),
+          ),
+          captureUpdate: CaptureUpdateAction.NEVER,
+        }),
+      "another tool picked": () =>
+        act(() => h.app.setActiveTool({ type: "ellipse" })),
+    };
+
+    const TOOLS: ToolType[] = [
+      "hand",
+      "freedraw",
+      "rectangle",
+      "arrow",
+      "eraser",
+    ];
+    const rows = WORK.flatMap((work) =>
+      Object.keys(ENDS).flatMap((end) =>
+        TOOLS.flatMap((type) =>
+          [false, true].map(
+            (locked) =>
+              [work, end, locked ? "locked" : "unlocked", type] as const,
+          ),
+        ),
+      ),
     );
-    const names = items.flatMap((item) =>
-      !item || item === CONTEXT_MENU_SEPARATOR
-        ? []
-        : "row" in item
-        ? item.actions.map(({ name }) => name)
-        : [item.name],
+
+    it.each(rows)(
+      "%s, ended by %s, with %s %s",
+      async (work, end, lock, type) => {
+        const tool = await pick(work, type, lock === "locked");
+        expect(h.state.activeTool.type).toBe("selection");
+        await settle();
+
+        const before = live().length;
+        ENDS[end](work);
+        await settle();
+
+        if (end === "another tool picked") {
+          expect(h.state.activeTool.type).toBe("ellipse");
+          return;
+        }
+        expect(h.state.activeTool).toEqual(tool);
+        expect(isEditing()).toBe(false);
+        expect(h.state.contextMenu).toBeNull();
+        if (type !== "hand") {
+          expect(outcome().selected).not.toContain(true);
+        }
+        // the press that ended it left no mark
+        expect(live()).toHaveLength(end === "a remote delete" ? 0 : before);
+      },
     );
-    expect([...names].sort()).toEqual(Object.keys(ENTRIES).sort());
+
+    it("leaves no listeners when the editor goes away first", async () => {
+      const added = vi.spyOn(window, "addEventListener");
+      const removed = vi.spyOn(window, "removeEventListener");
+      await pick("hyperlink", "hand", false);
+      const downs = (spy: typeof added | typeof removed) =>
+        spy.mock.calls.filter(([type]) => type === "pointerdown").length;
+      unmountComponent();
+      expect(downs(removed)).toBeGreaterThanOrEqual(downs(added));
+      await render(<Excalidraw />);
+    });
+
+    it("comes back at the next press when a paste never ends", async () => {
+      // a clipboard prompt nobody answers
+      navigator.clipboard.readText = () => new Promise(() => {});
+      const tool = await pick("paste", "hand", false);
+      expect(h.state.activeTool.type).toBe("selection");
+      touch("pointerDown", FREE);
+      touch("pointerUp", FREE);
+      await settle();
+      expect(h.state.activeTool).toEqual(tool);
+    });
   });
 });

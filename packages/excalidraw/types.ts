@@ -1487,6 +1487,7 @@ export type AppClassProperties = {
   lastPointerMoveCoords: App["lastPointerMoveCoords"];
   lastPointerMoveEvent: App["lastPointerMoveEvent"];
   radialPalette: App["radialPalette"];
+  itemMenu: App["itemMenu"];
   bindModeHandler: App["bindModeHandler"];
 
   emitUserFollowIntent: App["emitUserFollowIntent"];

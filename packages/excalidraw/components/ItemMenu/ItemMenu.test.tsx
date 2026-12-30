@@ -184,6 +184,7 @@ describe("the menu of a held item", () => {
         expect(live()[0]).toMatchObject({ x: 350, y: 350 });
         expect(h.state.newElement).toBeNull();
         tap(find("item-menu-backdrop")!);
+        await act(async () => {});
         expect(h.state.activeTool.type).toBe(type);
         expect([h.state.scrollX, h.state.scrollY]).toEqual(scroll);
       },
@@ -526,6 +527,7 @@ describe("the menu of a held item", () => {
       hold();
       up(IN.x, IN.y);
       tap(find("item-menu-backdrop")!);
+      await act(async () => {});
       expect(h.state.selectedElementIds).toEqual({});
     });
 
