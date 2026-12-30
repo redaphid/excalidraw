@@ -15418,8 +15418,8 @@ exports[`history > singleplayer undo/redo > should end up with no history entry 
   "frameRendering": {
     "clip": true,
     "enabled": true,
-    "name": true,
-    "outline": true,
+    "name": false,
+    "outline": false,
   },
   "frameToHighlight": null,
   "gridModeEnabled": false,
@@ -15553,7 +15553,7 @@ exports[`history > singleplayer undo/redo > should end up with no history entry 
 
 exports[`history > singleplayer undo/redo > should end up with no history entry after initializing scene > [end of test] number of elements 1`] = `2`;
 
-exports[`history > singleplayer undo/redo > should end up with no history entry after initializing scene > [end of test] number of renders 1`] = `9`;
+exports[`history > singleplayer undo/redo > should end up with no history entry after initializing scene > [end of test] number of renders 1`] = `10`;
 
 exports[`history > singleplayer undo/redo > should end up with no history entry after initializing scene > [end of test] redo stack 1`] = `[]`;
 

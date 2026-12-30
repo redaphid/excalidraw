@@ -242,6 +242,23 @@
     "noSlides": "Draw a frame (F) to make your first slide.",
     "slidesHint": "Drag ⋮⋮ to reorder · tap the eye to skip"
   },
+  "slidePlayer": {
+    "label": "Presentation",
+    "next": "Next",
+    "nextHint": "Next (→)",
+    "previous": "Previous",
+    "previousHint": "Previous (←, pen eraser end)",
+    "pause": "Pause",
+    "pauseHint": "Pause (Space)",
+    "resume": "Resume",
+    "resumeHint": "Resume (Space)",
+    "share": "Share this slide",
+    "shareHint": "Copy or share a link to this slide",
+    "exit": "Exit",
+    "exitHint": "Exit (Esc)",
+    "paused": "Paused · {{key}} to resume",
+    "ended": "End · {{key}} to exit"
+  },
   "search": {
     "title": "Find on canvas",
     "noMatch": "No matches found...",

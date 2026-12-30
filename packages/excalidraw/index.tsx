@@ -618,6 +618,13 @@ export {
   withBinding,
   withoutBinding,
 } from "./midi";
+export { SlidePlayer } from "./components/SlidePlayer/SlidePlayer";
+export { slideAnimation } from "./components/SlidePlayer/slides";
+export type {
+  SlidePlayerHandle,
+  SlidePlayerProps,
+} from "./components/SlidePlayer/SlidePlayer";
+export type { SlideStep } from "./components/SlidePlayer/slides";
 export { MidiConfig } from "./components/MidiConfig/MidiConfig";
 export {
   DEFAULT_MIDI_SETTINGS,

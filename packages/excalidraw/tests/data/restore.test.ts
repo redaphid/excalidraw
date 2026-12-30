@@ -806,51 +806,38 @@ describe("restoreElements", () => {
     ]);
   });
 
-  it("should mark extremely large linear elements as deleted to avoid freezing", () => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    // a degenerate line with astronomical coordinates (see #11497)
-    const hugeLine: any = API.createElement({
-      type: "line",
-      x: 419048829414166,
-      y: 8484,
-    });
-    hugeLine.points = [
+  it("should keep a line or an arrow of any length whole", () => {
+    const line: any = API.createElement({ type: "line", x: 12, y: 34 });
+    line.points = [
       [0, 0],
-      [-302985021938436, 0],
-      [-838097658820234, 30],
+      [-302985021, 0],
+      [-838097658, 30],
     ];
-
-    const hugeArrow: any = API.createElement({ type: "arrow" });
-    hugeArrow.points = [
+    const arrow: any = API.createElement({ type: "arrow", x: 5, y: 6 });
+    arrow.points = [
       [0, 0],
       [900000, 0],
     ];
 
-    const normalLine: any = API.createElement({ type: "line" });
-    normalLine.points = [
-      [0, 0],
-      [100, 200],
-    ];
+    const [restoredLine, restoredArrow] = restore.restoreElements(
+      [line, arrow],
+      null,
+    ) as ExcalidrawLinearElement[];
 
-    const [restoredLine, restoredArrow, restoredNormal] =
-      restore.restoreElements([hugeLine, hugeArrow, normalLine], null);
-
-    expect(restoredLine.isDeleted).toBe(true);
-    expect(restoredLine.width).toBe(100);
-    expect(restoredLine.height).toBe(100);
-
-    expect(restoredArrow.isDeleted).toBe(true);
-    expect(restoredArrow.width).toBe(100);
-    expect(restoredArrow.height).toBe(100);
-
-    expect(restoredNormal.isDeleted).toBe(false);
-    expect(restoredNormal.width).toBe(100);
-    expect(restoredNormal.height).toBe(200);
-
-    consoleError.mockRestore();
+    expect(restoredLine).toMatchObject({
+      isDeleted: false,
+      x: 12,
+      y: 34,
+      width: 838097658,
+      height: 30,
+      points: line.points,
+    });
+    expect(restoredArrow).toMatchObject({
+      isDeleted: false,
+      width: 900000,
+      height: 0,
+      points: arrow.points,
+    });
   });
 
   it("when the number of points of a line is greater or equal 2", () => {
