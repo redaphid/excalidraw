@@ -533,6 +533,12 @@ test("every colour a finger can pick owns a 44px run each way, and nothing else'
   await page.mouse.move(viewport.width / 2, viewport.height / 2);
   await page.keyboard.press(",");
   await expect(page.getByTestId("radial-palette")).toBeVisible();
+  // it opens growing from 0.92, and a box read on the way is too small
+  await page
+    .getByTestId("radial-palette")
+    .evaluate((ring) =>
+      Promise.all(ring.getAnimations().map(({ finished }) => finished)),
+    );
   const ring = await ringCenter(page);
   const scale =
     (await page.getByTestId("radial-palette").boundingBox())!.width / 324;

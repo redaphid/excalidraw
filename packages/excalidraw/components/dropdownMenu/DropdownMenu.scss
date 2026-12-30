@@ -105,6 +105,26 @@
       }
     }
 
+    // a thumb needs 44px; a long menu scrolls rather than shrink its rows
+    &.dropdown-menu--mobile {
+      .dropdown-menu-item {
+        height: 2.75rem;
+        flex-shrink: 0;
+      }
+
+      .dropdown-menu-item-bare {
+        height: auto;
+        min-height: 2.75rem;
+        flex-shrink: 0;
+      }
+
+      .RadioGroup__choice {
+        min-width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+      }
+    }
+
     &.fonts {
       margin-top: 1rem;
       // display max 7 items per list, where each has 2rem (2.25) height and 1px margin top & bottom
