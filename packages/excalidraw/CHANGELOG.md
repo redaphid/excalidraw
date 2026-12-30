@@ -18,6 +18,11 @@ Please add the latest change on the top under the correct section.
 - `excalidrawAPI.history` gains `undo()` and `redo()`, one step each, as the editor's own buttons do. A host no longer needs to fake a Ctrl+Z keypress.
 - A double two-finger tap undoes anywhere in the editor except on its controls (buttons, fields, links, the radial palette and its dock), where it used to be heard only on the canvas. The editor listens on the window from its mount, so it also hears touches that a host layer keeps from the canvas, and a double tap undoes once.
 
+### Slide player (2026-12-29)
+
+- `<SlidePlayer>` plays frames as slides. Render it as a child of `<Excalidraw>` while a presentation runs, with `viewModeEnabled` and `zenModeEnabled` set, for example from `frameNavigation.slides.onPresent`. It flies the camera from slide to slide, covers what is around the slide, and is driven by its buttons, taps, swipes, keys (arrows, PageUp and PageDown, Home, End, `o` for every slide at once, Space, Escape), the pen's eraser end and two MIDI knobs. The host passes `steps` (`SlideStep`) and gets `onShow`, `onShare` and `onExit`; `resolveLink` says where a tapped link leads in this scene, and a ref's `step(delta)` moves the slides. `slideAnimation(step)` is the camera move into a step, for a viewer that follows along.
+- While it plays, knobs 1 and 2 of the first bank move the slides and leave the properties they are bound to alone. Needs `midi`.
+
 ### Phone fixes for the radial palette (2026-11-20)
 
 - A finger held still on the canvas and then lifted leaves only the ring open. The browser's click on release used to land on the hub, under the finger, and open the context menu as well (or, near an edge, pick a slice). The ring now acts only on a press made on it. Keyboard activation is unchanged.
