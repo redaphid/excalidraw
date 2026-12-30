@@ -28,11 +28,21 @@ const scroll = (page: Page) =>
     return [state.scrollX, state.scrollY];
   });
 
-const setTool = (page: Page, type: string) =>
-  page.evaluate(
+/** a switch still on its way when a finger lands would cancel its hold */
+const setTool = async (page: Page, type: string) => {
+  await page.evaluate(
     (type) => (window as Playground).excalidrawAPI!.setActiveTool({ type }),
     type,
   );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as Playground).excalidrawAPI!.getAppState().activeTool.type,
+      ),
+    )
+    .toBe(type);
+};
 
 const menu = (page: Page) => page.getByTestId("item-menu");
 
