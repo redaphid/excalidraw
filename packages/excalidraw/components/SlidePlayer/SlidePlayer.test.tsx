@@ -39,6 +39,7 @@ const timedTalk = talk.map((s) => ({ ...s, waitMs: 3000 }));
 const onShow = vi.fn();
 const onExit = vi.fn();
 let present: () => void;
+let deal: (steps: SlideStep[]) => void;
 let player: React.RefObject<SlidePlayerHandle | null>;
 
 const Host = ({
@@ -46,6 +47,8 @@ const Host = ({
   ...props
 }: Partial<SlidePlayerProps> & { midi?: MidiOptions }) => {
   const [playing, setPlaying] = useState(false);
+  const [dealt, setDealt] = useState<SlideStep[] | null>(null);
+  deal = setDealt;
   present = () => setPlaying(true);
   player = useRef<SlidePlayerHandle>(null);
   return (
@@ -61,6 +64,7 @@ const Host = ({
           steps={talk}
           onShow={onShow}
           {...props}
+          {...(dealt && { steps: dealt })}
           onExit={() => {
             onExit();
             setPlaying(false);
@@ -279,6 +283,40 @@ describe("SlidePlayer", () => {
       expect(
         screen.queryByRole("button", { name: "Share this slide" }),
       ).toBeNull();
+    });
+  });
+
+  describe("given another talk while it plays", () => {
+    const other = [step(SUN), step(WRENCH)];
+
+    it("shows its first slide, though the same frame is on screen", async () => {
+      await play();
+      act(() => deal(other));
+      expect(onShow.mock.calls).toEqual([
+        [talk[0], 0],
+        [other[0], 0],
+      ]);
+      expect(count()).toBe("1 / 2");
+    });
+
+    it("opens where a talk opens, not where the last one had got to", async () => {
+      await play();
+      key("End");
+      act(() => deal(other));
+      expect(looksAt()).toBe(SUN);
+      expect(onShow).toHaveBeenLastCalledWith(other[0], 0);
+      expect(count()).toBe("1 / 2");
+    });
+
+    it("plays on, with the whole wait of its first slide", async () => {
+      await play({ steps: timedTalk, autoplay: true });
+      wait(2000);
+      key(" ");
+      act(() => deal(timedTalk.map((s) => ({ ...s }))));
+      wait(2900);
+      expect(looksAt()).toBe(SUN);
+      wait(200);
+      expect(looksAt()).toBe(LAIR);
     });
   });
 

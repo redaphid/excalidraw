@@ -45,6 +45,8 @@ import type { SlideAction } from "./slideInput";
 import type { RailSide, Rect, SlideStep } from "./slides";
 
 export type SlidePlayerProps = {
+  /** a new array is a new talk, which opens at `start`: keep the same one
+   * between renders */
   steps: readonly SlideStep[];
   /** the step to open on, from 0 */
   start?: number;
@@ -163,8 +165,19 @@ export const SlidePlayer = React.forwardRef<
     );
     const [onLink, setOnLink] = useState(false);
 
+    const [talk, setTalk] = useState(steps);
+    if (talk !== steps) {
+      setTalk(steps);
+      setIndex(start);
+      setPaused(false);
+      setOverview(false);
+    }
+
     /** what the camera last went to: a resize fits it again in place */
-    const fittedTo = useRef<string | null>(null);
+    const fittedTo = useRef<{
+      steps: typeof steps;
+      at: number | "overview";
+    } | null>(null);
     const msLeft = useRef<number | null>(null);
     const press = useRef<{ x: number; y: number } | null>(null);
     /** the click that ends a swipe is not a tap */
@@ -232,9 +245,10 @@ export const SlidePlayer = React.forwardRef<
         return;
       }
       const room = roomFor(railSide, phone);
-      const to = overview ? "overview" : `${index}:${step.frameId}`;
-      const arrived = fittedTo.current !== to;
-      fittedTo.current = to;
+      const at = overview ? "overview" : index;
+      const arrived =
+        fittedTo.current?.steps !== steps || fittedTo.current.at !== at;
+      fittedTo.current = { steps, at };
       // through the api, where a host may have put its own camera
       app.api.setViewport({
         target: overview ? frames : frames[0],
@@ -256,7 +270,7 @@ export const SlidePlayer = React.forwardRef<
 
     useEffect(() => {
       msLeft.current = null;
-    }, [index]);
+    }, [steps, index]);
 
     useEffect(() => {
       if (!pausable || paused || !step) {
