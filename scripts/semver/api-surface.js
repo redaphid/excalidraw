@@ -35,6 +35,12 @@ const brief = (text) => (text.length > 160 ? `${text.slice(0, 157)}...` : text);
 
 const isOptional = (symbol) => (symbol.flags & ts.SymbolFlags.Optional) !== 0;
 
+const isPrivate = (symbol) =>
+  symbol.declarations?.some(
+    (declaration) =>
+      ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Private,
+  ) ?? false;
+
 const callSignatures = (checker, type) =>
   checker.getSignaturesOfType(type, ts.SignatureKind.Call);
 
@@ -85,10 +91,18 @@ const comparer = (checker) => {
         if (property.escapedName.startsWith("__@")) {
           continue;
         }
+        // No consumer could use a member the release declared private.
+        if (isPrivate(property)) {
+          continue;
+        }
         const at = `.${property.name}`;
         const next = checker.getPropertyOfType(after, property.name);
         if (!next) {
           found.push([at, "was removed"]);
+          continue;
+        }
+        if (isPrivate(next)) {
+          found.push([at, "became private"]);
           continue;
         }
         const [was, now] = [isOptional(property), isOptional(next)];
@@ -173,10 +187,26 @@ const resolveAlias = (checker, symbol) =>
     ? checker.getAliasedSymbol(symbol)
     : symbol;
 
+// TypeScript takes two packages of the same name and version for one, and reads
+// only the first. Until a bump PR both sides have the released version, so each
+// package.json gets its own path as its version.
+const createHost = (options) => {
+  const host = ts.createCompilerHost(options);
+  return {
+    ...host,
+    readFile: (file) => {
+      const text = host.readFile(file);
+      return text && path.basename(file) === "package.json"
+        ? JSON.stringify({ ...JSON.parse(text), version: file })
+        : text;
+    },
+  };
+};
+
 // Compares the exports of each pair of entry declarations ({ id: [before,
 // after] }) and returns what was removed or narrowed, sorted.
 const surfaceBreaks = (entries) => {
-  const program = ts.createProgram(Object.values(entries).flat(), {
+  const options = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -186,7 +216,12 @@ const surfaceBreaks = (entries) => {
     skipLibCheck: true,
     noEmit: true,
     types: [],
-  });
+  };
+  const program = ts.createProgram(
+    Object.values(entries).flat(),
+    options,
+    createHost(options),
+  );
   const checker = program.getTypeChecker();
   const { breaks, compare, compareCallable } = comparer(checker);
   const exportsOf = (file) => {
