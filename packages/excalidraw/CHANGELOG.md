@@ -21,7 +21,7 @@ Please add the latest change on the top under the correct section.
 
 ### Pen width keys (2026-12-29)
 
-- With the pen in hand, `[` and `]` make the next stroke half an octave finer or broader, from 0.05 to 12. They do nothing when the host sets `freedrawStrokeWidth`.
+- With the pen in hand, `[` and `]` make the next stroke half an octave finer or broader, from 0.25 to 12. They do nothing when the host sets `freedrawStrokeWidth`.
 
 ### Phone fixes for the radial palette (2026-11-20)
 

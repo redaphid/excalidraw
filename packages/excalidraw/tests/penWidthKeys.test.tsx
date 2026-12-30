@@ -1,7 +1,5 @@
 import React from "react";
 
-import { FREEDRAW_STROKE_WIDTH_RANGE } from "@excalidraw/common";
-
 import { Excalidraw } from "../index";
 
 import { API } from "./helpers/api";
@@ -40,12 +38,19 @@ describe("[ and ] with the pen in hand", () => {
     expect(stroke.strokeWidth).toBeCloseTo(4);
   });
 
-  it("stop at the finest pen and at a marker", async () => {
+  it("stop at a hairline and at a marker", async () => {
     await open();
     press("]", 20);
     expect(width()).toBe(12);
     press("[", 40);
-    expect(width()).toBe(FREEDRAW_STROKE_WIDTH_RANGE.min);
+    expect(width()).toBe(0.25);
+  });
+
+  it("never broaden a pen finer than the hairline with [", async () => {
+    await open();
+    API.setAppState({ currentItemFreedrawStrokeWidth: 0.125 });
+    press("[");
+    expect(width()).toBe(0.125);
   });
 
   it("leave the width alone with another tool in hand", async () => {
