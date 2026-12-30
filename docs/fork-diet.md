@@ -116,7 +116,7 @@ Load-bearing for draw, never candidates: shapes, arrows and binding, frames, tex
 
 - A second, private app pins the fork's v1.11.2 tarballs and was last bumped on 2026-11-17. A cut reaches it only when it upgrades. Check it before removing any export.
 - `excalidraw-theme-gallery` publishes screenshots and imports nothing from the fork.
-- The fork's own `excalidraw-app` uses MIDI.
+- The playground and draw use MIDI.
 
 ## How it was measured
 

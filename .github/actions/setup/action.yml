@@ -11,9 +11,7 @@ runs:
       with:
         path: |
           node_modules
-          excalidraw-app/node_modules
           packages/*/node_modules
-          examples/*/node_modules
         key: node-modules-${{ runner.os }}-node22-${{ hashFiles('yarn.lock') }}
         restore-keys: node-modules-${{ runner.os }}-node22-
     # A plain install plus a diff, because --frozen-lockfile misses entries a

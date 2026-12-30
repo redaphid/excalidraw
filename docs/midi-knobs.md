@@ -8,7 +8,7 @@ A MIDI controller's knobs can turn what the stats panel and the styles panel set
 <Excalidraw midi={{ bindings, onBindingsChange: setBindings }} />
 ```
 
-The excalidraw app turns it on (`excalidraw-app/midi.ts`); draw.hypnodroid.com does not yet. Open the command palette (`Ctrl/Cmd+/`) and run **Connect MIDI controller**, or **MIDI knob settings (midi:config)** to bind knobs.
+The playground and draw.hypnodroid.com turn it on. Open the command palette (`Ctrl/Cmd+/`) and run **Connect MIDI controller**, or **MIDI knob settings (midi:config)** to bind knobs.
 
 ## midi:config
 
@@ -117,6 +117,5 @@ The editor answers each device that has spoken on the output port of the same na
 
 - `packages/excalidraw/midi.ts`: pure. Message parsing, encoder decoding and detection, acceleration, ring positions, bindings, the Twister layout and the palette knobs' state machine (`paletteKnob`).
 - `packages/excalidraw/components/App.midi.ts`: the editor side. Web MIDI connection, turns, resets, rings, learning.
-- `excalidraw-app/midi.ts`: the editor's knobs and command palette entries.
 - `packages/excalidraw/components/MidiConfig/`: midi:config (`<MidiConfig>`) and its fuzzy matcher.
 - `packages/excalidraw/midiSettings.ts`: the stored bindings and preferences, shared across tabs (`useStoredMidi`, `midiSettingsToOptions`).
