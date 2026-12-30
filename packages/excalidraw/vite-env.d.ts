@@ -11,7 +11,6 @@ interface ImportMetaEnv {
   PKG_NAME: string;
   PKG_VERSION: string;
 
-
   VITE_WORKER_ID: string;
   MODE: string;
   DEV: string;

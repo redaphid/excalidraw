@@ -13,6 +13,11 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### Editor parts removed (2026-12-29)
+
+- **Breaking:** these exports are gone: `TTDDialog`, `TTDDialogTrigger`, `TTDStreamFetch` and the TTD types, `DiagramToCodePlugin`, `CommandPalette`, `WelcomeScreen` and `LiveCollaborationTrigger`. So are `app.setPlugins`, `app.onMagicframeToolSelect`, `appState.showWelcomeScreen`, the `ttd` and `commandPalette` dialogs, and `Ctrl/Cmd+/`.
+- Pasting Mermaid still makes shapes. Scenes that hold a wireframe frame or a finished generated page still open and draw.
+
 ### Phone fixes for the radial palette (2026-11-20)
 
 - A finger held still on the canvas and then lifted leaves only the ring open. The browser's click on release used to land on the hub, under the finger, and open the context menu as well (or, near an edge, pick a slice). The ring now acts only on a press made on it. Keyboard activation is unchanged.

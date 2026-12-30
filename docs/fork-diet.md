@@ -45,9 +45,9 @@ Leaving Xiaolai, the subsetting WASM, the locales and the ELK fallback to load o
 
 ### 2. Take Mermaid off the eager path
 
-Two static imports pull `@excalidraw/mermaid-to-excalidraw`, and with it Mermaid's core, marked, DOMPurify, d3 and lodash, into the chunk every board loads:
+Two static imports pulled `@excalidraw/mermaid-to-excalidraw`, and with it Mermaid's core, marked, DOMPurify, d3 and lodash, into the chunk every board loads:
 
-- the fork's `components/TTDDialog/hooks/useTextGeneration.ts` imports `parseMermaidToExcalidraw` statically. The TTD dialog and `App.clipboard.ts` already use `import()`, so this one line defeats them. It is upstream code.
+- the fork's `components/TTDDialog/hooks/useTextGeneration.ts` (since deleted) imported `parseMermaidToExcalidraw` statically. The TTD dialog and `App.clipboard.ts` already use `import()`, so this one line defeats them. It is upstream code.
 - draw's `frontend/src/board/tasks.ts` imports it statically for the agent Mermaid tool.
 
 MEASURED A/B, with the package aliased to a stub (an upper bound for what a lazy import moves):
@@ -104,9 +104,10 @@ MIDI is 32 KB of eager code (MEASURED) behind `props.midi`, which draw never pas
 
 These are small, and people can reach them on a board, so cutting them buys a few KB for merge conflicts in upstream's busiest files. MEASURED eager bytes (minified, from an esbuild metafile of the fork):
 
-- TTD and AI dialogs 149 KB (Mermaid's own bytes not included; see item 2 for the bigger win)
 - library UI 30 KB, logo 29 KB, Stats 23 KB, elbow arrows 16 KB, charts paste 15 KB, bucket fill 16 KB
-- command palette 10 KB, search 9 KB, help 9 KB, laser and trails 10 KB, welcome screen 4 KB
+- search 9 KB, help 9 KB, laser and trails 10 KB
+
+The AI dialogs (149 KB), the command palette (10 KB) and the welcome screen (4 KB) were on this list. The hard fork deletes them, since draw never shows them.
 
 At runtime they barely register. MEASURED across hover, drag, remote update, zoom and select-all: i18n peaks at 19 ms of 1,420 ms, `HintViewer` at 8 ms, `Hyperlink` at 5 ms, and snapping, lasso, eraser and trails each stay under 2 ms. Per-interaction time goes to rendering, bounds, the R-tree, React and the store, which draw needs.
 

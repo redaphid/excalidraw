@@ -1717,7 +1717,6 @@ export type NullableGridSize =
   | (AppState["gridSize"] & MakeBrand<"NullableGridSize">)
   | null;
 
-
 export type Offsets = Partial<{
   top: number;
   right: number;

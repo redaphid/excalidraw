@@ -1,5 +1,3 @@
-import clsx from "clsx";
-
 import { THEME } from "@excalidraw/common";
 
 import type { Theme } from "@excalidraw/element/types";
@@ -24,7 +22,6 @@ import { actionToggleViewMode } from "../../actions/actionToggleViewMode";
 import { resolveInputDevice } from "../../appState";
 
 import { getShortcutFromShortcutName } from "../../actions/shortcuts";
-import { trackEvent } from "../../analytics";
 import { useUIAppState } from "../../context/ui-appState";
 import { useSetAtom } from "../../editor-jotai";
 import { useI18n } from "../../i18n";
@@ -51,7 +48,6 @@ import {
   emptyIcon,
 } from "../icons";
 import {
-  boltIcon,
   DeviceDesktopIcon,
   ExportIcon,
   ExportImageIcon,
@@ -62,7 +58,6 @@ import {
   searchIcon,
   SunIcon,
   TrashIcon,
-  usersIcon,
 } from "../icons";
 
 import "./DefaultItems.scss";
@@ -380,7 +375,6 @@ export const Socials = () => {
   );
 };
 Socials.displayName = "Socials";
-
 
 const PreferencesToggleToolLockItem = () => {
   const { t } = useI18n();

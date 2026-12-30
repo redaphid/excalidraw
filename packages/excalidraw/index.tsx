@@ -568,7 +568,6 @@ export { Fonts } from "./fonts/Fonts";
 
 export { setCustomTextMetricsProvider } from "@excalidraw/element";
 
-
 /** what the radial palette's x puts down, and what it leaves in hand (#305) */
 export { isEquipped, restingTool } from "./components/RadialPalette/equipped";
 export type { RestingTool } from "./components/RadialPalette/equipped";

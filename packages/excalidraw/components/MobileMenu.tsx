@@ -46,10 +46,7 @@ export const MobileMenu = ({
   scrollBackToContentUIEnabled,
   app,
 }: MobileMenuProps) => {
-  const {
-    MainMenuTunnel,
-    DefaultSidebarTriggerTunnel,
-  } = useTunnels();
+  const { MainMenuTunnel, DefaultSidebarTriggerTunnel } = useTunnels();
   const renderAppTopBar = () => {
     if (appState.openDialog?.name === "elementLinkSelector") {
       return null;

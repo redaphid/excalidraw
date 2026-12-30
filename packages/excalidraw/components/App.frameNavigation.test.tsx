@@ -31,7 +31,6 @@ import {
   fireEvent,
   GlobalTestState,
   render,
-  screen,
   waitFor,
 } from "../tests/test-utils";
 
