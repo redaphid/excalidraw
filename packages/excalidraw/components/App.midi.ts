@@ -102,6 +102,7 @@ import type {
   MidiTargetId,
   PaletteKnobInput,
   PaletteRing,
+  TakenKnob,
 } from "../midi";
 import type { AppState, MidiOptions } from "../types";
 import type App from "./App";
@@ -110,6 +111,7 @@ import type App from "./App";
 export const MIDI_TURN_IDLE_MS = 450;
 
 const TOAST_MS = 1200;
+const RING_MIDDLE = 64;
 
 /** the style targets that set the next shape's style with nothing selected */
 const STYLE_TARGETS = new Set<MidiTargetId>([
@@ -195,6 +197,7 @@ export class AppMidi {
   /** whether a palette knob has turned since its ring opened */
   private paletteTurned = false;
   private unwatchPalette: (() => void) | null = null;
+  private taken: ReadonlyMap<string, TakenKnob> = new Map();
 
   constructor(private app: App) {}
 
@@ -363,6 +366,26 @@ export class AppMidi {
 
   resetBindings = () => this.setBindings([...TWISTER_LAYOUT]);
 
+  /** Hands these knobs over until the returned function is called. Their
+   * rings rest in the middle meanwhile, so they never run out of travel. */
+  takeOver(knobs: readonly TakenKnob[]) {
+    const taken = new Map(
+      knobs.map((knob) => [bindingKey(knob.channel, knob.cc), knob]),
+    );
+    this.taken = taken;
+    for (const [key, knob] of taken) {
+      // a knob not heard from yet is taken to rest in the middle
+      this.knobs.set(key, { last: RING_MIDDLE, ...this.knobs.get(key) });
+      this.writeRing(knob, RING_MIDDLE);
+    }
+    return () => {
+      if (this.taken === taken) {
+        this.taken = new Map();
+        this.syncRings();
+      }
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // messages
   // ---------------------------------------------------------------------------
@@ -392,12 +415,33 @@ export class AppMidi {
       this.bind(change);
       return;
     }
+    const switchChannelOffset =
+      this.options?.switchChannelOffset === undefined
+        ? 1
+        : this.options.switchChannelOffset;
+    const taken = resolveCommand(this.taken, change, switchChannelOffset);
+    if (taken) {
+      if (taken.action === "press") {
+        taken.target.onPress();
+        return;
+      }
+      const key = bindingKey(change.channel, change.cc);
+      const { steps, state } = decodeTurn(
+        this.knobs.get(key),
+        change.value,
+        this.encoding,
+      );
+      this.knobs.set(key, state);
+      this.writeRing(change, RING_MIDDLE);
+      if (steps) {
+        taken.target.onTurn(steps);
+      }
+      return;
+    }
     const command = resolveCommand(
       bindingsToMap(this.bindings),
       change,
-      this.options?.switchChannelOffset === undefined
-        ? 1
-        : this.options.switchChannelOffset,
+      switchChannelOffset,
     );
     if (!command) {
       return;
@@ -1350,6 +1394,25 @@ export class AppMidi {
     );
   }
 
+  private writeRing(
+    { channel, cc }: { channel: number; cc: number },
+    position: number,
+  ) {
+    const outputs = this.outputs();
+    if (!outputs.length) {
+      return;
+    }
+    const key = bindingKey(channel, cc);
+    this.knobs.set(key, ringWritten(this.knobs.get(key), position));
+    for (const output of outputs) {
+      try {
+        output.send(controlChangeBytes(channel, cc, position));
+      } catch {
+        // a port that went away mid-send
+      }
+    }
+  }
+
   /** tells every knob bound to `id` where its value sits: a gauge shows the
    * value, a jog wheel goes back to the middle */
   sendRing(id: MidiTargetId) {
@@ -1362,22 +1425,14 @@ export class AppMidi {
     const position = isPaletteRing(id)
       ? this.palettePosition(id)
       : value === null
-      ? 64
+      ? RING_MIDDLE
       : ringPosition(target, value);
     for (const binding of this.bindings) {
-      if (binding.target !== id) {
-        continue;
-      }
-      const key = bindingKey(binding.channel, binding.cc);
-      this.knobs.set(key, ringWritten(this.knobs.get(key), position));
-      for (const output of outputs) {
-        try {
-          output.send(
-            controlChangeBytes(binding.channel, binding.cc, position),
-          );
-        } catch {
-          // a port that went away mid-send
-        }
+      if (
+        binding.target === id &&
+        !this.taken.has(bindingKey(binding.channel, binding.cc))
+      ) {
+        this.writeRing(binding, position);
       }
     }
     if (id === "colors") {

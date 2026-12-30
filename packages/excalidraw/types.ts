@@ -1603,6 +1603,11 @@ export interface ExcalidrawImperativeAPI {
   >["getSceneElementsMapIncludingDeleted"];
   history: {
     clear: InstanceType<typeof App>["resetHistory"];
+    /** Takes back the last step, as the undo button does. Does nothing with
+     * nothing to undo or while a gesture is in progress. */
+    undo: () => void;
+    /** Puts back the last step undone, as the redo button does. */
+    redo: () => void;
   };
   /** drives the radial palette without a
    * pointer, e.g. from a MIDI knob: open, step, choose, close */
