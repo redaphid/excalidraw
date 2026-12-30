@@ -13078,8 +13078,35 @@ ${css}
       : null,
   });
 
+  /** the smallest unfilled shape around a point. A tap goes through one, but
+   * a hold means it, unless it is too large to see whole: then the point is
+   * the canvas's */
+  private getHollowShapeAt = (x: number, y: number) => {
+    const { zoom, width, height } = this.state;
+    const elementsMap = this.scene.getNonDeletedElementsMap();
+    return this.getHitTestCandidates(x, y)
+      .filter(
+        (element) =>
+          (element.type === "rectangle" ||
+            element.type === "diamond" ||
+            element.type === "ellipse") &&
+          element.width * zoom.value <= width &&
+          element.height * zoom.value <= height &&
+          isPointInElement(pointFrom(x, y), element, elementsMap),
+      )
+      .reduce<NonDeletedExcalidrawElement | null>(
+        (smallest, element) =>
+          smallest &&
+          smallest.width * smallest.height <= element.width * element.height
+            ? smallest
+            : element,
+        null,
+      );
+  };
+
   /** what a menu opened at `pointer` acts on: the selection when it is on
-   * that, else the element there, else nothing */
+   * that, else the element there, else the
+   * unfilled shape around it, else nothing */
   private getItemSelectionAt = (pointer: {
     clientX: number;
     clientY: number;
@@ -13099,7 +13126,8 @@ ${css}
         this.scene.getSelectedElements(this.state),
       )
     ) {
-      return null;
+      const hollow = this.getHollowShapeAt(x, y);
+      return hollow && this.getMenuSelection(hollow);
     }
     const {
       selectedElementIds,

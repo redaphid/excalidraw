@@ -653,6 +653,55 @@ describe("the menu of a held item", () => {
       expect(live()[0].locked).toBe(false);
     });
 
+    it("holds an unfilled shape by its middle, the inner one of two", async () => {
+      const inner = rectangle({ backgroundColor: "transparent" });
+      const outer = rectangle({
+        backgroundColor: "transparent",
+        x: 200,
+        y: 200,
+        width: 400,
+        height: 400,
+      });
+      expect(await openOn([inner, outer])).toContain("ink");
+      expect(Object.keys(h.state.selectedElementIds)).toEqual([inner.id]);
+    });
+
+    it("takes the inside of an unfilled shape larger than the screen for canvas", async () => {
+      const wall = rectangle({
+        backgroundColor: "transparent",
+        x: -500,
+        y: -500,
+        width: 3000,
+        height: 3000,
+      });
+      expect(await openOn([wall])).toEqual([]);
+    });
+
+    it("takes the inside of a frame for canvas", async () => {
+      const frame = API.createElement({
+        type: "frame",
+        x: 300,
+        y: 300,
+        width: 300,
+        height: 300,
+      });
+      expect(await openOn([frame])).toEqual([]);
+    });
+
+    it("keeps what is in a frame it deletes", async () => {
+      const frame = API.createElement({
+        type: "frame",
+        x: 300,
+        y: 300,
+        width: 300,
+        height: 300,
+      });
+      const child = rectangle({ frameId: frame.id });
+      await openOn([child, frame], { x: 300, y: 450 });
+      tap(button("delete"));
+      expect(live().map(({ id }) => id)).toEqual([child.id]);
+    });
+
     it("lets the host add a button to its own items", async () => {
       const entered: string[] = [];
       const portal = {

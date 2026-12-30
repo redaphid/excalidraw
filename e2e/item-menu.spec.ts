@@ -95,9 +95,9 @@ test("lifting leaves the menu to tap, and Delete's Undo brings the shape back", 
   await drawRectangle(page, x, y);
   await setTool(page, "hand");
   const finger = await contact(page, browserName, "touch");
-  await finger.down(x, y - 38);
+  await finger.down(x, y);
   await page.waitForTimeout(700);
-  await finger.up(x, y - 38);
+  await finger.up(x, y);
   await page.waitForTimeout(300);
   await expect(menu(page)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("lifted.png") });
