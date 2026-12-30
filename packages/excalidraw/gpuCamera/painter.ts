@@ -1,10 +1,3 @@
-import { isFrameLikeElement } from "@excalidraw/element";
-
-import type {
-  ExcalidrawElement,
-  ExcalidrawFrameLikeElement,
-} from "@excalidraw/element/types";
-
 import {
   getBackdropLayout,
   getBackdropRaster,
@@ -20,20 +13,19 @@ import { planFrame } from "./plan";
 
 import type { CanvasTheme } from "../cssTheme";
 import type { Viewport } from "../viewportFlight";
-import type { Backdrop, GlRenderer, Outlines } from "./gl";
+import type { Backdrop, GlRenderer, Outlined, Outlines } from "./gl";
 import type { SceneLook, SceneLookAppState } from "./look";
 import type { Frame, Size } from "./plan";
 
 /** a scene's frames, found once per elements array */
-const framesIn = new WeakMap<
-  readonly ExcalidrawElement[],
-  readonly ExcalidrawFrameLikeElement[]
->();
+const framesIn = new WeakMap<readonly Outlined[], readonly Outlined[]>();
 
-const framesOf = (elements: readonly ExcalidrawElement[]) => {
+const framesOf = (elements: readonly Outlined[]) => {
   let frames = framesIn.get(elements);
   if (!frames) {
-    frames = elements.filter(isFrameLikeElement);
+    frames = elements.filter(
+      ({ type }) => type === "frame" || type === "magicframe",
+    );
     framesIn.set(elements, frames);
   }
   return frames;
@@ -55,7 +47,7 @@ export type ViewportPainter = Pick<
   paint: (
     frame: Parameters<typeof planFrame>[0] & {
       /** not deleted; the same array while the scene is the same */
-      elements: readonly ExcalidrawElement[];
+      elements: readonly Outlined[];
     },
   ) => Frame;
 };
@@ -141,7 +133,7 @@ export const createViewportPainter = (
   };
 
   const outlines = (
-    elements: readonly ExcalidrawElement[],
+    elements: readonly Outlined[],
     viewport: Viewport,
   ): Outlines | null =>
     look.frameOutline && {

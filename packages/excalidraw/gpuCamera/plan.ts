@@ -14,6 +14,9 @@ const FEATHER = 48;
 /** A new tile fades in over what it covers for this long, as a map's tiles do. */
 const FADE_MS = 150;
 
+/** the texture key of the snapshot of the static canvas */
+export const SNAPSHOT_KEY = "snapshot";
+
 /** A tile whose drawing is on the GPU, under its `tileKey`. */
 export type CachedTile = {
   tile: Tile;
@@ -93,7 +96,7 @@ export const planFrame = ({
     }
     const zoomed = viewport.zoom.value / snapshot.at.zoom.value;
     return {
-      key: "snapshot",
+      key: SNAPSHOT_KEY,
       rect: {
         x: (viewport.scrollX - snapshot.at.scrollX) * viewport.zoom.value,
         y: (viewport.scrollY - snapshot.at.scrollY) * viewport.zoom.value,

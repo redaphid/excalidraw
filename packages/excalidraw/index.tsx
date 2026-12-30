@@ -691,12 +691,12 @@ export {
   strokeBackdrop,
 } from "./renderer/backdrop";
 export { createViewportPainter } from "./gpuCamera/painter";
+export { SNAPSHOT_KEY } from "./gpuCamera/plan";
 export type { ViewportPainter } from "./gpuCamera/painter";
 export type { CachedTile, Frame } from "./gpuCamera/plan";
 export { getSceneBackground } from "./gpuCamera/look";
 export { isSoftwareRenderer } from "./gpuCamera/gl";
 export {
-  intersects,
   levelFor,
   MIN_TILE_LEVEL,
   TILE_PX,
@@ -704,7 +704,7 @@ export {
   tileRect,
   tileSpan,
 } from "./gpuCamera/tile";
-export type { Rect, Tile } from "./gpuCamera/tile";
+export type { Tile } from "./gpuCamera/tile";
 export { formatZoomPercent } from "./scene";
 export { frameNameOpacities } from "./frameNameVisibility";
 export type { FrameNameLayout } from "./frameNameVisibility";

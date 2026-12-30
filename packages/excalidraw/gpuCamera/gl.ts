@@ -1,5 +1,7 @@
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
+import { SNAPSHOT_KEY } from "./plan";
+
 import type { Viewport } from "../viewportFlight";
 import type { Rgba } from "./color";
 import type { GridRows } from "./gridRows";
@@ -693,7 +695,7 @@ export const createGlRenderer = (
         if (!t || alpha <= 0) {
           continue;
         }
-        if (key === "snapshot") {
+        if (key === SNAPSHOT_KEY) {
           stroke();
           snapped = true;
         }
@@ -705,7 +707,7 @@ export const createGlRenderer = (
         gl.uniform2f(uniforms.size, w, h);
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        if (snapped && key !== "snapshot") {
+        if (snapped && key !== SNAPSHOT_KEY) {
           stroke(rect);
         }
       }
