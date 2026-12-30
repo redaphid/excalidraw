@@ -10,10 +10,7 @@ import {
   getLineHeight,
 } from "@excalidraw/common";
 
-import {
-  getCommonBounds,
-  isElementCompletelyInViewport,
-} from "@excalidraw/element";
+import { getCommonBounds } from "@excalidraw/element";
 
 import { measureText } from "@excalidraw/element";
 
@@ -196,7 +193,7 @@ export const SearchMenu = () => {
       const match = searchMatches.items[focusIndex];
 
       if (match) {
-        const zoomValue = app.state.zoom.value;
+        const zoomValue = app.viewport.getShownState().zoom.value;
 
         const matchAsElement = newTextElement({
           text: match.searchQuery,
@@ -218,23 +215,7 @@ export const SearchMenu = () => {
         const isTextTiny =
           fontSize * zoomValue < FONT_SIZE_LEGIBILITY_THRESHOLD;
 
-        if (
-          !isElementCompletelyInViewport(
-            [matchAsElement],
-            app.canvas.width / app.ownerWindow.devicePixelRatio,
-            app.canvas.height / app.ownerWindow.devicePixelRatio,
-            {
-              offsetLeft: app.state.offsetLeft,
-              offsetTop: app.state.offsetTop,
-              scrollX: app.state.scrollX,
-              scrollY: app.state.scrollY,
-              zoom: app.state.zoom,
-            },
-            app.scene.getNonDeletedElementsMap(),
-            app.viewport.getOffsets(),
-          ) ||
-          isTextTiny
-        ) {
+        if (!app.viewport.isInFullView([matchAsElement]) || isTextTiny) {
           // tiny, illegible text fills the viewport so it becomes readable;
           // otherwise just fit the match into view (capped at 100%)
           const behavior =

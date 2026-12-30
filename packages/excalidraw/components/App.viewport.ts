@@ -10,6 +10,7 @@ import { clamp } from "@excalidraw/math";
 import {
   getCommonBounds,
   getElementsInGroup,
+  isElementCompletelyInViewport,
   isElementLink,
   isExcalidrawElement,
   parseElementLinkFromURL,
@@ -489,6 +490,8 @@ export class AppViewport {
   } | null = null;
 
   private pilot: ViewportPilot | null = null;
+  /** the last flight the pilot took; it may have landed since */
+  private piloted: ViewportFlight | null = null;
 
   private uiLastMeasured = new Map<
     ViewportUIName,
@@ -516,18 +519,92 @@ export class AppViewport {
   /** see {@link ExcalidrawImperativeAPI.setViewportPilot} for details */
   setPilot = (pilot: ViewportPilot | null) => {
     this.pilot = pilot;
+    this.piloted = null;
   };
 
   /** see {@link ExcalidrawImperativeAPI.getViewportLanding} for details */
   getLanding = (): Viewport | null =>
     this.activeTransition && viewportOf(this.activeTransition.target);
 
-  /** the state with the viewport on screen, which a pilot covering the
-   * canvas has yet to hand over */
-  private getShownState = (): AppState => ({
-    ...this.app.state,
-    ...this.pilot?.viewport(),
-  });
+  /**
+   * The state with the viewport on screen. While a pilot flies, `app.state`
+   * keeps the viewport it took off from, so whatever decides where to go next
+   * reads this instead.
+   */
+  getShownState = (): AppState => {
+    const viewport = this.pilot?.viewport();
+    return viewport ? { ...this.app.state, ...viewport } : this.app.state;
+  };
+
+  /** whether a flight is in the air, the editor's or the pilot's: what is on
+   * screen now is not what it leaves there */
+  get isFlying() {
+    if (this.activeTransition) {
+      return true;
+    }
+    const shown = this.piloted && this.pilot?.viewport();
+    if (!shown) {
+      return false;
+    }
+    const { target } = this.piloted!;
+    return (
+      shown.scrollX !== target.scrollX ||
+      shown.scrollY !== target.scrollY ||
+      shown.zoom.value !== target.zoom.value
+    );
+  }
+
+  /** whether all of the elements are in view, clear of the editor's UI, and
+   * no flight is about to take them out of it */
+  isInFullView = (elements: ExcalidrawElement[]) =>
+    !this.isFlying &&
+    isElementCompletelyInViewport(
+      elements,
+      this.app.canvas.width / this.app.ownerWindow.devicePixelRatio,
+      this.app.canvas.height / this.app.ownerWindow.devicePixelRatio,
+      this.getShownState(),
+      this.app.scene.getNonDeletedElementsMap(),
+      this.getOffsets(),
+    );
+
+  /**
+   * Ends a flight where it is, unless it is on its way into a lock, which its
+   * landing installs. Returns whether it cut short one of the editor's own.
+   */
+  interrupt = () => {
+    if (this.isLockedTransitionPending) {
+      return false;
+    }
+    this.stopPilot();
+    // a user gesture interrupting an animated `setViewport` takes over from
+    // frames that draw from zoom-scaled bitmaps, and the completion handler
+    // that would switch back to crisp ones no longer runs. Otherwise the
+    // flag is left alone: wheel and touch zoom set it and clear it on a
+    // debounce once the gesture is over, and a pan frame landing between two
+    // zoom ticks must not force every element to be re-rasterized at the
+    // in-progress zoom
+    const midway = !!this.activeTransition;
+    if (midway) {
+      this.app.setState({ shouldCacheIgnoreZoom: false });
+    }
+    this.cancelTransition();
+    return midway;
+  };
+
+  /** For a user's move that sets the viewport itself instead of going through
+   * `translate`: ends a flight, and returns the state to move on from. */
+  takeOver = (): AppState => {
+    const state = this.getShownState();
+    this.app.requestUnfollow();
+    return this.interrupt()
+      ? { ...state, shouldCacheIgnoreZoom: false }
+      : state;
+  };
+
+  private stopPilot = () => {
+    this.piloted = null;
+    this.pilot?.stop();
+  };
 
   /** see {@link ExcalidrawImperativeAPI.planViewportFlight} for details */
   planFlight = (
@@ -824,7 +901,7 @@ export class AppViewport {
    */
   setViewport = (opts: SetViewportOptions | null) => {
     if (opts === null) {
-      this.pilot?.stop();
+      this.stopPilot();
       this.cancelTransition();
       AnimationController.cancel(SCROLL_CONSTRAINTS_SNAP_BACK_ANIMATION_KEY);
       this.snapBackDebounced.cancel();
@@ -880,12 +957,13 @@ export class AppViewport {
       !viewportUpdate.scrollConstraints &&
       this.pilot?.takeOff(flight)
     ) {
+      this.piloted = flight;
       if (this.app.state.scrollConstraints) {
         this.app.setState({ scrollConstraints: null });
       }
       return;
     }
-    this.pilot?.stop();
+    this.stopPilot();
 
     if (flight === null) {
       this.app.setState({
@@ -947,19 +1025,7 @@ export class AppViewport {
       return false;
     }
 
-    this.pilot?.stop();
-
-    // a user gesture interrupting an animated `setViewport` takes over from
-    // frames that draw from zoom-scaled bitmaps, and the completion handler
-    // that would switch back to crisp ones no longer runs. Otherwise the
-    // flag is left alone: wheel and touch zoom set it and clear it on a
-    // debounce once the gesture is over, and a pan frame landing between two
-    // zoom ticks must not force every element to be re-rasterized at the
-    // in-progress zoom
-    if (this.activeTransition) {
-      this.app.setState({ shouldCacheIgnoreZoom: false });
-    }
-    this.cancelTransition();
+    this.interrupt();
     if (!opts?.preserveScrollConstraintsSnapBack) {
       AnimationController.cancel(SCROLL_CONSTRAINTS_SNAP_BACK_ANIMATION_KEY);
     }

@@ -1640,8 +1640,10 @@ export interface ExcalidrawImperativeAPI {
   /**
    * For a host layer that covers the canvas with a view of its own (see
    * `holdStaticCanvas`): every animated move, the editor's own included, is
-   * offered to the pilot first, and the pilot is stopped before anything else
-   * moves the viewport. A move into a scroll or zoom lock stays the editor's.
+   * offered to the pilot first, and the pilot is stopped before the editor or
+   * the user moves the viewport another way. A viewport the host sets with
+   * `updateScene` doesn't stop it: the landing replaces it, as an editor's
+   * flight does. A move into a scroll or zoom lock stays the editor's.
    * One pilot at a time; null takes it off.
    */
   setViewportPilot: InstanceType<typeof App>["viewport"]["setPilot"];

@@ -19,7 +19,7 @@ import {
   withoutPin,
 } from "../pinnedFrames";
 
-import { useExcalidrawSetAppState } from "./App";
+import { useApp, useExcalidrawSetAppState } from "./App";
 
 import "./PinnedFrames.scss";
 
@@ -80,6 +80,7 @@ const PinnedFrame = ({
   frame: NonDeleted<ExcalidrawFrameLikeElement>;
   pin: FramePin;
 }) => {
+  const app = useApp();
   const setAppState = useExcalidrawSetAppState();
   const drawing = useRef<HTMLDivElement>(null);
 
@@ -140,6 +141,7 @@ const PinnedFrame = ({
 
   const dropOnBoard = () => {
     const camera = cameraToDropPin(pin, frame);
+    app.viewport.takeOver();
     setAppState((state) => ({
       pinnedFrames: withoutPin(state.pinnedFrames, frame.id),
       scrollX: camera.scrollX,

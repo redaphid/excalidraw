@@ -516,9 +516,12 @@ const LayerUI = ({
                       type="button"
                       className="scroll-back-to-content"
                       onClick={() => {
-                        setAppState((appState) => ({
-                          ...getScrollToContentState(elements, appState),
-                        }));
+                        setAppState(
+                          getScrollToContentState(
+                            elements,
+                            app.viewport.takeOver(),
+                          ),
+                        );
                       }}
                     >
                       {t("buttons.scrollBackToContent")}
