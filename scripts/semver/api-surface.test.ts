@@ -130,4 +130,82 @@ describe("surfaceBreaks", () => {
       '@excalidraw/excalidraw Props.theme narrowed from "light" | "dark" | undefined to "light" | undefined',
     );
   });
+
+  describe("when the surface reaches a class", () => {
+    const HAND = "  private hand;\n";
+    const at = "@excalidraw/excalidraw convert(pointer).eraserTrail.app";
+
+    it("passes a private member removed", () => {
+      expect(surface(DEEP.replace(HAND, ""), DEEP)).toEqual([]);
+    });
+
+    it("fails a public member removed", () => {
+      expect(surface(DEEP.replace("  props: Props;\n", ""), DEEP)).toEqual([
+        `${at}.props was removed`,
+      ]);
+    });
+
+    it("fails a public member that became private", () => {
+      expect(
+        surface(DEEP.replace("  props: Props;", "  private props;"), DEEP),
+      ).toEqual([`${at}.props became private`]);
+    });
+
+    it("fails a protected member removed", () => {
+      expect(
+        surface(
+          DEEP.replace(HAND, ""),
+          DEEP.replace(HAND, "  protected hand: string;\n"),
+        ),
+      ).toEqual([`${at}.hand was removed`]);
+    });
+  });
+
+  describe("when both versions of the packages have the same number", () => {
+    const ELEMENT = `
+import type { App } from "@excalidraw/excalidraw";
+export declare const convert: (app: App) => void;
+`;
+    const EDITOR = `
+export declare class App {
+  undo: () => void;
+  redo: () => void;
+}
+`;
+
+    it("still fails a removal one package reaches through another", () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "api-surface-"));
+      const write = (label: string, id: string, source: string) => {
+        const into = path.join(dir, label, "node_modules", "@excalidraw", id);
+        fs.mkdirSync(into, { recursive: true });
+        fs.writeFileSync(
+          path.join(into, "package.json"),
+          JSON.stringify({
+            name: `@excalidraw/${id}`,
+            version: "2.8.0",
+            types: "./index.d.ts",
+          }),
+        );
+        const file = path.join(into, "index.d.ts");
+        fs.writeFileSync(file, source);
+        return file;
+      };
+      const install = (label: string, editor: string) => {
+        write(label, "excalidraw", editor);
+        return write(label, "element", ELEMENT);
+      };
+      try {
+        expect(
+          surfaceBreaks({
+            element: [
+              install("before", EDITOR),
+              install("after", EDITOR.replace("  redo: () => void;\n", "")),
+            ],
+          }),
+        ).toEqual(["@excalidraw/element convert(app).redo was removed"]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
 });
