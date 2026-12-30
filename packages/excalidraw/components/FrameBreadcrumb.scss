@@ -25,5 +25,16 @@
       color: var(--text-primary-color);
       font-weight: 600;
     }
+
+    // a thumb's target for each place, its words kept small
+    @media (pointer: coarse) {
+      padding: 0 0.25rem;
+
+      button {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 0.5rem;
+      }
+    }
   }
 }

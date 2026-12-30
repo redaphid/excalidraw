@@ -497,6 +497,7 @@ import { AppStateObserver, type OnStateChange } from "./AppStateObserver";
 
 import { findShapeByKey, TOGGLE_TOOLS } from "./Tools";
 import { isEquipped, restingTool } from "./RadialPalette/equipped";
+import { penSizeAfterKey } from "./penSize";
 
 import UnlockPopup from "./UnlockPopup";
 
@@ -4645,6 +4646,19 @@ class App extends React.Component<AppProps, AppState> {
       this.setState({ exportWithDarkMode: shouldExportWithDarkMode });
     }
 
+    // zen hides the frames' names and outlines, and leaving it shows them
+    const { zenModeEnabled, frameRendering } = this.state;
+    if (
+      zenModeEnabled
+        ? frameRendering.name || frameRendering.outline
+        : prevState.zenModeEnabled
+    ) {
+      this.updateFrameRendering({
+        name: !zenModeEnabled,
+        outline: !zenModeEnabled,
+      });
+    }
+
     if (!this.state.showWelcomeScreen && !elements.length) {
       this.setState({ showWelcomeScreen: true });
     }
@@ -5555,9 +5569,9 @@ ${css}
    * Without `handleKeyboardGlobally` the container's own `onKeyDown` handles
    * the keyboard, which needs the container focused. Nothing focuses it after
    * a board loads, so a tool key pressed with nothing focused (on `body`) was
-   * lost (#244). Only tool keys are taken from there: every other key (Ctrl+F,
-   * Escape, …) stays the browser's and the host page's, and a key on any other
-   * element is left to its owner.
+   * lost (#244). Only the tool and pen width keys are taken from there: every
+   * other key (Ctrl+F, Escape, …) stays the browser's and the host page's, and
+   * a key on any other element is left to its owner.
    */
   private onUnfocusedKeyDown = (event: KeyboardEvent) => {
     if (
@@ -5566,11 +5580,21 @@ ${css}
       !event.ctrlKey &&
       !event.altKey &&
       !event.metaKey &&
-      findShapeByKey(event.key, this, event.shiftKey)
+      (findShapeByKey(event.key, this, event.shiftKey) ||
+        this.penSizeAfterKey(event) !== null)
     ) {
       this.onKeyDown(event);
     }
   };
+
+  /** the width a key gives the pen in hand, null when it is not for the pen */
+  private penSizeAfterKey(event: KeyboardEvent | React.KeyboardEvent) {
+    return this.state.activeTool.type === "freedraw" &&
+      !this.state.viewModeEnabled &&
+      this.props.freedrawStrokeWidth === undefined
+      ? penSizeAfterKey(event, this.state.currentItemFreedrawStrokeWidth)
+      : null;
+  }
 
   // Input handling
   private onKeyDown = withBatchedUpdates(
@@ -5746,6 +5770,12 @@ ${css}
       }
 
       if (this.frameNavigation.handleKeyDown(event)) {
+        return;
+      }
+
+      const penSize = this.penSizeAfterKey(event);
+      if (penSize !== null) {
+        this.setState({ currentItemFreedrawStrokeWidth: penSize });
         return;
       }
 
