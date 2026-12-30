@@ -55,7 +55,7 @@ export const actionOpenStyleRing = register({
 
 export const actionShortcuts = register({
   name: "toggleShortcuts",
-  label: "welcomeScreen.defaults.helpHint",
+  label: "helpDialog.title",
   icon: HelpIconThin,
   viewMode: true,
   trackEvent: { category: "menu", action: "toggleHelpDialog" },

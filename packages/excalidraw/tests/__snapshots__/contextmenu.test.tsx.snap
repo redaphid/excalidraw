@@ -1256,7 +1256,6 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
       },
       "separator",
       {
-        "category": "Elements",
         "keywords": [
           "line",
         ],
@@ -1516,7 +1515,6 @@ exports[`contextMenu element > right-clicking on a group should select whole gro
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -1728,7 +1726,6 @@ exports[`contextMenu element > selecting 'Add to library' in context menu adds e
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -1961,7 +1958,6 @@ exports[`contextMenu element > selecting 'Bring forward' in context menu brings 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2313,7 +2309,6 @@ exports[`contextMenu element > selecting 'Bring to front' in context menu brings
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2665,7 +2660,6 @@ exports[`contextMenu element > selecting 'Copy styles' in context menu copies st
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2896,7 +2890,6 @@ exports[`contextMenu element > selecting 'Delete' in context menu deletes elemen
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3158,7 +3151,6 @@ exports[`contextMenu element > selecting 'Duplicate' in context menu duplicates 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3482,7 +3474,6 @@ exports[`contextMenu element > selecting 'Group selection' in context menu group
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3870,7 +3861,6 @@ exports[`contextMenu element > selecting 'Paste styles' in context menu pastes s
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -4411,7 +4401,6 @@ exports[`contextMenu element > selecting 'Send backward' in context menu sends e
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -4755,7 +4744,6 @@ exports[`contextMenu element > selecting 'Send to back' in context menu sends el
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -5102,7 +5090,6 @@ exports[`contextMenu element > selecting 'Ungroup selection' in context menu ung
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -6674,7 +6661,6 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
       },
       "separator",
       {
-        "category": "Elements",
         "keywords": [
           "line",
         ],
@@ -6931,7 +6917,6 @@ exports[`contextMenu element > shows 'Group selection' in context menu for multi
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -8435,7 +8420,6 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
       },
       "separator",
       {
-        "category": "Elements",
         "keywords": [
           "line",
         ],
@@ -8694,7 +8678,6 @@ exports[`contextMenu element > shows 'Ungroup selection' in context menu for gro
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -9832,7 +9815,7 @@ exports[`contextMenu element > shows context menu for canvas > [end of test] app
           </g>
         </svg>,
         "keyTest": [Function],
-        "label": "welcomeScreen.defaults.helpHint",
+        "label": "helpDialog.title",
         "name": "toggleShortcuts",
         "perform": [Function],
         "trackEvent": {
@@ -9949,7 +9932,6 @@ exports[`contextMenu element > shows context menu for canvas > [end of test] app
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -11234,7 +11216,6 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
       },
       "separator",
       {
-        "category": "Elements",
         "keywords": [
           "line",
         ],
@@ -11488,7 +11469,6 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -12765,7 +12745,6 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
       },
       "separator",
       {
-        "category": "Elements",
         "keywords": [
           "line",
         ],
@@ -13022,7 +13001,6 @@ exports[`contextMenu element > shows context menu for element > [end of test] ap
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,

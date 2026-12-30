@@ -15,7 +15,6 @@ import type {
   ExcalidrawLineElement,
 } from "@excalidraw/element/types";
 
-import { DEFAULT_CATEGORIES } from "../components/CommandPalette/CommandPalette";
 import { polygonIcon } from "../components/icons";
 
 import { newElementWith } from "../../element/src/mutateElement";
@@ -24,7 +23,6 @@ import { register } from "./register";
 
 export const actionToggleLinearEditor = register({
   name: "toggleLinearEditor",
-  category: DEFAULT_CATEGORIES.elements,
   label: (elements, appState, app) => {
     const selectedElement = app.scene.getSelectedElements({
       selectedElementIds: appState.selectedElementIds,
@@ -79,7 +77,6 @@ export const actionToggleLinearEditor = register({
 
 export const actionTogglePolygon = register({
   name: "togglePolygon",
-  category: DEFAULT_CATEGORIES.elements,
   icon: polygonIcon,
   keywords: ["loop"],
   label: (elements, appState, app) => {

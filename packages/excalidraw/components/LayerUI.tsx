@@ -41,7 +41,6 @@ import { useAppProps, useEditorInterface, useStylesPanelMode } from "./App";
 import { OverwriteConfirmDialog } from "./OverwriteConfirm/OverwriteConfirm";
 import { DefaultSidebar } from "./DefaultSidebar";
 import { FrameBreadcrumb } from "./FrameBreadcrumb";
-import { TTDDialog } from "./TTDDialog/TTDDialog";
 import { Stats } from "./Stats";
 import ElementLinkDialog from "./ElementLinkDialog";
 import { ErrorDialog } from "./ErrorDialog";
@@ -86,7 +85,6 @@ interface LayerUIProps {
   renderCustomStats?: ExcalidrawProps["renderCustomStats"];
   UIOptions: AppProps["UIOptions"];
   onExportImage: AppClassProperties["onExportImage"];
-  renderWelcomeScreen: boolean;
   children?: React.ReactNode;
   app: AppClassProperties;
   defaultUIEnabled: boolean;
@@ -146,7 +144,6 @@ const LayerUI = ({
   renderCustomStats,
   UIOptions,
   onExportImage,
-  renderWelcomeScreen,
   children,
   app,
   defaultUIEnabled,
@@ -333,7 +330,6 @@ const LayerUI = ({
       {/* Keep supporting surfaces available to host-supplied UI, including
           MainMenu.DefaultItems. */}
       <DefaultOverwriteConfirmDialog />
-      {appState.openDialog?.name === "ttd" && <TTDDialog __fallback />}
       {/* ------------------------------------------------------------------ */}
 
       {defaultUIEnabled && appState.isLoading && <LoadingMessage delay={250} />}
@@ -451,7 +447,6 @@ const LayerUI = ({
           setAppState={setAppState}
           renderTopRightUI={renderTopRightUI}
           renderSidebars={renderSidebars}
-          renderWelcomeScreen={renderWelcomeScreen}
           defaultUIEnabled={defaultUIEnabled}
           scrollBackToContentUIEnabled={scrollBackToContentUIEnabled}
         />
@@ -481,13 +476,11 @@ const LayerUI = ({
                 : {}
             }
           >
-            {renderWelcomeScreen && <tunnels.WelcomeScreenCenterTunnel.Out />}
             {renderFixedSideContainer()}
             <Footer
               appState={appState}
               actionManager={actionManager}
               showExitZenModeBtn={showExitZenModeBtn}
-              renderWelcomeScreen={renderWelcomeScreen}
               defaultUIEnabled={defaultUIEnabled}
             />
             <div className="floating-status-stack">

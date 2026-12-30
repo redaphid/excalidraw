@@ -38,7 +38,6 @@ import {
 import App from "./App";
 import { SCROLL_TO_CONTENT_ANIMATION_KEY } from "./App.viewport";
 import { RADIAL_TOOLS } from "./RadialPalette/radialPaletteController";
-import { CommandPalette } from "./CommandPalette/CommandPalette";
 
 import type { MockInstance } from "vitest";
 
@@ -773,28 +772,6 @@ describe("the frame tool", () => {
 
     it("should leave focus where it was", () => {
       expect(document.activeElement).toBe(focused);
-    });
-  });
-
-  describe("when it is picked from the command palette", () => {
-    beforeEach(async () => {
-      await render(
-        <Excalidraw handleKeyboardGlobally frameNavigation={{}}>
-          <CommandPalette />
-        </Excalidraw>,
-      );
-      fakeClock();
-      API.setElements(board);
-      fireEvent.keyDown(document, { key: KEYS.SLASH, ctrlKey: true });
-      fireEvent.click(screen.getByText("Frame tool"));
-    });
-
-    it("should pick the tool", () => {
-      expect(h.state.activeTool.type).toBe("frame");
-    });
-
-    it("should open the Frames drawer", () => {
-      expect(h.state.openSidebar).toEqual(drawer);
     });
   });
 

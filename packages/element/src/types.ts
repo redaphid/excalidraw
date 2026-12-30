@@ -132,9 +132,6 @@ export type ExcalidrawEmbeddableElement = _ExcalidrawElementBase &
   }>;
 
 export type MagicGenerationData =
-  | {
-      status: "pending";
-    }
   | { status: "done"; html: string }
   | {
       status: "error";

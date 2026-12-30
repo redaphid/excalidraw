@@ -8,7 +8,7 @@ A MIDI controller's knobs can turn what the stats panel and the styles panel set
 <Excalidraw midi={{ bindings, onBindingsChange: setBindings }} />
 ```
 
-The playground and draw.hypnodroid.com turn it on. Open the command palette (`Ctrl/Cmd+/`) and run **Connect MIDI controller**, or **MIDI knob settings (midi:config)** to bind knobs.
+The playground turns it on. Open its `/#midi` page to connect a controller and bind knobs. A host connects with `excalidrawAPI.midi.connect()`.
 
 ## midi:config
 

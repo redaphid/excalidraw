@@ -112,7 +112,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -769,7 +768,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -1352,7 +1350,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -1734,7 +1731,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2117,7 +2113,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2400,7 +2395,6 @@ exports[`history > multiplayer undo/redo > conflicts in arrows and their bindabl
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -2877,7 +2871,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3205,7 +3198,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3551,7 +3543,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -3869,7 +3860,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -4177,7 +4167,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -4433,7 +4422,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -4712,7 +4700,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -5007,7 +4994,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -5257,7 +5243,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -5507,7 +5492,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -5776,7 +5760,6 @@ exports[`history > multiplayer undo/redo > conflicts in bound text elements and 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -6056,7 +6039,6 @@ exports[`history > multiplayer undo/redo > conflicts in frames and their childre
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -6333,7 +6315,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -6683,7 +6664,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -7136,7 +7116,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -7539,7 +7518,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -7861,7 +7839,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -8172,7 +8149,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -8421,7 +8397,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -8796,7 +8771,6 @@ exports[`history > multiplayer undo/redo > should iterate through the history wh
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -9177,7 +9151,6 @@ exports[`history > multiplayer undo/redo > should not let remote changes to inte
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -9599,7 +9572,6 @@ exports[`history > multiplayer undo/redo > should not let remote changes to inte
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -9908,7 +9880,6 @@ exports[`history > multiplayer undo/redo > should not let remote changes to inte
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -10192,7 +10163,6 @@ exports[`history > multiplayer undo/redo > should not override remote changes on
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -10477,7 +10447,6 @@ exports[`history > multiplayer undo/redo > should not override remote changes on
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -10729,7 +10698,6 @@ exports[`history > multiplayer undo/redo > should override remotely added groups
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -11046,7 +11014,6 @@ exports[`history > multiplayer undo/redo > should override remotely added points
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -11380,7 +11347,6 @@ exports[`history > multiplayer undo/redo > should redistribute deltas when eleme
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -11638,7 +11604,6 @@ exports[`history > multiplayer undo/redo > should redraw arrows on undo > [end o
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -12586,7 +12551,6 @@ exports[`history > multiplayer undo/redo > should update history entries after r
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -13119,7 +13083,6 @@ exports[`history > singleplayer undo/redo > should clear the redo stack on eleme
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -13374,7 +13337,6 @@ exports[`history > singleplayer undo/redo > should create entry when selecting f
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -13804,7 +13766,6 @@ exports[`history > singleplayer undo/redo > should create new history entry on e
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -14030,7 +13991,6 @@ exports[`history > singleplayer undo/redo > should create new history entry on e
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -14260,7 +14220,6 @@ exports[`history > singleplayer undo/redo > should create new history entry on i
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -14579,7 +14538,6 @@ exports[`history > singleplayer undo/redo > should create new history entry on i
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -14898,7 +14856,6 @@ exports[`history > singleplayer undo/redo > should create new history entry on s
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": false,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -15422,7 +15379,6 @@ exports[`history > singleplayer undo/redo > should end up with no history entry 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": false,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -15679,7 +15635,6 @@ exports[`history > singleplayer undo/redo > should iterate through the history w
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -15945,7 +15900,6 @@ exports[`history > singleplayer undo/redo > should not clear the redo stack on s
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -16298,7 +16252,6 @@ exports[`history > singleplayer undo/redo > should not collapse when applying co
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -16488,7 +16441,6 @@ exports[`history > singleplayer undo/redo > should not end up with history entry
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -16791,7 +16743,6 @@ exports[`history > singleplayer undo/redo > should not end up with history entry
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -17075,7 +17026,6 @@ exports[`history > singleplayer undo/redo > should not modify anything on unrela
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": false,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -17247,7 +17197,6 @@ exports[`history > singleplayer undo/redo > should not override appstate changes
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -17547,7 +17496,6 @@ exports[`history > singleplayer undo/redo > should support appstate name or view
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -17727,7 +17675,6 @@ exports[`history > singleplayer undo/redo > should support bidirectional binding
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -18504,7 +18451,6 @@ exports[`history > singleplayer undo/redo > should support bidirectional binding
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -19179,7 +19125,6 @@ exports[`history > singleplayer undo/redo > should support bidirectional binding
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -19852,7 +19797,6 @@ exports[`history > singleplayer undo/redo > should support bidirectional binding
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -20633,7 +20577,6 @@ exports[`history > singleplayer undo/redo > should support bidirectional binding
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -21430,7 +21373,6 @@ exports[`history > singleplayer undo/redo > should support changes in elements' 
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -21935,7 +21877,6 @@ exports[`history > singleplayer undo/redo > should support duplication of groups
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -22468,7 +22409,6 @@ exports[`history > singleplayer undo/redo > should support element creation, del
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,
@@ -22952,7 +22892,6 @@ exports[`history > singleplayer undo/redo > should support linear element creati
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": true,
   "snapLines": [],
   "stats": {
     "open": false,

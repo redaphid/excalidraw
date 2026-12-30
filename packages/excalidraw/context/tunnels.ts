@@ -6,12 +6,10 @@ export type Tunnel = ReturnType<typeof tunnel>;
 
 type TunnelsContextValue = {
   MainMenuTunnel: Tunnel;
-  WelcomeScreenCenterTunnel: Tunnel;
   FooterCenterTunnel: Tunnel;
   DefaultSidebarTriggerTunnel: Tunnel;
   DefaultSidebarTabTriggersTunnel: Tunnel;
   OverwriteConfirmDialogTunnel: Tunnel;
-  TTDDialogTriggerTunnel: Tunnel;
   // this can be removed once we create jotai stores per each editor
   // instance
   tunnelsJotai: ReturnType<typeof createIsolation>;
@@ -27,12 +25,10 @@ export const useInitializeTunnels = () => {
   return React.useMemo((): TunnelsContextValue => {
     return {
       MainMenuTunnel: tunnel(),
-      WelcomeScreenCenterTunnel: tunnel(),
       FooterCenterTunnel: tunnel(),
       DefaultSidebarTriggerTunnel: tunnel(),
       DefaultSidebarTabTriggersTunnel: tunnel(),
       OverwriteConfirmDialogTunnel: tunnel(),
-      TTDDialogTriggerTunnel: tunnel(),
       tunnelsJotai,
     };
   }, []);

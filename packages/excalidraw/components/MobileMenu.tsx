@@ -30,7 +30,6 @@ type MobileMenuProps = {
     appState: UIAppState,
   ) => JSX.Element | null;
   renderSidebars: () => JSX.Element | null;
-  renderWelcomeScreen: boolean;
   defaultUIEnabled: boolean;
   scrollBackToContentUIEnabled: boolean;
   app: AppClassProperties;
@@ -43,13 +42,11 @@ export const MobileMenu = ({
   setAppState,
   renderTopRightUI,
   renderSidebars,
-  renderWelcomeScreen,
   defaultUIEnabled,
   scrollBackToContentUIEnabled,
   app,
 }: MobileMenuProps) => {
   const {
-    WelcomeScreenCenterTunnel,
     MainMenuTunnel,
     DefaultSidebarTriggerTunnel,
   } = useTunnels();
@@ -136,9 +133,6 @@ export const MobileMenu = ({
       {renderSidebars()}
       {/* welcome screen and top bar have the same z-index */}
       {/* ordered in this reverse order so that top bar is on top */}
-      <div className="App-welcome-screen">
-        {renderWelcomeScreen && <WelcomeScreenCenterTunnel.Out />}
-      </div>
 
       {(floatingStatus || breadcrumb) && (
         <div className="floating-status-stack">

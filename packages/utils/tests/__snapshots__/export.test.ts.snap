@@ -112,7 +112,6 @@ exports[`exportToSvg > with default arguments 1`] = `
   "shouldCacheIgnoreZoom": false,
   "showHints": true,
   "showHyperlinkPopup": false,
-  "showWelcomeScreen": false,
   "snapLines": [],
   "stats": {
     "open": false,

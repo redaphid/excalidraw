@@ -20,9 +20,7 @@ import App, {
 } from "./components/App";
 import { InitializeApp } from "./components/InitializeApp";
 import Footer from "./components/footer/FooterCenter";
-import LiveCollaborationTrigger from "./components/live-collaboration/LiveCollaborationTrigger";
 import MainMenu from "./components/main-menu/MainMenu";
-import WelcomeScreen from "./components/welcome-screen/WelcomeScreen";
 import {
   useAppStateValue as _useAppStateValue,
   useOnAppStateChange as _useOnAppStateChange,
@@ -534,23 +532,9 @@ export {
   ExcalidrawAPIContext,
 } from "./components/App";
 
-export { WelcomeScreen };
-export { LiveCollaborationTrigger };
 export { Stats } from "./components/Stats";
 
 export { DefaultSidebar } from "./components/DefaultSidebar";
-export { TTDDialog } from "./components/TTDDialog/TTDDialog";
-export { TTDDialogTrigger } from "./components/TTDDialog/TTDDialogTrigger";
-export {
-  TTDStreamFetch,
-  parseSSEStream,
-} from "./components/TTDDialog/utils/TTDStreamFetch";
-export type { StreamChunk } from "./components/TTDDialog/utils/TTDStreamFetch";
-export type {
-  TTDPersistenceAdapter,
-  SavedChat,
-  SavedChats,
-} from "./components/TTDDialog/types";
 
 export type {
   ArrangeOutcome,
@@ -577,7 +561,6 @@ export {
   elementsTouchingBBox,
 } from "@excalidraw/element";
 
-export { DiagramToCodePlugin } from "./components/DiagramToCodePlugin/DiagramToCodePlugin";
 export { getDataURL } from "./data/blob";
 export { isElementLink } from "@excalidraw/element";
 
@@ -585,7 +568,6 @@ export { Fonts } from "./fonts/Fonts";
 
 export { setCustomTextMetricsProvider } from "@excalidraw/element";
 
-export { CommandPalette } from "./components/CommandPalette/CommandPalette";
 
 /** what the radial palette's x puts down, and what it leaves in hand (#305) */
 export { isEquipped, restingTool } from "./components/RadialPalette/equipped";

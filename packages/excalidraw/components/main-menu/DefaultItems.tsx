@@ -149,28 +149,6 @@ export const SaveAsImage = () => {
 };
 SaveAsImage.displayName = "SaveAsImage";
 
-export const CommandPalette = (opts?: { className?: string }) => {
-  const setAppState = useExcalidrawSetAppState();
-  const { t } = useI18n();
-
-  return (
-    <DropdownMenuItem
-      icon={boltIcon}
-      data-testid="command-palette-button"
-      onSelect={() => {
-        trackEvent("command_palette", "open", "menu");
-        setAppState({ openDialog: { name: "commandPalette" } });
-      }}
-      shortcut={getShortcutFromShortcutName("commandPalette")}
-      aria-label={t("commandPalette.title")}
-      className={opts?.className}
-    >
-      {t("commandPalette.title")}
-    </DropdownMenuItem>
-  );
-};
-CommandPalette.displayName = "CommandPalette";
-
 export const SearchMenu = (opts?: { className?: string }) => {
   const { t } = useI18n();
   const actionManager = useExcalidrawActionManager();
@@ -403,29 +381,6 @@ export const Socials = () => {
 };
 Socials.displayName = "Socials";
 
-export const LiveCollaborationTrigger = ({
-  onSelect,
-  isCollaborating,
-}: {
-  onSelect: () => void;
-  isCollaborating: boolean;
-}) => {
-  const { t } = useI18n();
-  return (
-    <DropdownMenuItem
-      data-testid="collab-button"
-      icon={usersIcon}
-      className={clsx({
-        "active-collab": isCollaborating,
-      })}
-      onSelect={onSelect}
-    >
-      {t("labels.liveCollaboration")}
-    </DropdownMenuItem>
-  );
-};
-
-LiveCollaborationTrigger.displayName = "LiveCollaborationTrigger";
 
 const PreferencesToggleToolLockItem = () => {
   const { t } = useI18n();
