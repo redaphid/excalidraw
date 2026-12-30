@@ -60,6 +60,16 @@ export const getNormalizedCanvasDimensions = (
   return [canvas.width / scale, canvas.height / scale];
 };
 
+/** The color painted under the scene. A theme's is painted as given; the
+ * scene's own is dark-filtered in the dark. */
+export const getBackgroundPaint = (
+  viewBackgroundColor: string,
+  themeBackgroundColor: string | undefined,
+  theme: AppState["theme"] | undefined,
+) =>
+  themeBackgroundColor ??
+  applyDarkModeFilter(viewBackgroundColor, theme === THEME.DARK);
+
 export const bootstrapCanvas = ({
   canvas,
   scale,
@@ -107,9 +117,11 @@ export const bootstrapCanvas = ({
       // stale color from a previous draw. Seed a sane default so corrupted
       // values fall back to white instead of painting garbage.
       context.fillStyle = COLOR_WHITE;
-      context.fillStyle =
-        themeBackgroundColor ??
-        applyDarkModeFilter(viewBackgroundColor, theme === THEME.DARK);
+      context.fillStyle = getBackgroundPaint(
+        viewBackgroundColor,
+        themeBackgroundColor,
+        theme,
+      );
       context.fillRect(0, 0, normalizedWidth, normalizedHeight);
       context.restore();
     }

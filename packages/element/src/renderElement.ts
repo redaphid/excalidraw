@@ -1813,6 +1813,25 @@ export const renderElement = (
   }
 };
 
+/** How a frame's outline is stroked; widths in CSS pixels at any zoom. */
+export const getFrameOutline = (
+  theme: StaticCanvasRenderConfig["theme"],
+  canvasTheme: StaticCanvasRenderConfig["canvasTheme"],
+) => ({
+  width: canvasTheme?.frameWidth ?? FRAME_STYLE.outlineWidth,
+  radius: canvasTheme?.frameRadius ?? FRAME_STYLE.radius,
+  color:
+    canvasTheme?.frameColor ??
+    (theme === THEME.DARK
+      ? FRAME_STYLE.outlineColorDarkTheme
+      : FRAME_STYLE.outlineColor),
+  // TODO change later to only affect AI frames
+  magicColor:
+    theme === THEME.LIGHT
+      ? FRAME_STYLE.magicStrokeColor
+      : FRAME_STYLE.magicStrokeColorDarkTheme,
+});
+
 const drawElement = (
   element: NonDeletedExcalidrawElement,
   elementsMap: RenderableElementsMap,
@@ -1836,25 +1855,15 @@ const drawElement = (
           );
           context.fillStyle = "rgba(0, 0, 200, 0.04)";
 
-          context.lineWidth =
-            (renderConfig.canvasTheme?.frameWidth ?? FRAME_STYLE.outlineWidth) /
-            appState.zoom.value;
-          context.strokeStyle =
-            renderConfig.canvasTheme?.frameColor ??
-            (renderConfig.theme === THEME.DARK
-              ? FRAME_STYLE.outlineColorDarkTheme
-              : FRAME_STYLE.outlineColor);
+          const { width, radius, color, magicColor } = getFrameOutline(
+            renderConfig.theme,
+            renderConfig.canvasTheme,
+          );
+          context.lineWidth = width / appState.zoom.value;
+          context.strokeStyle = isMagicFrameElement(element)
+            ? magicColor
+            : color;
 
-          // TODO change later to only affect AI frames
-          if (isMagicFrameElement(element)) {
-            context.strokeStyle =
-              renderConfig.theme === THEME.LIGHT
-                ? FRAME_STYLE.magicStrokeColor
-                : FRAME_STYLE.magicStrokeColorDarkTheme;
-          }
-
-          const radius =
-            renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius;
           if (radius && context.roundRect) {
             context.beginPath();
             context.roundRect(

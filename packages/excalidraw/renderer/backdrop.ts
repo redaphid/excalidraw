@@ -137,6 +137,36 @@ const rasterOf = (entry: Tiles, edge: number) => {
 };
 
 /**
+ * The backdrop laid out for a viewport, in device pixels: a raster `edge`
+ * across, repeated every `spacing` with a tile's corner at `offset`.
+ */
+export const getBackdropLayout = (
+  backdrop: Backdrop,
+  appState: BackdropAppState,
+  /** device pixels per CSS pixel */
+  scale: number,
+) => {
+  const period = backdropPeriod(backdrop, appState);
+  const devicePixels = appState.zoom.value * scale;
+  const spacing = period * devicePixels;
+  return {
+    edge: Math.min(MAX_RASTER_EDGE, Math.max(1, Math.round(spacing))),
+    spacing,
+    offset: [
+      mod(appState.scrollX, period) * devicePixels,
+      mod(appState.scrollY, period) * devicePixels,
+    ] as const,
+  };
+};
+
+/** The backdrop drawn `edge` device pixels across, or null until its image has
+ * decoded (see `loadBackdrop`). It is shared: don't draw on it. */
+export const getBackdropRaster = (backdrop: Backdrop, edge: number) => {
+  const entry = tilesOf(backdrop.image);
+  return ready(entry) ? rasterOf(entry, edge) : null;
+};
+
+/**
  * Fills the canvas with the backdrop as a repeating pattern anchored to world
  * coordinates: tile corners sit on multiples of the period. The tile is
  * rasterized once per on-screen size in device pixels, so the lines in it
@@ -151,25 +181,18 @@ export const strokeBackdrop = (
   /** device pixels per CSS pixel */
   scale: number,
 ) => {
-  const entry = tilesOf(backdrop.image);
-  if (!ready(entry)) {
-    return;
-  }
-  const period = backdropPeriod(backdrop, appState);
-  const devicePixels = appState.zoom.value * scale;
-  const spacing = period * devicePixels;
-  const size = Math.min(MAX_RASTER_EDGE, Math.max(1, Math.round(spacing)));
-  const pattern = context.createPattern(rasterOf(entry, size), "repeat");
+  const { edge, spacing, offset } = getBackdropLayout(
+    backdrop,
+    appState,
+    scale,
+  );
+  const raster = getBackdropRaster(backdrop, edge);
+  const pattern = raster && context.createPattern(raster, "repeat");
   if (!pattern) {
     return;
   }
   pattern.setTransform(
-    new DOMMatrix()
-      .translate(
-        mod(appState.scrollX, period) * devicePixels,
-        mod(appState.scrollY, period) * devicePixels,
-      )
-      .scale(spacing / size),
+    new DOMMatrix().translate(...offset).scale(spacing / edge),
   );
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);

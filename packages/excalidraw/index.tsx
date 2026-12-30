@@ -690,6 +690,22 @@ export {
   loadBackdrop,
   strokeBackdrop,
 } from "./renderer/backdrop";
+export { createViewportPainter } from "./gpuCamera/painter";
+export type { ViewportPainter } from "./gpuCamera/painter";
+export type { CachedTile, Frame } from "./gpuCamera/plan";
+export { getSceneBackground } from "./gpuCamera/look";
+export { isSoftwareRenderer } from "./gpuCamera/gl";
+export {
+  intersects,
+  levelFor,
+  MIN_TILE_LEVEL,
+  TILE_PX,
+  tileKey,
+  tileRect,
+  tileSpan,
+} from "./gpuCamera/tile";
+export type { Rect, Tile } from "./gpuCamera/tile";
+export { formatZoomPercent } from "./scene";
 export { frameNameOpacities } from "./frameNameVisibility";
 export type { FrameNameLayout } from "./frameNameVisibility";
 export type {

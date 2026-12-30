@@ -59,7 +59,6 @@ import {
   normalizeLink,
   toValidURL,
   getGridPoint,
-  getGridSizeAtScale,
   debounce,
   distance,
   getFontString,
@@ -373,6 +372,7 @@ import { exportCanvas, loadFromBlob } from "../data";
 import Library, { distributeLibraryItemsOnSquareGrid } from "../data/library";
 import { restoreAppState, restoreElements } from "../data/restore";
 import { EMPTY_CSS_THEME, readCssTheme, themeDrawsGrid } from "../cssTheme";
+import { getGridSizeAtZoom } from "../gpuCamera/look";
 import { loadBackdrop } from "../renderer/backdrop";
 import { forgetContextCaches } from "../renderer/contextCaches";
 import { getFrameStyle } from "../frameStyle";
@@ -1597,13 +1597,9 @@ class App extends React.Component<AppProps, AppState> {
     ) as NullableGridSize;
   };
 
-  /** the grid step drawn and snapped to, see `getGridSizeAtScale` */
+  /** the grid step drawn and snapped to, see `getGridSizeAtZoom` */
   private getGridSizeAtZoom() {
-    return getGridSizeAtScale(
-      this.state.gridSize,
-      this.state.gridStep,
-      getAuthoringScale(this.state),
-    );
+    return getGridSizeAtZoom(this.state, this.state.zoom);
   }
 
   private getHTMLIFrameElement(
