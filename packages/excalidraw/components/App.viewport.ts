@@ -490,8 +490,6 @@ export class AppViewport {
   } | null = null;
 
   private pilot: ViewportPilot | null = null;
-  /** the last flight the pilot took; it may have landed since */
-  private piloted: ViewportFlight | null = null;
 
   private uiLastMeasured = new Map<
     ViewportUIName,
@@ -519,7 +517,6 @@ export class AppViewport {
   /** see {@link ExcalidrawImperativeAPI.setViewportPilot} for details */
   setPilot = (pilot: ViewportPilot | null) => {
     this.pilot = pilot;
-    this.piloted = null;
   };
 
   /** see {@link ExcalidrawImperativeAPI.getViewportLanding} for details */
@@ -539,19 +536,7 @@ export class AppViewport {
   /** whether a flight is in the air, the editor's or the pilot's: what is on
    * screen now is not what it leaves there */
   get isFlying() {
-    if (this.activeTransition) {
-      return true;
-    }
-    const shown = this.piloted && this.pilot?.viewport();
-    if (!shown) {
-      return false;
-    }
-    const { target } = this.piloted!;
-    return (
-      shown.scrollX !== target.scrollX ||
-      shown.scrollY !== target.scrollY ||
-      shown.zoom.value !== target.zoom.value
-    );
+    return !!this.activeTransition || !!this.pilot?.isFlying();
   }
 
   /** whether all of the elements are in view, clear of the editor's UI, and
@@ -602,7 +587,6 @@ export class AppViewport {
   };
 
   private stopPilot = () => {
-    this.piloted = null;
     this.pilot?.stop();
   };
 
@@ -957,7 +941,6 @@ export class AppViewport {
       !viewportUpdate.scrollConstraints &&
       this.pilot?.takeOff(flight)
     ) {
-      this.piloted = flight;
       if (this.app.state.scrollConstraints) {
         this.app.setState({ scrollConstraints: null });
       }

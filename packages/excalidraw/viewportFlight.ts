@@ -37,6 +37,9 @@ export type ViewportPilot = {
   /** what the layer shows, or null while the editor's canvas shows. Moves
    * start from here */
   viewport: () => Viewport | null;
+  /** whether a flight is in the air, one the layer started itself included:
+   * what it shows now is not what it leaves there */
+  isFlying: () => boolean;
   /**
    * An animated move is about to start. Return true to fly it, and hand the
    * editor `flight.target` with `updateScene` on landing; false leaves it to

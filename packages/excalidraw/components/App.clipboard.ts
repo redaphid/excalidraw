@@ -259,7 +259,7 @@ export class AppClipboard {
           sceneX: prevEmbeddable
             ? prevEmbeddable.x +
               prevEmbeddable.width +
-              20 * getAuthoringScale(this.app.state)
+              20 * getAuthoringScale(this.app.viewport.getShownState())
             : sceneX,
           sceneY,
           link: normalizeLink(url),
@@ -449,7 +449,7 @@ export class AppClipboard {
       fontFamily: textElementProps.fontFamily,
     });
     const lineHeight = getLineHeight(textElementProps.fontFamily);
-    const LINE_GAP = 10 * getAuthoringScale(this.app.state);
+    const LINE_GAP = 10 * getAuthoringScale(this.app.viewport.getShownState());
 
     const lines = isPlainPaste ? [text] : text.split("\n");
     const createTextElements = (maxTextWidth: number) => {

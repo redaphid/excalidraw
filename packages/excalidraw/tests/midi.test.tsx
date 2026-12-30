@@ -786,3 +786,44 @@ describe("palette knobs on another controller", () => {
     expect(sent.some(([status]) => status === 0xb1)).toBe(false);
   });
 });
+
+describe("knobs taken over by a mode of the editor", () => {
+  const CC = 1;
+  const onTurn = vi.fn();
+  const onPress = vi.fn();
+  let giveBack: () => void;
+  /** what the taken knob's ring was last put at */
+  const ring = () =>
+    sent.filter(([status, cc]) => status === 0xb0 && cc === CC).at(-1)?.[2];
+
+  beforeEach(async () => {
+    onTurn.mockClear();
+    onPress.mockClear();
+    plugIn();
+    await render(<Excalidraw handleKeyboardGlobally midi={{}} />);
+    API.setAppState({ currentItemOpacity: 40 });
+    await act(async () => {
+      await h.app.midi.connect();
+    });
+    giveBack = h.app.midi.takeOver([{ channel: 1, cc: CC, onTurn, onPress }]);
+    // the device's first word, after which every ring is brought round
+    act(() => listener!({ data: new Uint8Array([0xb0, CC, 65]) }));
+  });
+  afterEach(unplug);
+
+  it("hear their turns, and rest in the middle, not at their binding's value", () => {
+    expect(onTurn.mock.calls).toEqual([[1]]);
+    expect(ring()).toBe(64);
+    act(() => listener!({ data: new Uint8Array([0xb0, CC, 62]) }));
+    expect(onTurn).toHaveBeenLastCalledWith(-2);
+    expect(h.state.currentItemOpacity).toBe(40);
+  });
+
+  it("show and turn their binding again once given back", () => {
+    giveBack();
+    expect(ring()).not.toBe(64);
+    act(() => listener!({ data: new Uint8Array([0xb1, CC, 127]) }));
+    expect(onPress).not.toHaveBeenCalled();
+    expect(h.state.currentItemOpacity).toBe(100);
+  });
+});

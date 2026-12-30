@@ -472,6 +472,15 @@ export const gatherDetents = (
 /** a knob (by channel and controller) and the property it turns */
 export type MidiBinding = { channel: number; cc: number; target: MidiTargetId };
 
+/** a knob that answers to a mode of the editor, such as a playing
+ * presentation, and not to its binding while the mode lasts */
+export type TakenKnob = {
+  channel: number;
+  cc: number;
+  onTurn: (clicks: number) => void;
+  onPress: () => void;
+};
+
 export const bindingKey = (channel: number, cc: number) => `${channel}:${cc}`;
 
 export const bindingsToMap = (bindings: readonly MidiBinding[]) =>
@@ -494,8 +503,8 @@ export const withoutBinding = (
 ): MidiBinding[] =>
   bindings.filter((b) => b.channel !== channel || b.cc !== cc);
 
-export type MidiCommand = {
-  target: MidiTargetId;
+export type MidiCommand<Target = MidiTargetId> = {
+  target: Target;
   /** a press is the knob's switch going down: it resets a value target and
    * opens, chooses or closes a palette target */
   action: "turn" | "press";
@@ -510,11 +519,11 @@ export type MidiCommand = {
  * above a bound knob (the Twister's push switches sit one channel above its
  * encoders) presses that knob. Releases are ignored.
  */
-export const resolveCommand = (
-  bindings: ReadonlyMap<string, MidiTargetId>,
+export const resolveCommand = <Target = MidiTargetId>(
+  bindings: ReadonlyMap<string, Target>,
   { channel, cc, value }: MidiControlChange,
   switchChannelOffset: number | null,
-): MidiCommand | null => {
+): MidiCommand<Target> | null => {
   const target = bindings.get(bindingKey(channel, cc));
   if (target) {
     return { target, action: "turn", channel, cc };

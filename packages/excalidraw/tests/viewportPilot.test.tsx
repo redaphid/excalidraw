@@ -3,14 +3,24 @@ import { vi } from "vitest";
 
 import { CLASSES, CODES, KEYS, MIME_TYPES } from "@excalidraw/common";
 
+import type { ExcalidrawTextElement } from "@excalidraw/element/types";
+
 import { actionToggleGridMode } from "../actions";
+import { createPasteEvent } from "../clipboard";
 import { Excalidraw } from "../index";
 import { AnimationController } from "../renderer/animation";
 
 import { API } from "./helpers/api";
 import { Keyboard } from "./helpers/ui";
 import { updateTextEditor } from "./queries/dom";
-import { act, render, unmountComponent, waitFor } from "./test-utils";
+import {
+  act,
+  fireEvent,
+  GlobalTestState,
+  render,
+  unmountComponent,
+  waitFor,
+} from "./test-utils";
 
 import type { NormalizedZoomValue } from "../types";
 import type { SetViewportOptions } from "../viewport";
@@ -57,6 +67,7 @@ describe("a viewport pilot", () => {
     stop = vi.fn();
     pilot = {
       viewport: () => covering,
+      isFlying: () => false,
       takeOff: (flight) => {
         flights.push(flight);
         return takes;
@@ -223,6 +234,7 @@ describe("a viewport pilot", () => {
 const flyingPilot = () => {
   let flight: ViewportFlight | null = null;
   let progress = 0;
+  let resting: ReturnType<ViewportFlight["at"]> | null = null;
   const flights: ViewportFlight[] = [];
   const hand = (viewport: ReturnType<ViewportFlight["at"]>) => {
     flight = null;
@@ -234,8 +246,14 @@ const flyingPilot = () => {
       progress = to;
     },
     land: () => act(() => flight && hand(flight.target)),
+    /** a flight or a pan of the layer's own, which the editor did not plan */
+    show: (own: { flight: ViewportFlight } | { at: typeof resting }) => {
+      flight = "flight" in own ? own.flight : null;
+      resting = "at" in own ? own.at : null;
+    },
     pilot: {
-      viewport: () => flight && flight.at(progress),
+      viewport: () => (flight ? flight.at(progress) : resting),
+      isFlying: () => !!flight,
       takeOff: (next) => {
         flights.push(next);
         flight = next;
@@ -256,6 +274,18 @@ describe("moving on while a pilot flies", () => {
     return [left, left + h.state.width / h.state.zoom.value];
   };
 
+  const open = async (editor: React.ReactElement) => {
+    unmountComponent();
+    await render(editor);
+    fireEvent.resize(window);
+    h.state.width = 1000;
+    h.state.height = 600;
+    h.app.canvas.width = 1000;
+    h.app.canvas.height = 600;
+    air = flyingPilot();
+    h.app.api.setViewportPilot(air.pilot);
+  };
+
   /** half way to x: 7050, at `zoom` */
   const flyOut = (zoom = 1) => {
     act(() => {
@@ -272,13 +302,7 @@ describe("moving on while a pilot flies", () => {
   beforeEach(async () => {
     window.EXCALIDRAW_THROTTLE_RENDER = true;
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    await render(<Excalidraw handleKeyboardGlobally />);
-    h.state.width = 1000;
-    h.state.height = 600;
-    h.app.canvas.width = 1000;
-    h.app.canvas.height = 600;
-    air = flyingPilot();
-    h.app.api.setViewportPilot(air.pilot);
+    await open(<Excalidraw handleKeyboardGlobally />);
   });
 
   afterEach(() => {
@@ -416,6 +440,66 @@ describe("moving on while a pilot flies", () => {
       });
     });
     expect(h.elements.at(-1)!.x + 5).toBeCloseTo(500 / zoom.value - scrollX);
+  });
+
+  it("pastes text at the size it has on screen", async () => {
+    await open(<Excalidraw authoringUnits="screen" />);
+    document.elementFromPoint = () => GlobalTestState.canvas;
+    act(() => h.app.focusContainer());
+    const { zoom } = flyOut(0.05);
+    document.dispatchEvent(
+      createPasteEvent({ types: { "text/plain": "ferry dock" } }),
+    );
+    await waitFor(() => expect(h.elements).toHaveLength(1));
+    const text = h.elements[0] as ExcalidrawTextElement;
+    expect(text.fontSize * zoom.value).toBeCloseTo(h.state.currentItemFontSize);
+  });
+
+  it("scrolls back to the content from a phone's button", async () => {
+    await open(<Excalidraw UIOptions={{ getFormFactor: () => "phone" }} />);
+    expect(h.app.editorInterface.formFactor).toBe("phone");
+    API.setElements([
+      API.createElement({ type: "rectangle", x: 0, width: 1000, height: 600 }),
+    ]);
+    act(() => {
+      h.app.api.updateScene({ appState: { scrollX: -5000, scrollY: 0 } });
+    });
+    act(() => h.setState({ scrolledOutside: true }));
+    flyOut();
+    fireEvent.click(document.querySelector(".scroll-back-to-content")!);
+    air.land();
+    const [left, right] = span();
+    expect((left + right) / 2).toBeCloseTo(500);
+  });
+
+  describe("whether a flight is about to take what is on screen away", () => {
+    const box = () =>
+      API.createElement({
+        type: "rectangle",
+        x: 400,
+        y: 250,
+        width: 50,
+        height: 50,
+      });
+
+    it("is not so while the layer only pans, after a flight has landed", () => {
+      const element = box();
+      API.setElements([element]);
+      flyOut();
+      air.land();
+      const at = { scrollX: 0, scrollY: 0, zoom: h.state.zoom };
+      air.show({ at });
+      expect(h.app.viewport.isInFullView([element])).toBe(true);
+    });
+
+    it("is so while the layer flies a move of its own", () => {
+      const element = box();
+      API.setElements([element]);
+      const at = { scrollX: 0, scrollY: 0, zoom: h.state.zoom };
+      expect(h.app.viewport.isInFullView([element])).toBe(true);
+      air.show({ flight: { target: at, duration: 500, at: () => at } });
+      expect(h.app.viewport.isInFullView([element])).toBe(false);
+    });
   });
 
   it("centres an opened file, and no landing undoes it", async () => {

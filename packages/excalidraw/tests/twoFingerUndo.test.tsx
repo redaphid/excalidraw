@@ -236,6 +236,97 @@ describe("double two-finger tap", () => {
     expect(liveIds()).toEqual([first, second]);
   });
 
+  /** a host layer that takes the touches for itself, as a drawing layer does */
+  const hostLayer = () => {
+    const seen: string[] = [];
+    const take = (event: Event) => {
+      seen.push(event.type);
+      event.stopImmediatePropagation();
+    };
+    const types = ["pointerdown", "pointermove", "pointerup"];
+    types.forEach((type) => window.addEventListener(type, take, true));
+    return {
+      seen,
+      remove: () =>
+        types.forEach((type) => window.removeEventListener(type, take, true)),
+    };
+  };
+
+  it("undoes once when a host layer keeps the touches from the canvas", () => {
+    drawTwo("rectangle");
+    const layer = hostLayer();
+    twoFingerTap();
+    wait(150);
+    twoFingerTap();
+    layer.remove();
+
+    expect(layer.seen).toHaveLength(8);
+    expect(liveIds()).toEqual([first]);
+  });
+
+  it("still hears the fingers first after the editor left view mode", () => {
+    drawTwo("rectangle");
+    const layer = hostLayer();
+    React.act(() => h.setState({ viewModeEnabled: true }));
+    React.act(() => h.setState({ viewModeEnabled: false }));
+    twoFingerTap();
+    wait(150);
+    twoFingerTap();
+    layer.remove();
+
+    expect(liveIds()).toEqual([first]);
+  });
+
+  /** a double tap whose fingers land on `target` rather than the canvas */
+  const doubleTapOn = (target: Element) => {
+    for (const [a, b] of [
+      [71, 72],
+      [73, 74],
+    ]) {
+      const at = (pointerId: number) => ({
+        pointerId,
+        pointerType: "touch",
+        clientX: pointerId,
+        clientY: 50,
+      });
+      fireEvent.pointerDown(target, at(a));
+      fireEvent.pointerDown(target, at(b));
+      wait(80);
+      fireEvent.pointerUp(target, at(a));
+      fireEvent.pointerUp(target, at(b));
+      wait(150);
+    }
+  };
+
+  it("undoes once when the fingers land beside the canvas, in the editor", () => {
+    drawTwo("rectangle");
+    doubleTapOn(
+      GlobalTestState.renderResult.container.querySelector(
+        ".layer-ui__wrapper",
+      )!,
+    );
+
+    expect(liveIds()).toEqual([first]);
+  });
+
+  it("does nothing when the fingers land on a button", () => {
+    drawTwo("rectangle");
+    doubleTapOn(
+      GlobalTestState.renderResult.container.querySelector(
+        ".excalidraw button",
+      )!,
+    );
+
+    expect(liveIds()).toEqual([first, second]);
+  });
+
+  it("does nothing when the fingers land outside the editor", () => {
+    drawTwo("rectangle");
+    doubleTapOn(document.body);
+
+    expect(liveIds()).toEqual([first, second]);
+  });
+
   it("does nothing for two quick one-finger taps", () => {
     drawTwo("rectangle");
     const finger = new Pointer("touch", nextPointerId++);
