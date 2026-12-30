@@ -471,6 +471,7 @@ import { AppFrameNavigation } from "./App.frameNavigation";
 import { AppMidi } from "./App.midi";
 import { AppPan } from "./App.pan";
 import { TwoFingerDoubleTap } from "./App.twoFingerTap";
+import { AppItemMenu } from "./App.itemMenu";
 import { AppRadialPaletteGestures } from "./App.radialPalette";
 
 import { RadialPaletteController } from "./RadialPalette/radialPaletteController";
@@ -478,6 +479,7 @@ import { AppViewport, RIGHT_SIDEBAR_WIDTH } from "./App.viewport";
 import { AppWheel } from "./App.wheel";
 import BraveMeasureTextError from "./BraveMeasureTextError";
 import { ContextMenu, CONTEXT_MENU_SEPARATOR } from "./ContextMenu";
+import { ItemMenu } from "./ItemMenu/ItemMenu";
 import { activeEyeDropperAtom } from "./EyeDropper";
 import { FileDropOverlay } from "./FileDropOverlay";
 import { ViewportStatusBorder } from "./ViewportStatusFrame/ViewportStatusFrame";
@@ -500,7 +502,7 @@ import { isEquipped, restingTool } from "./RadialPalette/equipped";
 
 import UnlockPopup from "./UnlockPopup";
 
-import type { MultiPointLine } from "./App.radialPalette";
+import type { ItemSelection } from "./App.itemMenu";
 
 import type { ExcalidrawLibraryIds } from "../data/types";
 
@@ -711,7 +713,7 @@ class App extends React.Component<AppProps, AppState> {
   public libraryItemsFromStorage: LibraryItems | undefined;
   public id: string;
   public store: Store;
-  private history: History;
+  public history: History;
   public excalidrawContainerValue: {
     container: HTMLDivElement | null;
     id: string;
@@ -732,6 +734,8 @@ class App extends React.Component<AppProps, AppState> {
   private initializedEmbeds = new Set<ExcalidrawIframeLikeElement["id"]>();
 
   private elementsPendingErasure: ElementsPendingErasure = new Set();
+  /** the pointerup being replayed ends a press that must leave no trace */
+  private abandoningPress = false;
 
   private _initialized = false;
 
@@ -770,10 +774,13 @@ class App extends React.Component<AppProps, AppState> {
   public radialPalette: RadialPaletteController = new RadialPaletteController(
     this,
   );
-  private radialPaletteGestures = new AppRadialPaletteGestures(this, {
+  public itemMenu: AppItemMenu = new AppItemMenu(this, {
     getPointerCount: () => gesture.pointers.size,
-    abandonPress: (pointerId, activeTool, multiPoint) =>
-      this.abandonPress(pointerId, activeTool, multiPoint),
+    selectionAt: (point) => this.getItemSelectionAt(point),
+    abandonPress: (pointerId, activeTool) =>
+      this.abandonPress(pointerId, activeTool),
+  });
+  private radialPaletteGestures = new AppRadialPaletteGestures(this, {
     endPress: (event) => {
       flushSync(() => this.maybeCleanupAfterMissingPointerUp(event));
       gesture.pointers.delete(event.pointerId);
@@ -899,6 +906,7 @@ class App extends React.Component<AppProps, AppState> {
       },
       midi: this.midi,
       radialPalette: this.radialPalette.api,
+      itemMenu: { isOpen: this.itemMenu.isOpen, close: this.itemMenu.close },
       setViewport: this.viewport.setViewport,
       getViewportOffsets: this.viewport.getOffsets,
       setElementRenderOverrides: this.setElementRenderOverrides,
@@ -2834,6 +2842,7 @@ class App extends React.Component<AppProps, AppState> {
                               }}
                             />
                           )}
+                          <ItemMenu app={this} />
                           <StaticCanvas
                             canvas={this.canvas}
                             backgroundCanvas={this.backgroundCanvas()}
@@ -3568,7 +3577,7 @@ class App extends React.Component<AppProps, AppState> {
     tappedTwiceTimer = 0;
     App.resetTapTwice();
     this.resetContextMenuTimer();
-    this.radialPaletteGestures.cancel();
+    this.itemMenu.close();
 
     this.clipboard.clearPlainPaste();
 
@@ -4223,7 +4232,7 @@ class App extends React.Component<AppProps, AppState> {
     ShapeCache.destroy();
     SnapCache.destroy();
     clearTimeout(touchTimeout);
-    this.radialPaletteGestures.cancel();
+    this.itemMenu.close();
     isSomeElementSelected.clearCache();
     selectGroupsForSelectedElements.clearCache();
     touchTimeout = 0;
@@ -4595,9 +4604,13 @@ class App extends React.Component<AppProps, AppState> {
   componentDidUpdate(prevProps: AppProps, prevState: AppState) {
     if (prevState.activeTool.type !== this.state.activeTool.type) {
       this.radialPalette.toolChanged();
+      this.itemMenu.close();
     }
     if (this.radialPalette.session && this.state.viewModeEnabled) {
       this.radialPalette.close();
+    }
+    if (!prevState.viewModeEnabled && this.state.viewModeEnabled) {
+      this.itemMenu.close();
     }
     this.midi.handleStateChange(prevState);
     if (prevProps.midi && !this.props.midi) {
@@ -7396,6 +7409,7 @@ ${css}
       );
     }
     this.radialPaletteGestures.onPointerMove(event.nativeEvent);
+    this.itemMenu.onPointerMove(event.nativeEvent);
     if (!this.isInteractionEnabled()) {
       if (this.isToolSupported(this.state.activeTool.type)) {
         // keep broadcasting the pointer (`props.onPointerUpdate`) between
@@ -8300,13 +8314,14 @@ ${css}
       selection.removeAllRanges();
     }
     if (!this.state.viewModeEnabled) {
-      // a long press or a pen's barrel button opens the radial palette, in
-      // place of the touch context menu
+      // a pen's barrel button opens the radial palette, and a hold on an
+      // item its menu, in place of the touch context menu
       if (this.radialPaletteGestures.onPointerDown(event.nativeEvent)) {
         gesture.pointers.delete(event.pointerId);
         event.preventDefault();
         return;
       }
+      this.itemMenu.onPointerDown(event.nativeEvent);
     } else {
       this.maybeOpenContextMenuAfterPointerDownOnTouchDevices(event);
     }
@@ -8792,20 +8807,14 @@ ${css}
   /**
    * Drops the press in progress as if it never happened: the element it
    * started goes, with no undo step, and its listeners are torn down. The
-   * pointer stays down, now the radial palette's.
+   * pointer stays down, now the item menu's.
    */
   private abandonPress = (
     pointerId: number,
     activeTool: AppState["activeTool"],
-    multiPoint: MultiPointLine | null,
   ) => {
     const element = this.state.newElement;
-    // a line being built point by point stays, as it was before the press
-    const line =
-      multiPoint && this.state.multiElement?.id === multiPoint.id
-        ? this.state.multiElement
-        : null;
-    if (element && element.id !== line?.id) {
+    if (element) {
       // applied now: the pointerup replayed below must not see the element
       flushSync(() =>
         this.updateScene({
@@ -8836,30 +8845,11 @@ ${css}
     }
     this.bucketFill.cancel();
     this.textTool.cancel();
+    this.abandoningPress = true;
     flushSync(() => this.maybeCleanupAfterMissingPointerUp(null));
+    this.abandoningPress = false;
     gesture.pointers.delete(pointerId);
-    if (
-      multiPoint &&
-      line &&
-      this.scene.getNonDeletedElementsMap().has(line.id)
-    ) {
-      this.scene.mutateElement(line, { points: multiPoint.points });
-      // applied now, before the palette opens: a tool change while it is
-      // open is a pick, and closes it
-      flushSync(() =>
-        this.setState({
-          activeTool,
-          selectionElement: null,
-          cursorButton: "up",
-          multiElement: line,
-          newElement: line,
-          selectedLinearElement: multiPoint.selectedLinearElement,
-        }),
-      );
-      return;
-    }
-    // applied now, before the palette opens: a tool change while it is open
-    // is a pick, and closes it
+    // applied now, before the menu opens: a tool change closes it
     flushSync(() =>
       this.setState({ activeTool, selectionElement: null, cursorButton: "up" }),
     );
@@ -10333,9 +10323,9 @@ ${css}
       if (this.state.openDialog?.name === "elementLinkSelector") {
         return;
       }
-      // a finger held still may yet open the radial palette: its drift
-      // within the tolerance moves nothing
-      if (this.radialPaletteGestures.holds(event.pointerId)) {
+      // a press held still may yet open the item menu: its drift within the
+      // tolerance moves nothing
+      if (this.itemMenu.holds(event.pointerId)) {
         return;
       }
       const pointerCoords = viewportCoordsToSceneCoords(event, this.state);
@@ -11944,7 +11934,11 @@ ${css}
             this.elementsPendingErasure.add(hitElement.id),
           );
         }
-        this.eraseElements();
+        if (this.abandoningPress) {
+          this.restoreReadyToEraseElements();
+        } else {
+          this.eraseElements();
+        }
         return;
       } else if (this.elementsPendingErasure.size) {
         this.restoreReadyToEraseElements();
@@ -13042,7 +13036,10 @@ ${css}
   ) => {
     // Always suppress the native menu over the canvas.
     event.preventDefault();
-    if (this.radialPaletteGestures.onContextMenu(event.nativeEvent)) {
+    if (
+      this.itemMenu.onContextMenu(event.nativeEvent) ||
+      this.radialPaletteGestures.onContextMenu(event.nativeEvent)
+    ) {
       return;
     }
     // a secondary-button press is a pan session: this event is not a click
@@ -13061,6 +13058,61 @@ ${css}
           ? (event.nativeEvent as PointerEvent).pointerType
           : undefined,
     });
+  };
+
+  /** the selection a menu opened on `element` acts on: it, with its group */
+  private getMenuSelection = (
+    element: NonDeletedExcalidrawElement,
+  ): ItemSelection => ({
+    ...selectGroupsForSelectedElements(
+      {
+        editingGroupId: this.state.editingGroupId,
+        selectedElementIds: { [element.id]: true },
+      },
+      this.scene.getNonDeletedElements(),
+      this.state,
+      this,
+    ),
+    selectedLinearElement: isLinearElement(element)
+      ? new LinearElementEditor(element, this.scene.getNonDeletedElementsMap())
+      : null,
+  });
+
+  /** what a menu opened at `pointer` acts on: the selection when it is on
+   * that, else the element there, else nothing */
+  private getItemSelectionAt = (pointer: {
+    clientX: number;
+    clientY: number;
+  }): ItemSelection | null => {
+    const { x, y } = viewportCoordsToSceneCoords(pointer, this.state);
+    const element = this.getElementAtPosition(x, y, {
+      preferSelected: true,
+      includeLockedElements: true,
+    });
+    if (element && !this.state.selectedElementIds[element.id]) {
+      return this.getMenuSelection(element);
+    }
+    if (
+      !element &&
+      !this.isHittingCommonBoundingBoxOfSelectedElements(
+        { x, y },
+        this.scene.getSelectedElements(this.state),
+      )
+    ) {
+      return null;
+    }
+    const {
+      selectedElementIds,
+      selectedGroupIds,
+      editingGroupId,
+      selectedLinearElement,
+    } = this.state;
+    return {
+      selectedElementIds,
+      selectedGroupIds,
+      editingGroupId,
+      selectedLinearElement,
+    };
   };
 
   /** opens the context menu for the element under the pointer, or the
@@ -13127,24 +13179,7 @@ ${css}
     this.setState(
       {
         ...(element && !this.state.selectedElementIds[element.id]
-          ? {
-              ...this.state,
-              ...selectGroupsForSelectedElements(
-                {
-                  editingGroupId: this.state.editingGroupId,
-                  selectedElementIds: { [element.id]: true },
-                },
-                this.scene.getNonDeletedElements(),
-                this.state,
-                this,
-              ),
-              selectedLinearElement: isLinearElement(element)
-                ? new LinearElementEditor(
-                    element,
-                    this.scene.getNonDeletedElementsMap(),
-                  )
-                : null,
-            }
+          ? { ...this.state, ...this.getMenuSelection(element) }
           : this.state),
         showHyperlinkPopup: false,
       },

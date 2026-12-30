@@ -60,6 +60,7 @@ import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
 import type { HostInsets } from "./components/RadialPalette/hostChrome";
+import type { ItemMenuItem } from "./components/ItemMenu/itemActions";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
 import type { FramePins } from "./pinnedFrames";
@@ -990,10 +991,9 @@ export interface ExcalidrawProps {
   freedrawStrokeWidth?: number;
   /**
    * Shows the radial palette: a small puck that opens into a ring of
-   * shapes, pens, colors, pen size and opacity. `,`, a finger held still,
-   * or a pen's barrel button also open it, at the pointer; the long press
-   * replaces the touch context menu, which the palette's hub opens. Off by
-   * default. While closed, only the puck renders. `pens` join the pens
+   * shapes, pens, colors, pen size and opacity. `,` or a pen's barrel
+   * button also opens it, at the pointer. Off by default. While closed, only
+   * the puck renders. `pens` join the pens
    * ring; `slots` is asked each time the ring opens for the suggestions to
    * show round it, of which the first `MAX_SLOTS` show.
    *
@@ -1019,6 +1019,16 @@ export interface ExcalidrawProps {
         pens?: readonly RadialHostPen[];
         slots?: () => readonly RadialHostSlot[];
       };
+  /**
+   * Changes the menu a held item opens, asked each time it opens with the
+   * held elements and the buttons they would get. Return those to show, first
+   * to last round the finger; only the first six do, and none opens
+   * nothing.
+   */
+  itemMenu?: (
+    elements: readonly NonDeletedExcalidrawElement[],
+    items: readonly ItemMenuItem[],
+  ) => readonly ItemMenuItem[];
   /**
    * Paints the canvas background and the grid on a canvas of their own,
    * `canvas.excalidraw__canvas.background`, under the static canvas and in
@@ -1607,6 +1617,9 @@ export interface ExcalidrawImperativeAPI {
   /** drives the radial palette without a
    * pointer, e.g. from a MIDI knob: open, step, choose, close */
   radialPalette: RadialPaletteAPI;
+  /** the menu a held item opens; while it is open the finger that opened it
+   * is the menu's, so a host that drags the camera itself must let go */
+  itemMenu: { isOpen: () => boolean; close: () => void };
   /** MIDI knobs, with `props.midi` set: `connect()` from a user gesture asks
    * for access, `learn(target)` binds the next knob turned */
   midi: Pick<

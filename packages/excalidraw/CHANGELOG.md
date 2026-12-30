@@ -13,6 +13,12 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### Hold an item for its menu (2026-12-29)
+
+- A finger held still on an item (500 ms, 10 px) opens a small menu around it, with any tool: slide to a button and lift, or lift and then tap. A pen does the same with the select, lasso and hand tools, and never with ink in it. The buttons follow the item: a shape gets delete, duplicate, ink, front, lock and more, where more is the full context menu. A deleted item can be brought back from the toast for 6 seconds.
+- Holding the canvas no longer opens the radial palette, or the context menu on touch. The puck, the dock, `,`, a pen's barrel button and `excalidrawAPI.radialPalette` still open the palette. Holding empty canvas does nothing.
+- New `itemMenu` prop: `(elements, items) => items` adds, replaces or removes the buttons for the held elements. `excalidrawAPI.itemMenu` has `isOpen()`, for a host that pans with a finger of its own, and `close()`.
+
 ### Phone fixes for the radial palette (2026-11-20)
 
 - A finger held still on the canvas and then lifted leaves only the ring open. The browser's click on release used to land on the hub, under the finger, and open the context menu as well (or, near an edge, pick a slice). The ring now acts only on a press made on it. Keyboard activation is unchanged.

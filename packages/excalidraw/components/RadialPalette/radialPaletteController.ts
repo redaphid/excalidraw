@@ -76,7 +76,7 @@ export type RadialPaletteOpenOptions = Readonly<{
   at?: ClientPoint;
   /** a pointer that is down as the ring opens, as when a host opens it on
    * a pen's held side button: sliding it to an item and lifting picks
-   * that item, as a long press's flick does */
+   * that item, as a flick from the puck does */
   pointerId?: number;
 }>;
 
@@ -476,8 +476,7 @@ export class RadialPaletteController {
   };
 
   /** closes, and opens the context menu for what is under the ring's
-   * center, else for the selection: the touch context menu's way in while
-   * the palette has the long press */
+   * center, else for the selection */
   menu = () => {
     const { current } = this;
     if (current) {

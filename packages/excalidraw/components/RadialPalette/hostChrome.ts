@@ -38,6 +38,21 @@ export const takesNoTaps = (
   return editor.contains(above) && !above.closest(TAKES_TAPS_SELECTOR);
 };
 
+/** the boxes of the controls over the editor, the palette's own among them,
+ * for what must open clear of them */
+export const hostControls = (doc: Document, editor: DOMRect) =>
+  Array.from(
+    doc.querySelectorAll(`${PALETTE_SELECTOR}, ${TAKES_TAPS_SELECTOR}`),
+  )
+    .map((element) => element.getBoundingClientRect())
+    .filter(
+      (box) =>
+        box.width > 0 &&
+        box.height > 0 &&
+        // one that fills the editor leaves nowhere clear to look for
+        box.width * box.height < (editor.width * editor.height) / 2,
+    );
+
 /** the editor's box in client terms */
 export type EditorArea = Readonly<{
   left: number;

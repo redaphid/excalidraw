@@ -257,7 +257,7 @@ const preventMenu = (event: React.MouseEvent) => event.preventDefault();
 /**
  * The radial palette: a puck that opens into a ring of shapes, pens,
  * colors, pen size and opacity. `,` opens it at the pointer; the editor
- * opens it on a long press or a pen's barrel button. Closed, it renders
+ * opens it on a pen's barrel button. Closed, it renders
  * only the puck, or with `radialPalette.dock` the dial on an edge it was
  * dropped on, and reads no app state but the editor's size.
  */
@@ -1014,8 +1014,8 @@ const Ring = ({
     }
     const win = app.ownerWindow;
     // what the pointer was over when the ring opened: a finger rolling on
-    // it as it lifts is not a flick, so a long press near an edge, where
-    // the ring opens under the finger, picks nothing by accident
+    // it as it lifts is not a flick, so a press near an edge, where the
+    // ring opens under the finger, picks nothing by accident
     const startHit = latest.current.hitAt(flick.start.x, flick.start.y);
     let moved = false;
     let last: RingHit | null = null;
@@ -1047,7 +1047,7 @@ const Ring = ({
       }
       setSliderHover(null);
       if (!moved) {
-        // a tap or a long press held still: the ring stays open for a tap
+        // a press held still: the ring stays open for a tap
         controller.endFlick();
         return;
       }
@@ -1106,7 +1106,7 @@ const Ring = ({
       }
     };
   }, [app, puck, refocus]);
-  // a long press opens the ring under the finger, and the browser's click
+  // a ring opened by a press is under that finger, and the browser's click
   // on release lands on the hub or a slice; only a press made on the ring
   // counts
   const pressedOnRing = useRef(false);

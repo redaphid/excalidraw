@@ -146,6 +146,9 @@ export class AppPan {
     const { clientX: startX, clientY: startY } = event;
     let { clientX: lastX, clientY: lastY } = event;
     const onPointerMove = withBatchedUpdatesThrottled((event: PointerEvent) => {
+      if (app.itemMenu.holds(event.pointerId)) {
+        return;
+      }
       if (this.secondary && !this.secondary.engaged) {
         // a right-click until the pointer travels far enough for a drag
         if (

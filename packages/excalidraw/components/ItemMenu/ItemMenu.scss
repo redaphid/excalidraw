@@ -1,0 +1,130 @@
+.excalidraw {
+  .ItemMenu {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-ui-context-menu);
+    outline: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: var(--control-font);
+  }
+
+  .ItemMenu__backdrop {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ItemMenu__item {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    // SPOT_SIZE in fan.ts
+    width: 50px;
+    height: 50px;
+    margin: -25px 0 0 -25px;
+    padding: 0;
+    border: var(--control-rule-width) solid var(--control-rule);
+    border-radius: 50%;
+    background: var(--control-fill);
+    box-shadow: var(--control-depth);
+    color: var(--control-ink);
+    cursor: pointer;
+    touch-action: none;
+
+    svg {
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+    }
+
+    &:hover {
+      background: var(--control-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--control-accent);
+      outline-offset: 2px;
+    }
+
+    &--hot,
+    &--hot:hover {
+      z-index: 1;
+      background: var(--control-selected);
+      color: var(--control-on-selected);
+      transform: scale(1.2);
+    }
+
+    &--danger {
+      border-color: var(--color-danger);
+      color: var(--color-danger);
+    }
+
+    &--danger#{&}--hot,
+    &--danger#{&}--hot:hover {
+      background: var(--color-danger);
+      color: var(--control-surface);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform var(--control-motion-duration)
+        var(--control-motion-easing);
+      animation: ItemMenu-open var(--control-motion-duration)
+        var(--control-motion-easing);
+    }
+  }
+
+  .ItemMenu__ink {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--control-surface), 0 0 0 3px var(--control-ink);
+    pointer-events: none;
+  }
+
+  .ItemMenu__deleted {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      background: none;
+      color: var(--control-accent);
+      font: inherit;
+      font-weight: 600;
+      // the toast around it lets touches through
+      pointer-events: auto;
+      cursor: pointer;
+    }
+  }
+
+  .ItemMenu__label {
+    position: absolute;
+    max-width: 192px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--control-ink);
+    color: var(--control-surface);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+}
+
+@keyframes ItemMenu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
