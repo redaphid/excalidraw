@@ -5051,7 +5051,7 @@ class App extends React.Component<AppProps, AppState> {
     );
     this.setActiveTool(
       { type: this.state.preferredSelectionTool.type },
-      { keepSelection: true },
+      { keepSelection: true, isFallback: true },
     );
 
     if (opts.fit) {
@@ -6283,6 +6283,8 @@ ${css}
        * activation can switch back to it).
        */
       toggle?: boolean;
+      /** the editor's own switch, not a pick by the user */
+      isFallback?: boolean;
     } = {},
   ) => {
     const { keepSelection = false } = opts;
@@ -6304,6 +6306,10 @@ ${css}
         `"${tool.type}" tool activation ignored — the active tool is controlled by the host via "props.activeTool"`,
       );
       return;
+    }
+
+    if (!opts.isFallback) {
+      this.itemMenu.onToolPicked();
     }
 
     if (this.drawShape.hasPendingGesture()) {

@@ -1,6 +1,10 @@
 import { flushSync } from "react-dom";
 
-import { EVENT, isSelectionLikeTool } from "@excalidraw/common";
+import {
+  EVENT,
+  isSelectionLikeTool,
+  updateActiveTool,
+} from "@excalidraw/common";
 
 import {
   LONG_PRESS_DELAY,
@@ -74,21 +78,17 @@ export type OpenItemMenu = Readonly<{
 export const isRestingTool = (type: AppState["activeTool"]["type"]) =>
   isSelectionLikeTool(type) || type === "hand";
 
-/** what a pick started, and the tool to put back when that ends */
-type Started = Readonly<{
-  what: NonNullable<ItemMenuItem["starts"]>;
-  activeTool: AppState["activeTool"];
-}>;
+/** a pick is still at work on the item with the selection tool: it takes the
+ * presses that any other tool would pan or draw with */
+const isEditing = (state: AppState) =>
+  !!(
+    state.editingTextElement ||
+    state.croppingElementId ||
+    state.selectedLinearElement?.isEditing
+  );
 
-const goesOn = (what: Started["what"], state: AppState) =>
-  what === "edit"
-    ? !!(
-        state.contextMenu ||
-        state.editingTextElement ||
-        state.croppingElementId ||
-        state.selectedLinearElement?.isEditing
-      )
-    : Object.keys(state.selectedElementIds).length > 0;
+const hasSelection = (state: AppState) =>
+  Object.keys(state.selectedElementIds).length > 0;
 
 type Phase = Readonly<{ phase: "idle" }> | Waiting | OpenItemMenu;
 
@@ -104,7 +104,10 @@ export class AppItemMenu {
   private current: Phase = IDLE;
   private listeners = new Set<() => void>();
   private penSeenAt = -Infinity;
-  private started: Started | null = null;
+  /** the tool that was out when the menu opened. The editor's actions fall
+   * back to the selection tool; this one comes back until the item is let go:
+   * nothing is selected, the canvas is pressed or a tool is picked */
+  private toolOut: AppState["activeTool"] | null = null;
 
   constructor(
     private readonly app: App,
@@ -155,6 +158,7 @@ export class AppItemMenu {
   onPointerDown(event: PointerEvent) {
     // a second pointer: a pinch, a pan or a palm, never a hold
     this.close();
+    this.letGo();
     const { app } = this;
     const { state } = app;
     const { type } = state.activeTool;
@@ -394,22 +398,75 @@ export class AppItemMenu {
   };
 
   /** after each editor update: someone else may have taken the held item
-   * away, or what a pick started may have ended */
+   * away, or an action may have changed the tool */
   onUpdate() {
     const menu = this.get();
     if (menu && !this.isHeld(menu)) {
       this.close();
     }
-    const { started, app } = this;
-    if (started && !goesOn(started.what, app.state)) {
-      // a pick in the full menu closes it first, and acts right after
-      app.ownerWindow.queueMicrotask(() => {
-        if (this.started === started && !goesOn(started.what, app.state)) {
-          this.started = null;
-          this.putBack(started.activeTool);
-        }
+    this.keepTool();
+  }
+
+  private keepTool() {
+    const { toolOut, app } = this;
+    const { state } = app;
+    const { activeTool } = state;
+    if (
+      !toolOut ||
+      this.isOpen() ||
+      state.contextMenu ||
+      state.cursorButton === "down"
+    ) {
+      return;
+    }
+    if (isEditing(state)) {
+      if (!isSelectionLikeTool(activeTool.type)) {
+        this.setTool(
+          updateActiveTool(state, { type: state.preferredSelectionTool.type }),
+        );
+      }
+      return;
+    }
+    const isLetGo = !hasSelection(state);
+    if (isLetGo) {
+      this.toolOut = null;
+    }
+    if (
+      isSelectionLikeTool(activeTool.type) &&
+      activeTool !== toolOut &&
+      // the editor puts an eraser away while anything is selected
+      (isLetGo || toolOut.type !== "eraser")
+    ) {
+      this.setTool(toolOut);
+    }
+  }
+
+  private setTool(activeTool: AppState["activeTool"]) {
+    this.app.setState({ activeTool });
+    this.app.cursor.applyForTool(activeTool);
+  }
+
+  /** a press on the canvas, about to be handled: it is the next thing done
+   * with the tool that was out, unless it belongs to an edit or closes the
+   * full menu */
+  private letGo() {
+    const { toolOut, app } = this;
+    const { contextMenu } = app.state;
+    if (!toolOut || contextMenu || isEditing(app.state)) {
+      return;
+    }
+    this.toolOut = null;
+    if (toolOut.type === "eraser") {
+      flushSync(() => {
+        this.dropSelection();
+        this.setTool(toolOut);
       });
     }
+  }
+
+  /** a tool was picked: that one stays */
+  onToolPicked() {
+    this.toolOut = null;
   }
 
   private isHeld({ held }: OpenItemMenu) {
@@ -430,29 +487,21 @@ export class AppItemMenu {
       this.close();
       return;
     }
-    const { activeTool } = menu;
     this.end();
-    if (!item.starts) {
-      item.onPick();
-      this.putBack(activeTool);
-      return;
-    }
+    this.toolOut = menu.activeTool;
     flushSync(() => item.onPick());
-    // only an eraser cannot be out with a selection
-    if (item.starts === "edit" || activeTool.type === "eraser") {
-      this.started = { what: item.starts, activeTool };
-      this.onUpdate();
+    if (!item.keepsSelection && !isRestingTool(menu.activeTool.type)) {
+      this.dropSelection();
     }
+    this.keepTool();
   }
 
   close = () => {
     const menu = this.get();
     this.end();
-    if (menu) {
-      this.dropSelection(menu.activeTool);
-      if (menu.activeTool.type === "eraser") {
-        this.putBack(menu.activeTool);
-      }
+    if (menu && !isRestingTool(menu.activeTool.type)) {
+      this.toolOut = menu.activeTool;
+      this.dropSelection();
     }
   };
 
@@ -463,26 +512,15 @@ export class AppItemMenu {
     }
   }
 
-  /** the selection tool is where the editor falls back to; any other tool
-   * that is out now was picked since */
-  private putBack(tool: AppState["activeTool"]) {
-    this.dropSelection(tool);
-    this.app.setState(({ activeTool }) => ({
-      activeTool: isSelectionLikeTool(activeTool.type) ? tool : activeTool,
-    }));
-  }
-
   /** a selection left behind a tool that marks would take the next ink
    * picked */
-  private dropSelection(tool: AppState["activeTool"]) {
-    if (!isRestingTool(tool.type)) {
-      this.app.setState({
-        selectedElementIds: {},
-        selectedGroupIds: {},
-        editingGroupId: null,
-        selectedLinearElement: null,
-      });
-    }
+  private dropSelection() {
+    this.app.setState({
+      selectedElementIds: {},
+      selectedGroupIds: {},
+      editingGroupId: null,
+      selectedLinearElement: null,
+    });
   }
 
   /** listens on the window, in the capture phase: a host that takes the drag

@@ -895,9 +895,29 @@ describe("the menu of a held item", () => {
         );
         API.setAppState({ croppingElementId: null });
         await settle();
+        if (type === "eraser") {
+          // it cannot be out while the picture is still selected
+          down(950, 60);
+        }
         expect(h.state.activeTool).toEqual(tool);
       });
     });
+
+    it.each<ToolType>(["freedraw", "eraser"])(
+      "gives way to Select, picked after the %s's menu",
+      async (type) => {
+        await holdWith(type);
+        tap(button("more"));
+        fireEvent.click(find("copy")!);
+        await settle();
+        act(() => h.app.setActiveTool({ type: "selection" }));
+        await settle();
+        down(950, 60);
+        up(950, 60);
+        await settle();
+        expect(h.state.activeTool.type).toBe("selection");
+      },
+    );
 
     it.each<ToolType>(["hand", "freedraw"])(
       "%s stays out with a frame's insides selected",

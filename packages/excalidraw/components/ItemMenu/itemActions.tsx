@@ -1,11 +1,6 @@
 import React from "react";
-import { flushSync } from "react-dom";
 
-import {
-  applyDarkModeFilter,
-  isSelectionLikeTool,
-  THEME,
-} from "@excalidraw/common";
+import { applyDarkModeFilter, THEME } from "@excalidraw/common";
 
 import {
   getCommonBounds,
@@ -60,11 +55,9 @@ export type ItemMenuItem = Readonly<{
   danger?: boolean;
   /** runs once the menu has closed, the item still selected */
   onPick: () => void;
-  /** what goes on after the pick: an `edit` of the item (its text, points or
-   * crop, or the full menu), which borrows the selection tool until it ends,
-   * or a `selection`. Without it, a drawing tool is left with nothing
-   * selected. The tool that was out comes back either way */
-  starts?: "edit" | "selection";
+  /** leaves the held item selected, for what the pick opens; without it, a
+   * drawing tool is left with nothing selected */
+  keepsSelection?: boolean;
 }>;
 
 /** the most buttons the menu holds: more would not fit round a finger */
@@ -139,20 +132,6 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
   const run = (action: Action, value: unknown = null) =>
     app.actionManager.executeAction(action, "ui", value);
 
-  /** an edit takes presses the tool in hand would pan or draw with */
-  const withSelectionTool = (edit: () => void) => () => {
-    if (!isSelectionLikeTool(app.state.activeTool.type)) {
-      // applied now: an action hands back the whole state it was given
-      flushSync(() =>
-        app.setActiveTool(
-          { type: app.state.preferredSelectionTool.type },
-          { keepSelection: true },
-        ),
-      );
-    }
-    edit();
-  };
-
   const item = (
     id: Slot,
     action: Action,
@@ -208,7 +187,7 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
       id: "more",
       label: t("itemMenu.more"),
       icon: DotsHorizontalIcon,
-      starts: "edit",
+      keepsSelection: true,
       onPick: () =>
         app.openContextMenu({
           clientX: at.x,
@@ -223,8 +202,8 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
         id: "editText",
         label: t("itemMenu.editText"),
         icon: pencilIcon,
-        starts: "edit",
-        onPick: withSelectionTool(() => {
+        keepsSelection: true,
+        onPick: () => {
           // as it is now: someone else may have changed it since the hold
           const textElement = app.scene.getNonDeletedElement(id);
           if (textElement && isTextElement(textElement)) {
@@ -234,28 +213,26 @@ export const itemMenuItems = (app: App, at: Point): readonly ItemMenuItem[] => {
               textElement,
             });
           }
-        }),
+        },
       };
     },
     editPoints: () =>
       offered(actionToggleLinearEditor)
         ? item("editPoints", actionToggleLinearEditor, {
             icon: lineEditorIcon,
-            starts: "edit",
-            onPick: withSelectionTool(() => run(actionToggleLinearEditor)),
+            keepsSelection: true,
           })
         : item("front", actionBringToFront),
     crop: () =>
       offered(actionToggleCropEditor)
         ? item("crop", actionToggleCropEditor, {
-            starts: "edit",
-            onPick: withSelectionTool(() => run(actionToggleCropEditor)),
+            keepsSelection: true,
           })
         : null,
     inside: () =>
       item("inside", actionSelectAllElementsInFrame, {
         icon: selectAllIcon,
-        starts: "selection",
+        keepsSelection: true,
       }),
     pin: () => {
       const action = [actionPinFrame, actionUnpinFrame].find(offered);

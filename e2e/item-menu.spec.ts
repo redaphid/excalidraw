@@ -6,11 +6,19 @@ import type { Locator, Page } from "@playwright/test";
 
 type Playground = Window & {
   excalidrawAPI?: {
-    getSceneElements: () => readonly { type: string; id: string }[];
+    getSceneElements: () => readonly {
+      type: string;
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }[];
     getAppState: () => {
       scrollX: number;
       scrollY: number;
       activeTool: { type: string };
+      selectedElementIds: Record<string, true>;
     };
     setActiveTool: (tool: { type: string }) => void;
     updateScene: (scene: { appState: { theme: string } }) => void;
@@ -28,20 +36,26 @@ const scroll = (page: Page) =>
     return [state.scrollX, state.scrollY];
   });
 
+const toolOut = (page: Page) =>
+  page.evaluate(
+    () => (window as Playground).excalidrawAPI!.getAppState().activeTool.type,
+  );
+
+const selected = (page: Page) =>
+  page.evaluate(
+    () =>
+      Object.keys(
+        (window as Playground).excalidrawAPI!.getAppState().selectedElementIds,
+      ).length,
+  );
+
 /** a switch still on its way when a finger lands would cancel its hold */
 const setTool = async (page: Page, type: string) => {
   await page.evaluate(
     (type) => (window as Playground).excalidrawAPI!.setActiveTool({ type }),
     type,
   );
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as Playground).excalidrawAPI!.getAppState().activeTool.type,
-      ),
-    )
-    .toBe(type);
+  await expect.poll(() => toolOut(page)).toBe(type);
 };
 
 const menu = (page: Page) => page.getByTestId("item-menu");
@@ -215,6 +229,72 @@ for (const tool of ["freedraw", "rectangle"]) {
     await finger.up(x - 40, y);
   });
 }
+
+for (const tool of ["freedraw", "rectangle", "eraser"]) {
+  test(`More opens the link editor and the style ring with the ${tool} out`, async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    const { x, y } = middle(page);
+    await drawRectangle(page, x, y);
+    const finger = await contact(page, browserName, "touch");
+    const more = async () => {
+      await setTool(page, tool);
+      await finger.down(x - 40, y);
+      await page.waitForTimeout(700);
+      await finger.up(x - 40, y);
+      await page.getByTestId("item-menu-more").tap();
+    };
+
+    await more();
+    await page.getByTestId("hyperlink").tap();
+    const input = page.locator(".excalidraw-hyperlinkContainer-input");
+    await expect(input).toBeVisible();
+    await input.fill("https://example.com");
+    await page.screenshot({ path: testInfo.outputPath(`link-${tool}.png`) });
+    await input.press("Enter");
+
+    await more();
+    await page.getByTestId("openStyleRing").tap();
+    await expect(page.getByTestId("radial-palette")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`style-${tool}.png`) });
+    expect(await selected(page)).toBe(1);
+  });
+}
+
+test("the tap that ends a text edit leaves no ink, and the pen is out again", async ({
+  page,
+  browserName,
+}) => {
+  const { x, y } = middle(page);
+  await page.keyboard.press("t");
+  await page.mouse.click(x, y);
+  await page.keyboard.type("hello there");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => count(page)).toBe(1);
+  await setTool(page, "freedraw");
+  const finger = await contact(page, browserName, "touch");
+  const on = await page.evaluate(() => {
+    const api = (window as Playground).excalidrawAPI!;
+    const [text] = api.getSceneElements();
+    const { scrollX, scrollY } = api.getAppState();
+    return {
+      x: text.x + text.width / 2 + scrollX,
+      y: text.y + text.height / 2 + scrollY,
+    };
+  });
+  await finger.down(on.x, on.y);
+  await page.waitForTimeout(700);
+  await finger.up(on.x, on.y);
+  await page.getByTestId("item-menu-editText").tap();
+  await expect(page.locator(".excalidraw-wysiwyg")).toBeVisible();
+  await page.waitForTimeout(200);
+  await finger.down(x, y + 200);
+  await finger.up(x, y + 200);
+  await expect(page.locator(".excalidraw-wysiwyg")).toHaveCount(0);
+  await expect.poll(() => toolOut(page)).toBe("freedraw");
+  expect(await count(page)).toBe(1);
+});
 
 test("holding empty canvas opens nothing", async ({ page, browserName }) => {
   const { x, y } = middle(page);
