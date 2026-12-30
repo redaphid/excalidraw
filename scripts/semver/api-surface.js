@@ -35,11 +35,34 @@ const brief = (text) => (text.length > 160 ? `${text.slice(0, 157)}...` : text);
 
 const isOptional = (symbol) => (symbol.flags & ts.SymbolFlags.Optional) !== 0;
 
-const isPrivate = (symbol) =>
-  symbol.declarations?.some(
-    (declaration) =>
-      ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Private,
-  ) ?? false;
+// Who can use a class member, from everyone down to the class alone.
+const ACCESS = ["public", "protected", "private"];
+
+const accessOf = (declarations) => {
+  const flags = (declarations ?? []).reduce(
+    (all, declaration) => all | ts.getCombinedModifierFlags(declaration),
+    0,
+  );
+  if (flags & ts.ModifierFlags.Private) {
+    return "private";
+  }
+  return flags & ts.ModifierFlags.Protected ? "protected" : "public";
+};
+
+const isNarrower = (now, was) => ACCESS.indexOf(now) > ACCESS.indexOf(was);
+
+// A class's constructor, or none for a type nobody constructs. One a class
+// does not write out has no declaration, and is public.
+const constructorAccess = (checker, type) => {
+  const [signature] = checker.getSignaturesOfType(
+    type,
+    ts.SignatureKind.Construct,
+  );
+  return (
+    signature &&
+    accessOf(signature.declaration ? [signature.declaration] : undefined)
+  );
+};
 
 const callSignatures = (checker, type) =>
   checker.getSignaturesOfType(type, ts.SignatureKind.Call);
@@ -86,13 +109,19 @@ const comparer = (checker) => {
     pairs.set(after, null);
     const found = [];
     if (isRecord(checker, before) && isRecord(checker, after)) {
+      const wasBuilt = constructorAccess(checker, before);
+      const isBuilt = constructorAccess(checker, after);
+      if (wasBuilt && isBuilt && isNarrower(isBuilt, wasBuilt)) {
+        found.push([" constructor", `became ${isBuilt}`]);
+      }
       for (const property of checker.getPropertiesOfType(before)) {
         // Symbol-keyed members (Symbol.iterator) carry per-program ids.
         if (property.escapedName.startsWith("__@")) {
           continue;
         }
         // No consumer could use a member the release declared private.
-        if (isPrivate(property)) {
+        const access = accessOf(property.declarations);
+        if (access === "private") {
           continue;
         }
         const at = `.${property.name}`;
@@ -101,8 +130,9 @@ const comparer = (checker) => {
           found.push([at, "was removed"]);
           continue;
         }
-        if (isPrivate(next)) {
-          found.push([at, "became private"]);
+        const nextAccess = accessOf(next.declarations);
+        if (isNarrower(nextAccess, access)) {
+          found.push([at, `became ${nextAccess}`]);
           continue;
         }
         const [was, now] = [isOptional(property), isOptional(next)];

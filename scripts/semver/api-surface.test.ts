@@ -151,6 +151,24 @@ describe("surfaceBreaks", () => {
       ).toEqual([`${at}.props became private`]);
     });
 
+    it("fails a public member that became protected", () => {
+      expect(
+        surface(
+          DEEP.replace("  props: Props;", "  protected props: Props;"),
+          DEEP,
+        ),
+      ).toEqual([`${at}.props became protected`]);
+    });
+
+    it("passes a protected member that became public", () => {
+      expect(
+        surface(
+          DEEP,
+          DEEP.replace("  props: Props;", "  protected props: Props;"),
+        ),
+      ).toEqual([]);
+    });
+
     it("fails a protected member removed", () => {
       expect(
         surface(
@@ -158,6 +176,40 @@ describe("surfaceBreaks", () => {
           DEEP.replace(HAND, "  protected hand: string;\n"),
         ),
       ).toEqual([`${at}.hand was removed`]);
+    });
+  });
+
+  describe("when a class is exported", () => {
+    const player = (constructor: string) =>
+      `export declare class Player {\n${constructor}  play: () => void;\n}\n`;
+    const OPEN = player("  constructor(deck: string);\n");
+    const PROTECTED = player("  protected constructor(deck: string);\n");
+    const PRIVATE = player("  private constructor();\n");
+    const at = "@excalidraw/excalidraw Player constructor";
+
+    it.each([
+      ["public", "private", OPEN, PRIVATE],
+      ["public", "protected", OPEN, PROTECTED],
+      ["protected", "private", PROTECTED, PRIVATE],
+      ["implied", "private", player(""), PRIVATE],
+    ])(
+      "fails a constructor that went from %s to %s",
+      (_, now, before, after) => {
+        expect(surface(after, before)).toEqual([`${at} became ${now}`]);
+      },
+    );
+
+    it("passes a private constructor that became public", () => {
+      expect(surface(OPEN, PRIVATE)).toEqual([]);
+    });
+
+    it("passes an object that became a class", () => {
+      expect(
+        surface(
+          "export declare class Player { static make: () => void; }\n",
+          "export declare const Player: { make: () => void };\n",
+        ),
+      ).toEqual([]);
     });
   });
 
