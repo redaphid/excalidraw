@@ -13,6 +13,12 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### Long lines, zen and touch targets (2026-12-29)
+
+- A line or arrow of any length is kept when a scene is restored. One over 75,000 units used to come back deleted, because its dashes could freeze the browser. A dashed or dotted stroke that would need more than 10,000 dashes is now drawn solid instead.
+- Zen mode hides the frames' names and outlines, and leaving it shows them again.
+- On a phone, the rows of the editor's menus and the sidebar's tabs and close button are 44px tall. On any touch screen the frame breadcrumb's places are too.
+
 ### Phone fixes for the radial palette (2026-11-20)
 
 - A finger held still on the canvas and then lifted leaves only the ring open. The browser's click on release used to land on the hub, under the finger, and open the context menu as well (or, near an edge, pick a slice). The ring now acts only on a press made on it. Keyboard activation is unchanged.

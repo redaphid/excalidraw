@@ -4648,6 +4648,19 @@ class App extends React.Component<AppProps, AppState> {
       this.setState({ exportWithDarkMode: shouldExportWithDarkMode });
     }
 
+    // zen hides the frames' names and outlines, and leaving it shows them
+    const { zenModeEnabled, frameRendering } = this.state;
+    if (
+      zenModeEnabled
+        ? frameRendering.name || frameRendering.outline
+        : prevState.zenModeEnabled
+    ) {
+      this.updateFrameRendering({
+        name: !zenModeEnabled,
+        outline: !zenModeEnabled,
+      });
+    }
+
     if (!this.state.showWelcomeScreen && !elements.length) {
       this.setState({ showWelcomeScreen: true });
     }

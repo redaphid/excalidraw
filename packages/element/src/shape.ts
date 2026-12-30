@@ -228,6 +228,27 @@ const getDashArrayDashed = (strokeWidth: number) => [8, 8 + strokeWidth];
 
 const getDashArrayDotted = (strokeWidth: number) => [1.5, 6 + strokeWidth];
 
+/** a stroke of more dashes than this takes the browser seconds to paint */
+const MAX_DASHES = 10_000;
+
+/**
+ * The dashes a stroke is drawn with, none for a solid one. A line can be of
+ * any length on a board that zooms to a millionth, but its dashes keep their
+ * size, so one too long for them is drawn solid.
+ * https://github.com/excalidraw/excalidraw/issues/11497
+ */
+const getStrokeLineDash = (element: ExcalidrawElement) => {
+  if (element.strokeStyle === "solid") {
+    return undefined;
+  }
+  const dash =
+    element.strokeStyle === "dashed"
+      ? getDashArrayDashed(element.strokeWidth)
+      : getDashArrayDotted(element.strokeWidth);
+  const length = Math.hypot(element.width, element.height);
+  return length > MAX_DASHES * (dash[0] + dash[1]) ? undefined : dash;
+};
+
 function adjustRoughness(element: ExcalidrawElement): number {
   const roughness = element.roughness;
 
@@ -258,12 +279,7 @@ export const generateRoughOptions = (
 ): Options => {
   const options: Options = {
     seed: element.seed,
-    strokeLineDash:
-      element.strokeStyle === "dashed"
-        ? getDashArrayDashed(element.strokeWidth)
-        : element.strokeStyle === "dotted"
-        ? getDashArrayDotted(element.strokeWidth)
-        : undefined,
+    strokeLineDash: getStrokeLineDash(element),
     // for non-solid strokes, disable multiStroke because it tends to make
     // dashes/dots overlay each other
     disableMultiStroke: element.strokeStyle !== "solid",
