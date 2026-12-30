@@ -17,7 +17,7 @@ const pressEscape = () =>
 
 describe("the context menu and Escape", () => {
   beforeEach(async () => {
-    await render(<Excalidraw radialPalette />);
+    await render(<Excalidraw radialPalette={{}} />);
   });
 
   describe("when the canvas menu is open and Escape is pressed", () => {

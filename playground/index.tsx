@@ -109,7 +109,6 @@ const Playground = () => {
       onButtonClick={(elementId) => console.info("button clicked", elementId)}
       css={theme?.css}
       theme={theme?.mode}
-      separateCanvasBackground={params.get("separateCanvasBackground") === "1"}
       renderTopRightUI={
         showSwitcher
           ? () => (
@@ -123,11 +122,8 @@ const Playground = () => {
             )
           : undefined
       }
-      authoringUnits="screen"
       radialPalette={
-        params.get("radialPalette") === "0"
-          ? false
-          : DEMO_SLOTS
+        DEMO_SLOTS
           ? { slots: () => DEMO_SLOTS }
           : params.get("dock") === "1"
           ? {
@@ -146,7 +142,7 @@ const Playground = () => {
                   }
                 : true,
             }
-          : true
+          : undefined
       }
       midi={params.get("midi") !== "0"}
       initialData={initialData}

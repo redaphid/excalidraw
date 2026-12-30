@@ -115,7 +115,9 @@ describe("the equipped chip's spot", () => {
 describe("putting the equipped tool down", () => {
   beforeEach(async () => {
     localStorage.clear();
-    await render(<Excalidraw radialPalette handleKeyboardGlobally={true} />);
+    await render(
+      <Excalidraw radialPalette={{}} handleKeyboardGlobally={true} />,
+    );
     API.setAppState({ width: 400, height: 800, offsetLeft: 0, offsetTop: 0 });
   });
 

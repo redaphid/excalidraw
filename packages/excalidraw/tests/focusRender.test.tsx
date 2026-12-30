@@ -190,7 +190,6 @@ describe("a host that paints the background on its own canvas", () => {
   beforeEach(async () => {
     await render(
       <Excalidraw
-        separateCanvasBackground
         initialData={{
           elements: [
             API.createElement({ type: "rectangle", id: "rect-quiet-lynx" }),

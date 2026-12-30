@@ -53,7 +53,7 @@ describe("the corner fan a dock holds open", () => {
 
   beforeEach(async () => {
     lantern.mockClear();
-    await render(<Excalidraw radialPalette />);
+    await render(<Excalidraw radialPalette={{}} />);
     API.setAppState({ width: 1000, height: 800 });
     api = h.app.radialPalette.api;
   });

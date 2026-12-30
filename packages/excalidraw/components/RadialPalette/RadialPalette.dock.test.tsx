@@ -112,7 +112,7 @@ describe("when the host leaves edge docking off", () => {
   beforeEach(async () => {
     localStorage.clear();
     localStorage.setItem("excalidraw-radial-dock", "left:start:100");
-    await render(<Excalidraw radialPalette />);
+    await render(<Excalidraw radialPalette={{}} />);
   });
 
   afterEach(() => {
