@@ -5922,14 +5922,15 @@ ${css}
           (el) => !arrowIdsToRemove.has(el.id),
         );
 
+        const scale = getAuthoringScale(this.viewport.getShownState());
         const step =
           (this.getEffectiveGridSize() &&
             (event.shiftKey
-              ? ELEMENT_TRANSLATE_AMOUNT * getAuthoringScale(this.state)
+              ? ELEMENT_TRANSLATE_AMOUNT * scale
               : this.getEffectiveGridSize())) ||
           (event.shiftKey
             ? ELEMENT_SHIFT_TRANSLATE_AMOUNT
-            : ELEMENT_TRANSLATE_AMOUNT) * getAuthoringScale(this.state);
+            : ELEMENT_TRANSLATE_AMOUNT) * scale;
 
         let offsetX = 0;
         let offsetY = 0;
@@ -9720,6 +9721,7 @@ ${css}
       });
     }
 
+    const scale = getAuthoringScale(this.viewport.getShownState());
     const element = newEmbeddableElement({
       type: "embeddable",
       x: gridX,
@@ -9733,8 +9735,8 @@ ${css}
       roundness: this.getCurrentItemRoundness("embeddable"),
       opacity: this.state.currentItemOpacity,
       locked: false,
-      width: embedLink.intrinsicSize.w * getAuthoringScale(this.state),
-      height: embedLink.intrinsicSize.h * getAuthoringScale(this.state),
+      width: embedLink.intrinsicSize.w * scale,
+      height: embedLink.intrinsicSize.h * scale,
       link,
     });
 
@@ -9767,7 +9769,7 @@ ${css}
         })
       : null;
 
-    const placeholderSize = 100 / this.state.zoom.value;
+    const placeholderSize = 100 / this.viewport.getShownState().zoom.value;
 
     return newImageElement({
       type: "image",
@@ -10110,7 +10112,10 @@ ${css}
       | "embeddable",
   ) {
     return this.state.currentItemRoundness === "round"
-      ? getRoundnessForShape(elementType, getAuthoringScale(this.state))
+      ? getRoundnessForShape(
+          elementType,
+          getAuthoringScale(this.viewport.getShownState()),
+        )
       : null;
   }
 
@@ -10128,15 +10133,19 @@ ${css}
             elementType,
             this.state.currentItemStrokeWidthKey,
           );
+    const shown = this.viewport.getShownState();
     return {
-      strokeWidth: width * getAuthoringScale(this.state),
-      ...getAuthoringScaleField(this.state),
+      strokeWidth: width * getAuthoringScale(shown),
+      ...getAuthoringScaleField(shown),
     };
   }
 
   /** The font size new text is created at, in scene units. */
   public getCurrentItemFontSize() {
-    return this.state.currentItemFontSize * getAuthoringScale(this.state);
+    return (
+      this.state.currentItemFontSize *
+      getAuthoringScale(this.viewport.getShownState())
+    );
   }
 
   private createGenericElementOnPointerDown = (
@@ -12563,7 +12572,8 @@ ${css}
     // max 65% of canvas height, clamped to <300px, vh - 120px>
     const maxHeight = Math.min(
       minHeight,
-      Math.floor(this.state.height * 0.5) / this.state.zoom.value,
+      Math.floor(this.state.height * 0.5) /
+        this.viewport.getShownState().zoom.value,
     );
 
     const height = Math.min(imageHTML.naturalHeight, maxHeight);
