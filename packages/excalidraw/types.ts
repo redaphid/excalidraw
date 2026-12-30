@@ -389,7 +389,6 @@ export interface AppState {
     top: number;
     left: number;
   } | null;
-  showWelcomeScreen: boolean;
   isLoading: boolean;
   errorMessage: React.ReactNode;
   activeEmbeddable: {
@@ -560,8 +559,6 @@ export interface AppState {
   openDialog:
     | null
     | { name: "imageExport" | "help" | "jsonExport" }
-    | { name: "ttd"; tab: "text-to-diagram" | "mermaid" }
-    | { name: "commandPalette" }
     | { name: "settings" }
     | { name: "elementLinkSelector"; sourceElementId: ExcalidrawElement["id"] }
     | { name: "charts"; data: Spreadsheet; rawText: string };
@@ -1302,7 +1299,6 @@ export type UIOptions = Partial<{
     editorHeight: number,
   ) => EditorInterface["formFactor"];
   /** @deprecated does nothing. Will be removed in 0.15 */
-  welcomeScreen?: boolean;
 }>;
 
 export type Slide = { frameId: string; included: boolean };
@@ -1403,7 +1399,6 @@ export type AppClassProperties = {
   setActiveTool: App["setActiveTool"];
   setOpenDialog: App["setOpenDialog"];
   insertEmbeddableElement: App["insertEmbeddableElement"];
-  onMagicframeToolSelect: App["onMagicframeToolSelect"];
   getName: App["getName"];
   dismissLinearEditor: App["dismissLinearEditor"];
   flowchart: App["flowchart"];
@@ -1423,8 +1418,6 @@ export type AppClassProperties = {
   getCurrentItemScale: App["getCurrentItemScale"];
   getCurrentItemRoundness: App["getCurrentItemRoundness"];
   getCurrentItemFontSize: App["getCurrentItemFontSize"];
-  setPlugins: App["setPlugins"];
-  plugins: App["plugins"];
   visibleElements: App["visibleElements"];
   excalidrawContainerValue: App["excalidrawContainerValue"];
 
@@ -1723,17 +1716,6 @@ export type PendingExcalidrawElements = NonDeletedExcalidrawElement[];
 export type NullableGridSize =
   | (AppState["gridSize"] & MakeBrand<"NullableGridSize">)
   | null;
-
-export type GenerateDiagramToCode = (props: {
-  frame: NonDeleted<ExcalidrawMagicFrameElement>;
-  children: readonly NonDeletedExcalidrawElement[];
-  /**
-   * Optional streaming hook. Call with the accumulated response text as it
-   * streams in so the editor can progressively render the partial HTML
-   * inside the generated frame.
-   */
-  onPartial?: (html: string) => void;
-}) => MaybePromise<{ html: string }>;
 
 export type Offsets = Partial<{
   top: number;

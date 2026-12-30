@@ -8,13 +8,11 @@ const Footer = ({
   appState,
   actionManager,
   showExitZenModeBtn,
-  renderWelcomeScreen,
   defaultUIEnabled,
 }: {
   appState: UIAppState;
   actionManager: ActionManager;
   showExitZenModeBtn: boolean;
-  renderWelcomeScreen: boolean;
   defaultUIEnabled: boolean;
 }) => {
   const { FooterCenterTunnel } = useTunnels();

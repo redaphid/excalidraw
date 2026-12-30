@@ -630,21 +630,6 @@
     "orange": "Orange",
     "bronze": "Bronze"
   },
-  "welcomeScreen": {
-    "app": {
-      "center_heading": "Your drawings are saved in your browser's storage.",
-      "center_heading_line2": "Browser storage can be cleared unexpectedly.",
-      "center_heading_line3": "Save your work to a file regularly to avoid losing it.",
-      "center_heading_plus": "Did you want to go to the Excalidraw+ instead?",
-      "menuHint": "Export, preferences, languages, ..."
-    },
-    "defaults": {
-      "menuHint": "Export, preferences, and more...",
-      "center_heading": "Diagrams. Made. Simple.",
-      "toolbarHint": "Pick a tool & Start drawing!",
-      "helpHint": "Shortcuts & help"
-    }
-  },
   "colorPicker": {
     "color": "Color",
     "mostUsedCustomColors": "Most used custom colors",
@@ -697,62 +682,6 @@
     "libraryHint": "Library files will append",
     "replacedToast": "Content replaced. {{shortcut}} to undo"
   },
-  "mermaid": {
-    "title": "Mermaid to Excalidraw",
-    "button": "Insert",
-    "description": "Currently only <flowchartLink>Flowchart</flowchartLink>, <sequenceLink>Sequence</sequenceLink>, <classLink>Class</classLink>, and <erdLink>Entity Relationship</erdLink> Diagrams are supported. The other types will be rendered as image in Excalidraw.",
-    "syntax": "Mermaid Syntax",
-    "preview": "Preview",
-    "label": "Mermaid",
-    "inputPlaceholder": "Write Mermaid diagram definition here...",
-    "autoFixAvailable": "Auto-fix is available"
-  },
-  "ttd": {
-    "error": "Error!"
-  },
-  "chat": {
-    "inputPlaceholder": "Start typing your diagram idea here... ({{shortcut}} for new line)",
-    "inputPlaceholderWithMessages": "Continue refining your diagram...",
-    "generating": "Generating...",
-    "rateLimitRemaining": "{{count}} requests left today",
-    "role": {
-      "user": "You",
-      "assistant": "AI Assistant",
-      "system": "System"
-    },
-    "aiBeta": "AI Beta",
-    "label": "Chat",
-    "menu": "Menu",
-    "newChat": "New Chat",
-    "deleteChat": "Delete chat",
-    "deleteMessage": "Delete message",
-    "viewAsMermaid": "View as Mermaid",
-    "placeholder": {
-      "title": "Let's design your diagram",
-      "description": "Describe the diagram you want to create, and we'll generate it for you.",
-      "hint": "At the moment we know Flowchart, Sequence, Class, State, and Entity Relationship diagrams."
-    },
-    "preview": "Preview",
-    "insert": "Insert",
-    "retry": "Retry",
-    "errors": {
-      "promptTooShort": "Prompt is too short (min {{min}} characters)",
-      "promptTooLong": "Prompt is too long (max {{max}} characters)",
-      "generationFailed": "Generation failed",
-      "invalidDiagram": "Generated an invalid diagram :(. You may edit manually, retry with auto-fix, or try a different prompt.",
-      "fixInMermaid": "Edit Mermaid manually →",
-      "aiRepair": "Regenerate (auto-fix) →",
-      "requestAborted": "Request aborted",
-      "requestFailed": "Request failed",
-      "mermaidParseError": "Mermaid syntax error"
-    },
-    "rateLimit": {
-      "messageLimit": "You've hit your AI limit on the free plan. Try out Excalidraw+ for more or come back tomorrow.",
-      "generalRateLimit": "Hold your horses, you're too fast for us! Please wait a moment before trying again.",
-      "messageLimitInputPlaceholder": "You've reached your message limit"
-    },
-    "upsellBtnLabel": "Upgrade to Plus"
-  },
   "quickSearch": {
     "placeholder": "Quick search"
   },
@@ -802,21 +731,6 @@
       "micMuted": "User's microphone is muted",
       "isSpeaking": "User is speaking"
     }
-  },
-  "commandPalette": {
-    "title": "Command palette",
-    "shortcuts": {
-      "select": "Select",
-      "confirm": "Confirm",
-      "close": "Close"
-    },
-    "recents": "Recently used",
-    "search": {
-      "placeholder": "Search menus, commands, and discover hidden gems",
-      "noMatch": "No matching commands..."
-    },
-    "itemNotAvailable": "Command is not available...",
-    "shortcutHint": "For Command palette, use {{shortcut}}"
   },
   "keys": {
     "ctrl": "Ctrl",
