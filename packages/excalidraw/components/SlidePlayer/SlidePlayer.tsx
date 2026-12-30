@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -180,8 +181,8 @@ export const SlidePlayer = React.forwardRef<
     } | null>(null);
     const msLeft = useRef<number | null>(null);
     const press = useRef<{ x: number; y: number } | null>(null);
-    /** the click that ends a swipe is not a tap */
-    const swiped = useRef(false);
+    /** the click that ends a swipe, or two fingers, is not a tap */
+    const noTap = useRef(false);
 
     const step: SlideStep | undefined = steps[index];
     const last = steps.length - 1;
@@ -225,10 +226,25 @@ export const SlidePlayer = React.forwardRef<
     latest.current = { act, go, onShow };
 
     useEffect(() => {
-      const before = app.state.frameRendering;
+      const { frameRendering: before, zenModeEnabled } = app.state;
       app.api.updateFrameRendering(PRESENTING);
-      return () => app.api.updateFrameRendering(before);
+      return () => {
+        app.api.updateFrameRendering(
+          // zen mode left during the talk no longer hides them
+          zenModeEnabled && !app.state.zenModeEnabled
+            ? { ...before, name: true, outline: true }
+            : before,
+        );
+      };
     }, [app]);
+
+    // leaving zen mode shows the frames' names and outlines
+    const { name, outline } = appState.frameRendering;
+    useLayoutEffect(() => {
+      if (name || outline) {
+        app.api.updateFrameRendering({ name: false, outline: false });
+      }
+    }, [app, name, outline]);
 
     useEffect(() => {
       if (!step) {
@@ -412,9 +428,10 @@ export const SlidePlayer = React.forwardRef<
           }}
           onPointerLeave={() => setOnLink(false)}
           onPointerDown={(event) => {
-            swiped.current = false;
+            // a second finger makes the stroke neither a swipe nor a tap
+            noTap.current = !event.isPrimary;
             press.current =
-              event.button === 0
+              event.isPrimary && event.button === 0
                 ? { x: event.clientX, y: event.clientY }
                 : null;
           }}
@@ -424,12 +441,12 @@ export const SlidePlayer = React.forwardRef<
             const delta =
               from && swipeOf(event.clientX - from.x, event.clientY - from.y);
             if (delta) {
-              swiped.current = true;
+              noTap.current = true;
               go(delta);
             }
           }}
           onClick={(event) => {
-            if (swiped.current) {
+            if (noTap.current) {
               return;
             }
             const follow = linkAt(event.clientX, event.clientY);

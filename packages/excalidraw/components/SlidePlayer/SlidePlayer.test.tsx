@@ -44,8 +44,9 @@ let player: React.RefObject<SlidePlayerHandle | null>;
 
 const Host = ({
   midi,
+  zen,
   ...props
-}: Partial<SlidePlayerProps> & { midi?: MidiOptions }) => {
+}: Partial<SlidePlayerProps> & { midi?: MidiOptions; zen?: boolean }) => {
   const [playing, setPlaying] = useState(false);
   const [dealt, setDealt] = useState<SlideStep[] | null>(null);
   deal = setDealt;
@@ -56,6 +57,7 @@ const Host = ({
       handleKeyboardGlobally
       midi={midi}
       viewModeEnabled={playing}
+      zenModeEnabled={zen && playing ? true : undefined}
       initialData={{ elements: board }}
     >
       {playing && (
@@ -129,8 +131,9 @@ const press = (name: string) =>
 const tap = (x: number, y = 400) =>
   fireEvent.click(stage(), { clientX: x, clientY: y });
 const swipe = (dx: number, dy = 0) => {
-  fireEvent.pointerDown(stage(), { button: 0, clientX: 600, clientY: 400 });
-  const end = { button: 0, clientX: 600 + dx, clientY: 400 + dy };
+  const down = { isPrimary: true, pointerId: 1, button: 0 };
+  fireEvent.pointerDown(stage(), { ...down, clientX: 600, clientY: 400 });
+  const end = { ...down, clientX: 600 + dx, clientY: 400 + dy };
   fireEvent.pointerUp(stage(), end);
   fireEvent.click(stage(), end);
 };
@@ -240,6 +243,25 @@ describe("SlidePlayer", () => {
       expect(count()).toBe("2 / 3");
     });
 
+    it("takes two fingers for neither a swipe nor a tap", () => {
+      key("ArrowRight");
+      const first = { isPrimary: true, pointerId: 1, clientX: 500 };
+      const second = { isPrimary: false, pointerId: 2, clientX: 700 };
+      for (const [one, other] of [
+        [first, second],
+        [second, first],
+      ]) {
+        fireEvent.pointerDown(stage(), first);
+        fireEvent.pointerDown(stage(), second);
+        fireEvent.pointerUp(stage(), one);
+        fireEvent.pointerUp(stage(), other);
+        fireEvent.click(stage(), first);
+        expect(count()).toBe("2 / 3");
+      }
+      swipe(-120);
+      expect(count()).toBe("3 / 3");
+    });
+
     it("shows every slide at once, and goes back into the one it was on", () => {
       key("ArrowRight");
       key("o");
@@ -279,11 +301,57 @@ describe("SlidePlayer", () => {
       });
     });
 
+    it("names no frame when zen mode is left during it, but does after", () => {
+      act(() => h.setState({ zenModeEnabled: true }));
+      act(() => h.setState({ zenModeEnabled: false }));
+      expect(h.state.frameRendering).toMatchObject({
+        name: false,
+        outline: false,
+      });
+      key("Escape");
+      expect(h.state.frameRendering).toMatchObject({
+        name: true,
+        outline: true,
+      });
+    });
+
     it("has no Share button when its host cannot share", () => {
       expect(
         screen.queryByRole("button", { name: "Share this slide" }),
       ).toBeNull();
     });
+  });
+
+  it("names the frames after a talk that zen mode was left in", async () => {
+    await render(<Host />);
+    API.setElements(board);
+    act(() => h.setState({ zenModeEnabled: true }));
+    act(() => present());
+    act(() => h.setState({ zenModeEnabled: false }));
+    key("Escape");
+    expect(h.state.frameRendering).toMatchObject({ name: true, outline: true });
+  });
+
+  it("names the frames after a talk whose host sets zen mode for it", async () => {
+    await play({ zen: true });
+    expect(h.state.frameRendering).toMatchObject({
+      name: false,
+      outline: false,
+    });
+    key("Escape");
+    expect(h.state.frameRendering).toMatchObject({ name: true, outline: true });
+  });
+
+  it("leaves the frames unnamed after a talk that ends in zen mode", async () => {
+    await play();
+    act(() => h.setState({ zenModeEnabled: true }));
+    key("Escape");
+    expect(h.state.frameRendering).toMatchObject({
+      name: false,
+      outline: false,
+    });
+    act(() => h.setState({ zenModeEnabled: false }));
+    expect(h.state.frameRendering).toMatchObject({ name: true, outline: true });
   });
 
   describe("given another talk while it plays", () => {

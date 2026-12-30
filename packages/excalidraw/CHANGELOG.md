@@ -13,6 +13,11 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### Slide player fixes (2026-12-30)
+
+- Two fingers on a slide no longer change slides. The distance between them used to count as a swipe.
+- Leaving zen mode during a talk no longer shows the frames' names and outlines over the slides. They show again when the talk ends.
+
 ### Undo from the host (2026-12-29)
 
 - `excalidrawAPI.history` gains `undo()` and `redo()`, one step each, as the editor's own buttons do. A host no longer needs to fake a Ctrl+Z keypress.
