@@ -13,6 +13,11 @@ Please add the latest change on the top under the correct section.
 
 ## Unreleased
 
+### Undo from the host (2026-12-29)
+
+- `excalidrawAPI.history` gains `undo()` and `redo()`, one step each, as the editor's own buttons do. A host no longer needs to fake a Ctrl+Z keypress.
+- A double two-finger tap undoes anywhere in the editor except on its controls (buttons, fields, links, the radial palette and its dock), where it used to be heard only on the canvas. The editor listens on the window from its mount, so it also hears touches that a host layer keeps from the canvas, and a double tap undoes once.
+
 ### Phone fixes for the radial palette (2026-11-20)
 
 - A finger held still on the canvas and then lifted leaves only the ring open. The browser's click on release used to land on the hub, under the finger, and open the context menu as well (or, near an edge, pick a slice). The ring now acts only on a press made on it. Keyboard activation is unchanged.
