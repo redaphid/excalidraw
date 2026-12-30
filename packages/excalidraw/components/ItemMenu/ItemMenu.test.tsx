@@ -923,6 +923,81 @@ describe("the menu of a held item", () => {
     );
   });
 
+  describe("a finger that rests before it draws", () => {
+    const box = () => rectangle({ backgroundColor: "transparent" });
+    const EDGE = { x: 350, y: 400 };
+
+    const restAt = async (
+      type: ToolType,
+      element: NonDeletedExcalidrawElement,
+      at: { x: number; y: number },
+      selected = false,
+    ) => {
+      await setup([element]);
+      act(() => h.app.setActiveTool({ type }));
+      if (selected) {
+        act(() => API.setSelectedElements([element]));
+      }
+      down(at.x, at.y);
+      wait(LONG_PRESS_DELAY + 100);
+    };
+
+    it.each<ToolType>(["freedraw", "rectangle", "arrow"])(
+      "keeps its %s inside an unfilled box",
+      async (type) => {
+        await restAt(type, box(), IN);
+        expect(menu()).toBeNull();
+        move(IN.x + 15, IN.y + 15);
+        move(IN.x + 30, IN.y + 30);
+        up(IN.x + 30, IN.y + 30);
+        expect(live().map((element) => element.type)).toEqual([
+          "rectangle",
+          type,
+        ]);
+      },
+    );
+
+    it.each<ToolType>(["eraser", "text", "freedraw"])(
+      "opens nothing inside an unfilled box with the %s tool",
+      async (type) => {
+        await restAt(type, box(), IN);
+        expect(menu()).toBeNull();
+      },
+    );
+
+    it("opens nothing inside an unfilled box that is selected", async () => {
+      await restAt("freedraw", box(), IN, true);
+      expect(menu()).toBeNull();
+    });
+
+    it("opens nothing between two selected items", async () => {
+      const pair = [rectangle({ x: 200 }), rectangle({ x: 500 })];
+      await setup(pair);
+      act(() => h.app.setActiveTool({ type: "freedraw" }));
+      act(() => API.setSelectedElements(pair));
+      hold();
+      expect(menu()).toBeNull();
+    });
+
+    it("opens the menu on the outline of an unfilled box", async () => {
+      await restAt("freedraw", box(), EDGE);
+      expect(menu()).not.toBeNull();
+    });
+
+    it("opens the menu on a filled box", async () => {
+      await restAt("freedraw", rectangle(), IN);
+      expect(menu()).not.toBeNull();
+    });
+
+    it.each<ToolType>(["hand", "selection", "lasso"])(
+      "opens the menu inside an unfilled box with the %s tool",
+      async (type) => {
+        await restAt(type, box(), IN);
+        expect(menu()).not.toBeNull();
+      },
+    );
+  });
+
   it("shows the ink as the dark theme draws it", async () => {
     await setup();
     API.setAppState({ theme: "dark", currentItemStrokeColor: "#1e1e1e" });

@@ -180,6 +180,32 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+for (const tool of ["freedraw", "rectangle"]) {
+  test(`a finger that rests in an unfilled box, then draws, keeps its ${tool}`, async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    const { x, y } = middle(page);
+    await drawRectangle(page, x, y);
+    await setTool(page, tool);
+    const finger = await contact(page, browserName, "touch");
+    await finger.down(x - 15, y - 15);
+    await page.waitForTimeout(700);
+    await expect(menu(page)).toHaveCount(0);
+    await finger.move(x, y);
+    await finger.move(x + 20, y + 15);
+    await finger.up(x + 20, y + 15);
+    await expect.poll(() => count(page)).toBe(2);
+    await page.screenshot({ path: testInfo.outputPath(`drew-${tool}.png`) });
+
+    await setTool(page, tool);
+    await finger.down(x - 40, y);
+    await page.waitForTimeout(700);
+    await expect(menu(page)).toBeVisible();
+    await finger.up(x - 40, y);
+  });
+}
+
 test("holding empty canvas opens nothing", async ({ page, browserName }) => {
   const { x, y } = middle(page);
   await setTool(page, "hand");

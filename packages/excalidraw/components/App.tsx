@@ -471,7 +471,7 @@ import { AppFrameNavigation } from "./App.frameNavigation";
 import { AppMidi } from "./App.midi";
 import { AppPan } from "./App.pan";
 import { TwoFingerDoubleTap } from "./App.twoFingerTap";
-import { AppItemMenu } from "./App.itemMenu";
+import { AppItemMenu, isRestingTool } from "./App.itemMenu";
 import { AppRadialPaletteGestures } from "./App.radialPalette";
 
 import { RadialPaletteController } from "./RadialPalette/radialPaletteController";
@@ -13106,17 +13106,22 @@ ${css}
   };
 
   /** what a menu opened at `pointer` acts on: the selection when it is on
-   * that, else the element there, else the
-   * unfilled shape around it, else nothing */
+   * that, else the element there, else the unfilled shape around it, else
+   * nothing. A tool that marks may be resting before it draws, so with one
+   * only an outline or a filled area counts */
   private getItemSelectionAt = (pointer: {
     clientX: number;
     clientY: number;
   }): ItemSelection | null => {
     const { x, y } = viewportCoordsToSceneCoords(pointer, this.state);
+    const isResting = isRestingTool(this.state.activeTool.type);
     const element = this.getElementAtPosition(x, y, {
-      preferSelected: true,
+      preferSelected: isResting,
       includeLockedElements: true,
     });
+    if (!isResting && !(element && this.hitElement(x, y, element, false))) {
+      return null;
+    }
     if (element && !this.state.selectedElementIds[element.id]) {
       return this.getMenuSelection(element);
     }

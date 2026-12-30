@@ -71,7 +71,7 @@ export type OpenItemMenu = Readonly<{
 }>;
 
 /** a tool that leaves no mark */
-const isRestingTool = (type: AppState["activeTool"]["type"]) =>
+export const isRestingTool = (type: AppState["activeTool"]["type"]) =>
   isSelectionLikeTool(type) || type === "hand";
 
 /** what a pick started, and the tool to put back when that ends */
