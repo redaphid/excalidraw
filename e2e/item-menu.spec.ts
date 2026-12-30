@@ -21,7 +21,11 @@ type Playground = Window & {
       selectedElementIds: Record<string, true>;
     };
     setActiveTool: (tool: { type: string }) => void;
-    updateScene: (scene: { appState: { theme: string } }) => void;
+    addFiles: (files: object[]) => void;
+    updateScene: (scene: {
+      elements?: object[];
+      appState?: { theme: string };
+    }) => void;
   };
 };
 
@@ -320,6 +324,43 @@ for (const tool of ["hand", "freedraw", "rectangle", "arrow", "eraser"]) {
     await page.getByTestId("openStyleRing").tap();
     await expect(page.getByTestId("radial-palette")).toBeVisible();
     await tapAway();
+
+    // an image in the line's place
+    await page.evaluate(() => {
+      const api = (window as Playground).excalidrawAPI!;
+      const [line] = api.getSceneElements();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 120;
+      canvas.getContext("2d")!.fillRect(0, 0, 120, 120);
+      api.addFiles([
+        {
+          id: "file",
+          mimeType: "image/png",
+          dataURL: canvas.toDataURL(),
+          created: 1,
+        },
+      ]);
+      api.updateScene({
+        elements: [
+          {
+            ...line,
+            id: "image",
+            type: "image",
+            y: line.y - 60,
+            width: 120,
+            height: 120,
+            fileId: "file",
+            status: "saved",
+            scale: [1, 1],
+            crop: null,
+          },
+        ],
+      });
+    });
+    await hold();
+    await page.getByTestId("item-menu-crop").tap();
+    await tapAway();
+    expect(await selected(page)).toBe(0);
   });
 }
 

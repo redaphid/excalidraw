@@ -182,6 +182,7 @@ const FIXTURES: Record<FixtureName, Fixture> = {
       act(() =>
         h.app.actionManager.executeAction(h.app.actionManager.actions.pinFrame),
       );
+      API.clearSelection();
     },
   },
 };
@@ -234,6 +235,14 @@ const ENTRIES: Record<string, FixtureName> = {
   toggleElementLock: "shape",
   deleteSelectedElements: "shape",
   openMainMenu: "shape",
+};
+
+/** buttons of the small menu itself */
+const BUTTONS: Record<string, FixtureName> = {
+  more: "text",
+  editText: "text",
+  duplicate: "shape",
+  front: "shape",
 };
 
 const FREE = { x: 950, y: 60 };
@@ -304,10 +313,10 @@ describe("the menu of a held item", () => {
     await settle();
   });
 
-  /** holds the item with a tool out, and picks an entry from More, or More
-   * itself, or Edit text */
+  /** holds the item with a tool out, and picks a button of its menu or an
+   * entry of More */
   const pick = async (entry: string, type: ToolType, locked = true) => {
-    const fixture = FIXTURES[ENTRIES[entry] ?? "text"];
+    const fixture = FIXTURES[BUTTONS[entry] ?? ENTRIES[entry]];
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     unmountComponent();
     await render(<Excalidraw radialPalette handleKeyboardGlobally />);
@@ -342,12 +351,8 @@ describe("the menu of a held item", () => {
       fireEvent.pointerUp(button, { pointerId: 5, pointerType: "touch" });
       fireEvent.click(button, { detail: 1 });
     };
-    if (entry === "editText") {
-      tap("item-menu-editText");
-      return activeTool;
-    }
-    tap("item-menu-more");
-    if (entry === "more") {
+    tap(`item-menu-${entry in BUTTONS ? entry : "more"}`);
+    if (entry in BUTTONS) {
       return activeTool;
     }
     const before = places();
@@ -401,7 +406,7 @@ describe("the menu of a held item", () => {
           expect(h.state.activeTool).toEqual(tool);
         }
         expect(outcome().selected).toEqual(
-          isAtWork || isInside || type === "hand" || type === "selection"
+          isAtWork || isInside || FIXTURES[ENTRIES[entry]].selected
             ? selected
             : selected.map(() => false),
         );
@@ -521,9 +526,7 @@ describe("the menu of a held item", () => {
         expect(h.state.activeTool).toEqual(tool);
         expect(isEditing()).toBe(false);
         expect(h.state.contextMenu).toBeNull();
-        if (type !== "hand") {
-          expect(outcome().selected).not.toContain(true);
-        }
+        expect(outcome().selected).not.toContain(true);
         // the press that ended it left no mark
         expect(live()).toHaveLength(end === "a remote delete" ? 0 : before);
       },
@@ -549,6 +552,58 @@ describe("the menu of a held item", () => {
       touch("pointerUp", FREE);
       await settle();
       expect(h.state.activeTool).toEqual(tool);
+    });
+  });
+
+  describe("an ink picked after the menu", () => {
+    const RED = "#e03131";
+    const inks = () => live().map(({ strokeColor }) => strokeColor);
+
+    it.each(
+      ["duplicate", "front", "duplicateSelection", "copyStyles"].flatMap(
+        (entry) =>
+          (["freedraw", "hand", "rectangle", "selection"] as const).map(
+            (type) => [entry, type] as const,
+          ),
+      ),
+    )("is for what is drawn next: %s, with the %s", async (entry, type) => {
+      const tool = await pick(entry, type, false);
+      await settle();
+      const before = inks();
+      expect(before).not.toContain(RED);
+      act(() => h.app.radialPalette.pickInk(RED));
+      expect(inks()).toEqual(before);
+      expect(h.state.currentItemStrokeColor).toBe(RED);
+      expect(h.state.activeTool).toEqual(tool);
+    });
+
+    it("is for the item while the style ring is open on it", async () => {
+      await pick("openStyleRing", "freedraw", false);
+      act(() => h.app.radialPalette.pickInk(RED));
+      expect(inks().filter((ink) => ink === RED)).toHaveLength(1);
+    });
+
+    it("is for the items that were selected before the hold", async () => {
+      await pick("bringToFront", "freedraw", false);
+      expect(outcome().selected).not.toContain(true);
+      await pick("alignLeft", "selection", false);
+      await settle();
+      act(() => h.app.radialPalette.pickInk(RED));
+      expect(inks()).toEqual([RED, RED, RED]);
+    });
+
+    it("is not for an item held twice in a row", async () => {
+      await pick("hyperlink", "hand", false);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      touch("pointerDown", IN);
+      act(() => vi.advanceTimersByTime(LONG_PRESS_DELAY));
+      touch("pointerUp", IN);
+      vi.useRealTimers();
+      expect(find("item-menu")).not.toBeNull();
+      act(() => h.app.itemMenu.close());
+      await settle();
+      expect(outcome().selected).not.toContain(true);
+      expect(h.state.activeTool.type).toBe("hand");
     });
   });
 });

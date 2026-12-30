@@ -50,6 +50,8 @@ type Waiting = Readonly<{
   start: Point;
   trail: PressTrail;
   selection: ItemSelection;
+  /** the item was selected before the press */
+  wasSelected: boolean;
   /** the press may change it (text falls back to selection on touch) */
   activeTool: AppState["activeTool"];
   release: () => void;
@@ -62,6 +64,8 @@ export type OpenItemMenu = Readonly<{
   spots: readonly Point[];
   /** the ids of the held elements, and whether each is locked */
   held: ReadonlyMap<string, boolean>;
+  /** they were selected before the hold, which then leaves them so */
+  wasSelected: boolean;
   /** the tool out when the press began */
   activeTool: AppState["activeTool"];
   /** the button the slide is on */
@@ -83,6 +87,7 @@ export const isRestingTool = (type: AppState["activeTool"]["type"]) =>
 type Loan = Readonly<{
   activeTool: AppState["activeTool"];
   held: OpenItemMenu["held"];
+  wasSelected: boolean;
   /** pointers down since: the editor may yet change the tool as one lifts */
   pressed: Set<number>;
   /** actions that have yet to finish (a paste reads the clipboard first) */
@@ -222,13 +227,19 @@ export class AppItemMenu {
     waiting.release();
     const { pointerId, trail, selection } = waiting;
     const activeTool = this.loan?.activeTool ?? waiting.activeTool;
+    // an earlier hold's selection is not the user's own
+    const wasSelected = waiting.wasSelected && (this.loan?.wasSelected ?? true);
     this.endLoan();
     // still waiting while the press ends, or its last moves would pan
     this.dependencies.abandonPress(pointerId, activeTool);
     this.current = IDLE;
     flushSync(() => app.setState({ ...selection, showHyperlinkPopup: false }));
     const { x, y } = trail.last;
-    this.open({ x, y }, activeTool, { pointerId, start: { x, y }, trail });
+    this.open({ x, y }, activeTool, wasSelected, {
+      pointerId,
+      start: { x, y },
+      trail,
+    });
   };
 
   private wait(event: PointerEvent, selection: ItemSelection) {
@@ -279,6 +290,9 @@ export class AppItemMenu {
       start,
       trail,
       selection,
+      wasSelected: Object.keys(selection.selectedElementIds).every(
+        (id) => this.app.state.selectedElementIds[id],
+      ),
       activeTool: this.app.state.activeTool,
       release: () => {
         ownerWindow.clearTimeout(timer);
@@ -290,6 +304,7 @@ export class AppItemMenu {
   private open(
     at: Point,
     activeTool: AppState["activeTool"],
+    wasSelected: boolean,
     slide: OpenItemMenu["slide"],
   ) {
     const { app } = this;
@@ -327,6 +342,7 @@ export class AppItemMenu {
           .getSelectedElements(app.state)
           .map(({ id, locked }) => [id, locked]),
       ),
+      wasSelected,
       activeTool,
       hot: null,
       slide,
@@ -464,7 +480,7 @@ export class AppItemMenu {
       );
   }
 
-  private lend({ activeTool, held }: OpenItemMenu) {
+  private lend({ activeTool, held, wasSelected }: OpenItemMenu) {
     this.endLoan();
     const { app } = this;
     const { ownerWindow } = app;
@@ -490,6 +506,7 @@ export class AppItemMenu {
     this.loan = {
       activeTool,
       held,
+      wasSelected,
       pressed,
       running,
       release: () => {
@@ -523,8 +540,7 @@ export class AppItemMenu {
     if (loan.pressed.size) {
       return;
     }
-    const isKept =
-      isRestingTool(loan.activeTool.type) || this.isInside(loan.held);
+    const isKept = loan.wasSelected || this.isInside(loan.held);
     this.endLoan();
     // applied now, before the editor's own way out of an edit whose element
     // is gone, which would take the tool away again
@@ -542,7 +558,7 @@ export class AppItemMenu {
             : state.showHyperlinkPopup,
       }));
       if (!isKept) {
-        // left behind a tool that marks, it would take the next ink picked
+        // left behind, it would take the next ink picked for the pen
         app.setState({
           selectedElementIds: {},
           selectedGroupIds: {},

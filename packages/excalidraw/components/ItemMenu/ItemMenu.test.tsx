@@ -516,9 +516,10 @@ describe("the menu of a held item", () => {
     ])("closes on %s, changing nothing", async (_, close) => {
       await open();
       close();
+      await act(async () => {});
       expect(menu()).toBeNull();
       expect(live()).toHaveLength(1);
-      expect(h.state.selectedElementIds).not.toEqual({});
+      expect(h.state.selectedElementIds).toEqual({});
     });
 
     it("leaves nothing selected behind a drawing tool", async () => {
