@@ -5604,6 +5604,11 @@ ${css}
   // Input handling
   private onKeyDown = withBatchedUpdates(
     (event: React.KeyboardEvent | KeyboardEvent) => {
+      // another key while an arrow key is still down (Ctrl+Z, say) comes
+      // after the nudges so far: they are their own undo step first
+      if (!isArrowKey(event.key) && this.nudgeUncaptured) {
+        flushSync(() => this.captureNudges());
+      }
       if (!this.isInteractionEnabled()) {
         return;
       }
@@ -6159,6 +6164,12 @@ ${css}
   );
 
   private onKeyUp = withBatchedUpdates((event: KeyboardEvent) => {
+    // the arrow branch below captures an arrow key's own nudges once its
+    // bindings are settled; any other key up (with Cmd held, macOS sends no
+    // arrow keyup) captures them here, so they never join a later change
+    if (!isArrowKey(event.key) || !this.isInteractionEnabled()) {
+      this.captureNudges();
+    }
     if (!this.isInteractionEnabled()) {
       return;
     }
@@ -6302,6 +6313,8 @@ ${css}
     }
     this.nudgeUncaptured = false;
     this.store.scheduleCapture();
+    // a render commits the capture to the store
+    this.setState({});
   }
 
   setActiveTool = (

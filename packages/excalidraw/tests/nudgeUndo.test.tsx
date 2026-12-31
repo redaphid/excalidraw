@@ -1,5 +1,6 @@
 import React from "react";
 import { KEYS } from "@excalidraw/common";
+import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
 
 import "@excalidraw/utils/test-utils";
 
@@ -134,5 +135,59 @@ describe("undo after a nudge cut off by the window losing focus", () => {
 
   it("keeps the box", () => {
     expect(API.getElement(box).isDeleted).toBe(false);
+  });
+});
+
+/** A fast hand presses Ctrl+Z before the arrow key is quite up. */
+describe("undo pressed while the arrow key is still down", () => {
+  let box: ReturnType<typeof UI.createElement>;
+  let drawnAt: number;
+
+  beforeEach(async () => {
+    await render(<Excalidraw handleKeyboardGlobally={true} />);
+    box = UI.createElement("rectangle", { x: 10, y: 10, width: 40 });
+    drawnAt = box.x;
+    Keyboard.keyDown(KEYS.ARROW_RIGHT);
+    fireEvent.keyDown(document, { key: KEYS.ARROW_RIGHT, repeat: true });
+    Keyboard.undo();
+    Keyboard.keyUp(KEYS.ARROW_RIGHT);
+  });
+
+  it("keeps the box", () => {
+    expect(API.getElement(box).isDeleted).toBe(false);
+  });
+
+  it("puts the box back where it was drawn", () => {
+    expect(API.getElement(box).x).toBe(drawnAt);
+  });
+});
+
+/** The arrow key comes up unseen (macOS sends no keyup for it while Cmd is
+ * held), and a later change is made. */
+describe("a nudge whose key-up never comes, then a colour change", () => {
+  let box: ReturnType<typeof UI.createElement>;
+  let drawnAt: number;
+
+  beforeEach(async () => {
+    await render(<Excalidraw handleKeyboardGlobally={true} />);
+    box = UI.createElement("rectangle", { x: 10, y: 10, width: 40 });
+    drawnAt = box.x;
+    Keyboard.keyDown(KEYS.ARROW_RIGHT);
+    Keyboard.keyUp("Meta");
+    act(() => {
+      API.updateScene({
+        elements: h.elements.map((each) =>
+          newElementWith(each, { strokeColor: "#e03131" }),
+        ),
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+    });
+    Keyboard.undo();
+  });
+
+  it("undoes only the colour change", () => {
+    expect(API.getElement(box)).toEqual(
+      expect.objectContaining({ x: drawnAt + 1, strokeColor: "#1e1e1e" }),
+    );
   });
 });
