@@ -3473,8 +3473,13 @@ class App extends React.Component<AppProps, AppState> {
 
   // Lifecycle
 
+  /** an arrow-key nudge moved the selection since the last capture */
+  private nudgeUncaptured = false;
+
   private onBlur = withBatchedUpdates(() => {
     this.pan.setSpaceHeld(false);
+    // a key held when the window lost focus never comes up here
+    this.captureNudges();
     this.setState({
       isBindingEnabled: this.state.bindingPreference === "enabled",
     });
@@ -6011,11 +6016,11 @@ ${css}
           );
         }
 
-        // each nudge is an undo step of its own: unscheduled, the store
-        // takes the move as ephemeral, and the next undo skips it to undo
-        // whatever came before, such as the shape's creation
+        // the nudges are captured as one undo step when the key comes up
+        // (or the window loses focus): a key held down repeats, and each
+        // repeat would otherwise be an undo of its own
         if (selectedElements.length) {
-          this.store.scheduleCapture();
+          this.nudgeUncaptured = true;
         }
         this.scene.triggerUpdate();
 
@@ -6281,11 +6286,23 @@ ${css}
           }
         });
 
+      this.captureNudges();
       this.setState({ suggestedBinding: null });
     }
 
     this.flowchart.handleKeyEvent(event);
   });
+
+  /** Unscheduled, the store takes a nudge as ephemeral, and the next undo
+   * skips it to undo whatever came before, such as the shape's creation. So
+   * the nudges since the last capture become one undo step here. */
+  private captureNudges() {
+    if (!this.nudgeUncaptured) {
+      return;
+    }
+    this.nudgeUncaptured = false;
+    this.store.scheduleCapture();
+  }
 
   setActiveTool = (
     tool: ({ type: ToolType } | { type: "custom"; customType: string }) & {
