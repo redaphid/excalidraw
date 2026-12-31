@@ -6011,6 +6011,12 @@ ${css}
           );
         }
 
+        // each nudge is an undo step of its own: unscheduled, the store
+        // takes the move as ephemeral, and the next undo skips it to undo
+        // whatever came before, such as the shape's creation
+        if (selectedElements.length) {
+          this.store.scheduleCapture();
+        }
         this.scene.triggerUpdate();
 
         event.preventDefault();
