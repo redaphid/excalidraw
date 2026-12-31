@@ -3473,8 +3473,13 @@ class App extends React.Component<AppProps, AppState> {
 
   // Lifecycle
 
+  /** an arrow-key nudge moved the selection since the last capture */
+  private nudgeUncaptured = false;
+
   private onBlur = withBatchedUpdates(() => {
     this.pan.setSpaceHeld(false);
+    // a key held when the window lost focus never comes up here
+    this.captureNudges();
     this.setState({
       isBindingEnabled: this.state.bindingPreference === "enabled",
     });
@@ -5599,6 +5604,11 @@ ${css}
   // Input handling
   private onKeyDown = withBatchedUpdates(
     (event: React.KeyboardEvent | KeyboardEvent) => {
+      // another key while an arrow key is still down (Ctrl+Z, say) comes
+      // after the nudges so far: they are their own undo step first
+      if (!isArrowKey(event.key) && this.nudgeUncaptured) {
+        flushSync(() => this.captureNudges());
+      }
       if (!this.isInteractionEnabled()) {
         return;
       }
@@ -6011,11 +6021,11 @@ ${css}
           );
         }
 
-        // each nudge is an undo step of its own: unscheduled, the store
-        // takes the move as ephemeral, and the next undo skips it to undo
-        // whatever came before, such as the shape's creation
+        // the nudges are captured as one undo step when the key comes up
+        // (or the window loses focus): a key held down repeats, and each
+        // repeat would otherwise be an undo of its own
         if (selectedElements.length) {
-          this.store.scheduleCapture();
+          this.nudgeUncaptured = true;
         }
         this.scene.triggerUpdate();
 
@@ -6154,6 +6164,12 @@ ${css}
   );
 
   private onKeyUp = withBatchedUpdates((event: KeyboardEvent) => {
+    // the arrow branch below captures an arrow key's own nudges once its
+    // bindings are settled; any other key up (with Cmd held, macOS sends no
+    // arrow keyup) captures them here, so they never join a later change
+    if (!isArrowKey(event.key) || !this.isInteractionEnabled()) {
+      this.captureNudges();
+    }
     if (!this.isInteractionEnabled()) {
       return;
     }
@@ -6281,11 +6297,25 @@ ${css}
           }
         });
 
+      this.captureNudges();
       this.setState({ suggestedBinding: null });
     }
 
     this.flowchart.handleKeyEvent(event);
   });
+
+  /** Unscheduled, the store takes a nudge as ephemeral, and the next undo
+   * skips it to undo whatever came before, such as the shape's creation. So
+   * the nudges since the last capture become one undo step here. */
+  private captureNudges() {
+    if (!this.nudgeUncaptured) {
+      return;
+    }
+    this.nudgeUncaptured = false;
+    this.store.scheduleCapture();
+    // a render commits the capture to the store
+    this.setState({});
+  }
 
   setActiveTool = (
     tool: ({ type: ToolType } | { type: "custom"; customType: string }) & {
